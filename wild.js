@@ -20,6 +20,10 @@ let pull = 0;
 let aimX = 0;
 let steer = {x:0, y:0};
 let pointer = null;
+let finger = null;
+let aimOrigin = null;
+const _ndc = new THREE.Vector3();
+const _dir = new THREE.Vector3();
 let vx = 0, vy = 0, vz = 0;
 let blessings = 0;
 let hitCd = 0;
@@ -460,6 +464,8 @@ function reset(){
   steer.x = 0;
   steer.y = 0;
   pointer = null;
+  finger = null;
+  aimOrigin = null;
   vx = 0; vy = 0; vz = 0;
   blessings = 0;
   hitCd = 0;
@@ -496,7 +502,7 @@ function launch(){
   plane.position.y = 2.4 + pull * 0.6;
   sling.visible = false;
   justT = sweet ? 1.35 : 0;
-  if(hintEl) hintEl.textContent = 'Slide to steer';
+  if(hintEl) hintEl.textContent = 'Drag — the plane follows your finger';
   if(window.SFX) SFX.launch();
   if(sweet && window.SFX) SFX.chime();
 }
@@ -543,28 +549,41 @@ function step(dt){
   } else if(phase==='glide' || phase==='land'){
     glideT += dt;
     if(phase==='glide' && glideT > 2.4 && hintEl) hintEl.hidden = true;
+    let slideX = 0, slideY = 0;
     if(phase==='land'){
       landT += dt;
-      steer.x *= 0.9;
-      steer.y = -0.35;
       vz = Math.max(8, vz - dt * 10);
+      const sink = 1.7;
+      slideY = sink - plane.position.y;
+      plane.position.y += slideY * Math.min(1, dt * 1.5);
       if(landT > 1.7 || plane.position.z >= GOAL + 4) finish(true);
     } else {
-      const wantY = CRUISE + steer.y * 2.1;
-      vy += (wantY - plane.position.y) * 2.1 * dt;
-      vy *= Math.max(0, 1 - dt * 1.4);
-      const wantVx = steer.x * 11;
-      vx += (wantVx - vx) * Math.min(1, dt * 3.2);
       vz = 30;
+      const follow = fingerWorld();
+      if(follow){
+        const tx = Math.max(-12, Math.min(12, follow.x));
+        const ty = Math.max(1.7, Math.min(7.6, follow.y));
+        const ease = 1 - Math.exp(-4.2 * dt);
+        slideX = tx - plane.position.x;
+        slideY = ty - plane.position.y;
+        plane.position.x += slideX * ease;
+        plane.position.y += slideY * ease;
+      } else {
+        const drop = Math.min(0.5 * dt, Math.max(0, plane.position.y - 1.5));
+        plane.position.y -= drop;
+        slideX = 0;
+        slideY = -drop;
+      }
     }
-    plane.position.x = Math.max(-15, Math.min(15, plane.position.x + vx * dt));
-    plane.position.y = Math.max(1.45, Math.min(8.2, plane.position.y + vy * dt));
+    plane.position.x = Math.max(-12, Math.min(12, plane.position.x + vx * dt));
+    plane.position.y = Math.max(1.5, Math.min(7.8, plane.position.y));
+    vx *= Math.max(0, 1 - dt * 2.2);
     plane.position.z += vz * dt;
-    const rollT = phase==='land' ? 0 : -steer.x * 0.6;
-    const pitchT = phase==='land' ? 0.2 : -steer.y * 0.28;
+    const rollT = phase==='land' ? 0 : Math.max(-0.6, Math.min(0.6, -slideX * 0.42));
+    const pitchT = phase==='land' ? 0.18 : Math.max(-0.32, Math.min(0.32, -slideY * 0.18));
     plane.rotation.z += (rollT - plane.rotation.z) * Math.min(1, dt * 5);
     plane.rotation.x += (pitchT - plane.rotation.x) * Math.min(1, dt * 5);
-    plane.rotation.y += ((phase==='land'?0:-steer.x * 0.35) - plane.rotation.y) * Math.min(1, dt * 4);
+    plane.rotation.y += ((phase==='land'?0:Math.max(-0.35, Math.min(0.35, -slideX * 0.12))) - plane.rotation.y) * Math.min(1, dt * 4);
     if(plane.userData.nose) plane.userData.nose.rotation.y += dt * 2;
     if(phase==='glide' && glideT > 1.1 && plane.position.y <= 1.5 && plane.position.z < GOAL - 40) finish(false);
     if(phase==='glide' && plane.position.z >= GOAL - 18){ phase='land'; landT=0; if(window.SFX) SFX.win(); }
@@ -653,34 +672,44 @@ function step(dt){
 function point(e){
   return {x:e.clientX, y:e.clientY};
 }
+function fingerWorld(){
+  if(!finger || !camera || !plane) return null;
+  const w = window.innerWidth || 1, h = window.innerHeight || 1;
+  _ndc.set((finger.x / w) * 2 - 1, -(finger.y / h) * 2 + 1, 0.5);
+  _ndc.unproject(camera);
+  _dir.copy(_ndc).sub(camera.position);
+  if(Math.abs(_dir.z) < 1e-4) return null;
+  const t = (plane.position.z - camera.position.z) / _dir.z;
+  if(t <= 0) return null;
+  return {x:camera.position.x + _dir.x * t, y:camera.position.y + _dir.y * t};
+}
 function onDown(e){
   if(!running || paused || phase==='done') return;
+  if(e.cancelable) e.preventDefault();
   if(e.target && e.target.closest && e.target.closest('button,.ui')) return;
-  pointer = point(e);
-  if(phase==='glide'){
-    steer.x = (pointer.x / window.innerWidth - 0.5) * 2;
-    steer.y = (0.5 - pointer.y / window.innerHeight) * 2;
-  }
+  finger = point(e);
+  pointer = finger;
+  if(phase==='aim') aimOrigin = {x:finger.x, y:finger.y};
   try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
 }
 function onMove(e){
-  if(!pointer || !running || paused) return;
-  const p = point(e);
-  if(phase==='aim'){
-    const dy = (p.y - pointer.y) / window.innerHeight;
-    const dx = (p.x - pointer.x) / window.innerWidth;
+  if(!finger || !running || paused) return;
+  if(e.cancelable) e.preventDefault();
+  finger = point(e);
+  pointer = finger;
+  if(phase==='aim' && aimOrigin){
+    const dy = (finger.y - aimOrigin.y) / window.innerHeight;
+    const dx = (finger.x - aimOrigin.x) / window.innerWidth;
     pull = Math.max(0, Math.min(1, dy / 0.42));
     aimX = Math.max(-1, Math.min(1, dx / 0.34));
-  } else if(phase==='glide'){
-    steer.x = Math.max(-1, Math.min(1, (p.x / window.innerWidth - 0.5) * 2));
-    steer.y = Math.max(-1, Math.min(1, (0.5 - p.y / window.innerHeight) * 2));
   }
 }
 function onUp(){
-  if(!pointer) return;
+  if(!finger && !aimOrigin) return;
   if(phase==='aim' && pull > 0.18) launch();
-  else if(phase==='glide'){ steer.x = 0; steer.y = 0; }
+  finger = null;
   pointer = null;
+  aimOrigin = null;
 }
 
 function start(){
@@ -696,6 +725,8 @@ function stop(){
   paused = false;
   phase = 'off';
   pointer = null;
+  finger = null;
+  aimOrigin = null;
   if(canvas) canvas.style.display = 'none';
   if(hud) hud.hidden = true;
 }
@@ -703,6 +734,8 @@ function pause(){
   if(!running || phase==='done') return;
   paused = true;
   pointer = null;
+  finger = null;
+  aimOrigin = null;
   steer.x = 0; steer.y = 0;
   if(typeof window.show==='function') window.show('wildpause');
 }
@@ -711,13 +744,14 @@ function resume(){
   if(typeof window.show==='function') window.show(null);
 }
 
-canvas.addEventListener('pointerdown', onDown);
-canvas.addEventListener('pointermove', onMove);
-canvas.addEventListener('pointerup', onUp);
-canvas.addEventListener('pointercancel', onUp);
+canvas.addEventListener('pointerdown', onDown, {passive:false});
+canvas.addEventListener('pointermove', onMove, {passive:false});
+canvas.addEventListener('pointerup', onUp, {passive:false});
+canvas.addEventListener('pointercancel', onUp, {passive:false});
+canvas.style.touchAction = 'none';
 window.addEventListener('resize', resize);
 
 window.Wild = {
   start, stop, frame: step, pause, resume,
-  state(){return {phase, z: plane?plane.position.z:0, blessings, running}}
+  state(){return {phase, z: plane?Math.round(plane.position.z):0, x: plane?Math.round(plane.position.x*10)/10:0, y: plane?Math.round(plane.position.y*10)/10:0, blessings, running}}
 };
