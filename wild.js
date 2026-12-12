@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 
-const GOAL = 720;
+const GOAL = 1000;
 const CRUISE = 4.3;
 const canvas = document.getElementById('wildc');
 const hud = document.getElementById('wildhud');
@@ -151,7 +151,7 @@ function build(){
   sun.position.set(-46, 24, -12);
   scene.add(sun);
 
-  const ground = new THREE.PlaneGeometry(78, 980, 16, 46);
+  const ground = new THREE.PlaneGeometry(86, 1320, 16, 60);
   ground.rotateX(-Math.PI / 2);
   const pos = ground.attributes.position;
   const cols = new Float32Array(pos.count * 3);
@@ -202,7 +202,7 @@ function build(){
   sand.wrapS = sand.wrapT = THREE.RepeatWrapping;
   sand.repeat.set(5, 22);
   const dunes = new THREE.Mesh(ground, new THREE.MeshLambertMaterial({map:sand, vertexColors:true}));
-  dunes.position.z = 430;
+  dunes.position.z = 620;
   scene.add(dunes);
 
   const oasis = new THREE.Mesh(new THREE.CircleGeometry(16, 8), new THREE.MeshLambertMaterial({color:0x8fce6a}));
@@ -236,29 +236,29 @@ function build(){
     }
     return g;
   }
-  for(let i=0;i<14;i++){
+  for(let i=0;i<18;i++){
     const tree = fruitTree();
     const side = i % 2 ? 1 : -1;
     const close = i % 4 === 1;
-    tree.position.set(side * (close ? 3.3 : 8 + rand() * 5), 0, 70 + i * 44);
+    tree.position.set(side * (close ? 3.6 : 7 + rand() * 3.5), 0, 80 + i * 50);
     scene.add(tree);
     items.push({kind:'tree', mesh:tree, x:tree.position.x, z:tree.position.z, r:close?1.8:1.5, h:6.2});
   }
   const rockGeo = new THREE.BoxGeometry(1, 1, 1);
   const rockMat = new THREE.MeshLambertMaterial({color:0xb7a48a});
-  for(let i=0;i<7;i++){
+  for(let i=0;i<9;i++){
     const rock = new THREE.Mesh(rockGeo, rockMat);
     const side = i % 2 ? 1 : -1;
     const s = 1.6 + rand() * 1.2;
     rock.scale.set(s, 0.7 + rand() * 0.5, s * 0.8);
-    rock.position.set(side * (10 + rand() * 3), rock.scale.y * 0.4, 140 + i * 80);
+    rock.position.set(side * (9 + rand() * 2), rock.scale.y * 0.4, 160 + i * 90);
     scene.add(rock);
     items.push({kind:'rock', mesh:rock, x:rock.position.x, z:rock.position.z, r:s * 0.7, h:rock.scale.y + 0.4});
   }
   const wingGeo = new THREE.BoxGeometry(0.42, 0.04, 0.22);
   const bodyGeo = new THREE.SphereGeometry(0.08, 5, 4);
   const wingColors = [0xf4a0c0, 0xf0c14a, 0x7eb6e0, 0xe24b40];
-  for(let i=0;i<6;i++){
+  for(let i=0;i<10;i++){
     const flock = new THREE.Group();
     const wingMat = new THREE.MeshLambertMaterial({color:wingColors[i % wingColors.length]});
     const bodyMat = new THREE.MeshLambertMaterial({color:0x5a3b16});
@@ -274,15 +274,15 @@ function build(){
       flock.add(b);
     }
     const side = i % 2 ? -1 : 1;
-    flock.position.set(side * 4.2, 4.6, 160 + i * 90);
+    flock.position.set(side * 3.2, 5.2, 120 + i * 85);
     scene.add(flock);
     items.push({kind:'flock', mesh:flock, x:flock.position.x, z:flock.position.z, dir:side, r:2.5});
   }
   const goldGeo = new THREE.SphereGeometry(0.26, 6, 5);
   const goldMat = new THREE.MeshLambertMaterial({color:0xf0c14a, emissive:0xe0a030, emissiveIntensity:0.5});
-  for(let i=0;i<26;i++){
+  for(let i=0;i<34;i++){
     const m = new THREE.Mesh(goldGeo, goldMat);
-    m.position.set(Math.sin(i * 0.85) * 5.5, 3.6 + Math.sin(i * 1.3) * 0.7, 46 + i * 25);
+    m.position.set(Math.sin(i * 0.85) * 4.2, 3.6 + Math.sin(i * 1.3) * 0.7, 50 + i * 28);
     scene.add(m);
     items.push({kind:'fruit', mesh:m, x:m.position.x, y:m.position.y, z:m.position.z, got:0});
   }
@@ -290,7 +290,7 @@ function build(){
   const petalGeo = new THREE.SphereGeometry(0.16, 5, 4);
   const stemMat = new THREE.MeshLambertMaterial({color:0x3f8a3a});
   const petalCols = [0xf4a0c0, 0xf0c14a, 0xfffaf0, 0xe24b40, 0xc4a0e8];
-  for(let i=0;i<28;i++){
+  for(let i=0;i<36;i++){
     const flower = new THREE.Group();
     const stem = new THREE.Mesh(stemGeo, stemMat);
     stem.position.y = 0.22;
@@ -306,7 +306,7 @@ function build(){
       flower.add(petal);
     }
     const side = i % 2 ? 1 : -1;
-    flower.position.set(side * (5 + (i % 5)), 0, 40 + i * 24);
+    flower.position.set(side * (3.2 + (i % 4) * 0.8), 0, 36 + i * 27);
     scene.add(flower);
   }
   const wool = new THREE.MeshLambertMaterial({color:0xf7f4ee});
@@ -320,14 +320,14 @@ function build(){
     head.position.set(0, 0.28, 0.42);
     lamb.add(body, head);
     const side = i % 2 ? 1 : -1;
-    lamb.position.set(side * (9 + (i % 3)), 0.35, 100 + i * 70);
+    lamb.position.set(side * (3.4 + (i % 3) * 0.7), 0.35, 70 + i * 110);
     scene.add(lamb);
   }
   const fur = new THREE.MeshLambertMaterial({color:0xc4843a});
   const deerBody = new THREE.SphereGeometry(0.42, 6, 5);
   const deerHead = new THREE.SphereGeometry(0.16, 5, 4);
   const deerLeg = new THREE.CylinderGeometry(0.04, 0.04, 0.42, 4);
-  for(let i=0;i<3;i++){
+  for(let i=0;i<6;i++){
     const deer = new THREE.Group();
     const body = new THREE.Mesh(deerBody, fur);
     body.scale.set(1.35, 0.7, 0.85);
@@ -344,18 +344,136 @@ function build(){
       deer.add(leg);
     });
     const side = i===1 ? -1 : 1;
-    deer.position.set(side * 14, 0, 120 + i * 180);
+    deer.position.set((i%2?1:-1) * (4.2 + (i%3)*0.6), 0, 140 + i * 140);
     scene.add(deer);
   }
-  for(let i=0;i<16;i++){
-    const z = 24 + i * 44;
+  const cream = new THREE.MeshLambertMaterial({color:0xfffaf2});
+  const bunnyBody = new THREE.SphereGeometry(0.22, 6, 5);
+  const bunnyEar = new THREE.CylinderGeometry(0.03, 0.045, 0.28, 4);
+  for(let i=0;i<8;i++){
+    const bun = new THREE.Group();
+    const body = new THREE.Mesh(bunnyBody, cream);
+    body.scale.set(1.2, 0.8, 1);
+    body.position.y = 0.2;
+    const earL = new THREE.Mesh(bunnyEar, cream);
+    const earR = new THREE.Mesh(bunnyEar, cream);
+    earL.position.set(-0.07, 0.48, 0.05);
+    earR.position.set(0.07, 0.48, 0.05);
+    bun.add(body, earL, earR);
+    bun.position.set((i%2?1:-1)*(3.1+(i%3)*0.5), 0, 110 + i * 110);
+    scene.add(bun);
+  }
+  const duckBody = new THREE.SphereGeometry(0.2, 6, 5);
+  const duckHead = new THREE.SphereGeometry(0.1, 5, 4);
+  const beak = new THREE.MeshLambertMaterial({color:0xf0c14a});
+  const white = new THREE.MeshLambertMaterial({color:0xf7f4ee});
+  for(let i=0;i<8;i++){
+    const z = 90 + i * 110;
+    const duck = new THREE.Group();
+    const body = new THREE.Mesh(duckBody, white);
+    body.scale.set(1.3, 0.7, 1);
+    body.position.y = 0.16;
+    const head = new THREE.Mesh(duckHead, white);
+    head.position.set(0, 0.32, 0.16);
+    const bill = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.03, 0.1), beak);
+    bill.position.set(0, 0.3, 0.26);
+    duck.add(body, head, bill);
+    duck.position.set(Math.sin(z * 0.018) * 8 + 1.6, 0.05, z);
+    scene.add(duck);
+  }
+  const butWing = new THREE.BoxGeometry(0.22, 0.02, 0.12);
+  const butBody = new THREE.SphereGeometry(0.04, 4, 4);
+  const butCols = [0xf4a0c0, 0xf0c14a, 0x7eb6e0, 0xe8f0a0];
+  for(let i=0;i<8;i++){
+    const g = new THREE.Group();
+    const mat = new THREE.MeshLambertMaterial({color:butCols[i%butCols.length]});
+    const dark = new THREE.MeshLambertMaterial({color:0x5a3b16});
+    for(let n=0;n<2;n++){
+      const b = new THREE.Group();
+      const body = new THREE.Mesh(butBody, dark);
+      const L = new THREE.Mesh(butWing, mat);
+      const R = new THREE.Mesh(butWing, mat);
+      L.position.x = -0.12; R.position.x = 0.12;
+      b.add(body, L, R);
+      b.userData.wings = [L, R];
+      b.position.x = (n-0.5)*0.45;
+      g.add(b);
+    }
+    g.position.set((i%2?1:-1)*2.8, 3.1, 150 + i * 100);
+    scene.add(g);
+    items.push({kind:'flutter', mesh:g, z:g.position.z});
+  }
+  const tawny = new THREE.MeshLambertMaterial({color:0xe0a24a});
+  const lion = new THREE.Group();
+  const lionBody = new THREE.Mesh(new THREE.SphereGeometry(0.55, 7, 6), tawny);
+  lionBody.scale.set(1.5, 0.55, 0.9);
+  lionBody.position.y = 0.32;
+  const lionHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), tawny);
+  lionHead.position.set(0, 0.42, 0.55);
+  const mane = new THREE.Mesh(new THREE.SphereGeometry(0.36, 6, 5), new THREE.MeshLambertMaterial({color:0xc4843a}));
+  mane.scale.y = 0.7;
+  mane.position.copy(lionHead.position);
+  const restLamb = new THREE.Group();
+  const rb = new THREE.Mesh(lambBody, wool);
+  rb.scale.set(0.7, 0.45, 0.6);
+  rb.position.y = 0.18;
+  const rh = new THREE.Mesh(lambHead, wool);
+  rh.scale.setScalar(0.7);
+  rh.position.set(0.15, 0.32, 0.2);
+  restLamb.add(rb, rh);
+  restLamb.position.set(0.95, 0, 0.1);
+  lion.add(lionBody, mane, lionHead, restLamb);
+  lion.position.set(4.4, 0, 430);
+  scene.add(lion);
+  const gray = new THREE.MeshLambertMaterial({color:0xb7b1a6});
+  const elephant = new THREE.Group();
+  const eBody = new THREE.Mesh(new THREE.SphereGeometry(0.7, 7, 6), gray);
+  eBody.scale.set(1.15, 0.85, 1.3);
+  eBody.position.y = 0.85;
+  const eHead = new THREE.Mesh(new THREE.SphereGeometry(0.38, 6, 5), gray);
+  eHead.position.set(0, 1.15, 0.7);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.55, 5), gray);
+  trunk.position.set(0, 0.85, 1.0);
+  trunk.rotation.x = 0.7;
+  const ear = new THREE.Mesh(new THREE.SphereGeometry(0.28, 5, 4), gray);
+  ear.scale.set(0.35, 1, 0.7);
+  ear.position.set(0.32, 1.2, 0.55);
+  const ear2 = ear.clone();
+  ear2.position.x = -0.32;
+  elephant.add(eBody, eHead, trunk, ear, ear2);
+  [[-0.28,0.35],[0.28,0.35],[-0.28,-0.25],[0.28,-0.25]].forEach(([x,z])=>{
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.7, 5), gray);
+    leg.position.set(x, 0.35, z);
+    elephant.add(leg);
+  });
+  elephant.position.set(-5.2, 0, 690);
+  scene.add(elephant);
+  const spot = new THREE.MeshLambertMaterial({color:0xd7b07a});
+  const giraffe = new THREE.Group();
+  const gBody = new THREE.Mesh(new THREE.SphereGeometry(0.4, 6, 5), spot);
+  gBody.scale.set(1.2, 0.75, 1.5);
+  gBody.position.y = 0.85;
+  const gNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 1.3, 5), spot);
+  gNeck.position.set(0, 1.7, 0.35);
+  const gHead = new THREE.Mesh(new THREE.SphereGeometry(0.16, 5, 4), spot);
+  gHead.position.set(0, 2.4, 0.48);
+  giraffe.add(gBody, gNeck, gHead);
+  [[-0.16,0.2],[0.16,0.2],[-0.16,-0.25],[0.16,-0.25]].forEach(([x,z])=>{
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.8, 4), spot);
+    leg.position.set(x, 0.4, z);
+    giraffe.add(leg);
+  });
+  giraffe.position.set(5.4, 0, 260);
+  scene.add(giraffe);
+  for(let i=0;i<22;i++){
+    const z = 30 + i * 46;
     const spark = new THREE.Mesh(new THREE.SphereGeometry(0.1, 4, 3), new THREE.MeshBasicMaterial({color:0xfff6c8, transparent:true, opacity:0.9}));
     spark.position.set(Math.sin(z * 0.018) * 8, 0.2, z);
     scene.add(spark);
     items.push({kind:'spark', mesh:spark});
   }
   const hillGeo = new THREE.SphereGeometry(1, 8, 6);
-  [[-30, 40, 18, 5, 0x7dae5a],[32, 90, 16, 4.2, 0x8fce78],[-36, 180, 22, 6, 0x6a9a58],[34, 260, 20, 5, 0x9ec8c0],[ -28, 420, 24, 6.5, 0x8fb8a0],[30, 560, 18, 4.5, 0xb7d0c8]].forEach(([x,z,w,h,col])=>{
+  [[-30, 40, 18, 5, 0x7dae5a],[32, 90, 16, 4.2, 0x8fce78],[-36, 180, 22, 6, 0x6a9a58],[34, 260, 20, 5, 0x9ec8c0],[-28, 420, 24, 6.5, 0x8fb8a0],[30, 560, 18, 4.5, 0xb7d0c8],[-34, 760, 22, 5.5, 0x7dae6a],[32, 960, 20, 5, 0xa8c8b0]].forEach(([x,z,w,h,col])=>{
     const hill = new THREE.Mesh(hillGeo, new THREE.MeshLambertMaterial({color:col}));
     hill.scale.set(w, h, w*0.55);
     hill.position.set(x, h*0.25, z);
@@ -428,9 +546,9 @@ function build(){
   sling.userData.bandR = bandMesh();
   sling.add(left, right, sling.userData.bandL, sling.userData.bandR);
   scene.add(sling);
-  const lane = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 920), new THREE.MeshLambertMaterial({color:0x9dce78}));
+  const lane = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1240), new THREE.MeshLambertMaterial({color:0x9dce78}));
   lane.rotation.x = -Math.PI/2;
-  lane.position.set(0, 0.12, 450);
+  lane.position.set(0, 0.12, 600);
   scene.add(lane);
   streaks = [];
   const streakGeo = new THREE.BoxGeometry(0.18, 0.04, 2.4);
@@ -496,7 +614,9 @@ function paintHud(){
 function launch(){
   phase = 'glide';
   const sweet = pull>=0.62 && pull<=0.9;
-  vz = 24 + pull * 12 + (sweet?10:0);
+  const up = (window.gardenUps && window.gardenUps()) || {wings:0,engine:0,fuel:0,launch:0};
+  plane.userData.up = up;
+  vz = 20 + pull * 7 + (sweet?4:0) + up.launch * 1.3 + up.engine * 1.8;
   vy = 2.2 + pull * 2.4;
   vx = aimX * 7;
   plane.position.y = 2.4 + pull * 0.6;
@@ -558,7 +678,6 @@ function step(dt){
       plane.position.y += slideY * Math.min(1, dt * 1.5);
       if(landT > 1.7 || plane.position.z >= GOAL + 4) finish(true);
     } else {
-      vz = 30;
       const follow = fingerWorld();
       if(follow){
         const tx = Math.max(-12, Math.min(12, follow.x));
@@ -569,10 +688,16 @@ function step(dt){
         plane.position.x += slideX * ease;
         plane.position.y += slideY * ease;
       } else {
-        const drop = Math.min(0.5 * dt, Math.max(0, plane.position.y - 1.5));
+        const up = plane.userData.up || {wings:0,fuel:0};
+        const sink = Math.max(0.08, 0.2 - (up.wings||0)*0.025 - (up.fuel||0)*0.01);
+        const drop = Math.min(sink * dt, Math.max(0, plane.position.y - 1.5));
         plane.position.y -= drop;
         slideX = 0;
         slideY = -drop;
+      }
+      if(plane.position.y > 6.2){
+        const up = plane.userData.up || {engine:0};
+        vz = Math.max(16 + (up.engine||0)*1.2, vz - dt * 1.6);
       }
     }
     plane.position.x = Math.max(-12, Math.min(12, plane.position.x + vx * dt));
@@ -586,7 +711,7 @@ function step(dt){
     plane.rotation.y += ((phase==='land'?0:Math.max(-0.35, Math.min(0.35, -slideX * 0.12))) - plane.rotation.y) * Math.min(1, dt * 4);
     if(plane.userData.nose) plane.userData.nose.rotation.y += dt * 2;
     if(phase==='glide' && glideT > 1.1 && plane.position.y <= 1.5 && plane.position.z < GOAL - 40) finish(false);
-    if(phase==='glide' && plane.position.z >= GOAL - 18){ phase='land'; landT=0; if(window.SFX) SFX.win(); }
+    if(phase==='glide' && plane.position.z >= GOAL){ phase='land'; landT=0; if(window.SFX) SFX.win(); }
   }
 
   pillar.position.z = Math.min(GOAL, plane.position.z + 120);
@@ -602,7 +727,15 @@ function step(dt){
           o.userData.wings[1].rotation.z = -flap;
         }
       });
-      if(phase==='glide' && Math.abs(it.z - plane.position.z) < it.r && Math.abs(it.x - plane.position.x) < it.r + 0.6 && Math.abs(it.mesh.position.y - plane.position.y) < 2.2) vx += it.dir * 14 * dt;
+      } else if(it.kind==='flutter'){
+      it.mesh.position.y = 3.1 + Math.sin(clockT * 2.4 + it.z) * 0.35;
+      it.mesh.traverse(o=>{
+        if(o.userData && o.userData.wings){
+          const flap = Math.sin(clockT * 14 + it.z) * 0.7;
+          o.userData.wings[0].rotation.z = flap;
+          o.userData.wings[1].rotation.z = -flap;
+        }
+      });
     } else if(it.kind==='spark'){
       if(it.mesh.material) it.mesh.material.opacity = 0.45 + Math.abs(Math.sin(clockT * 3 + it.mesh.position.z)) * 0.5;
     } else if(it.kind==='cloud'){
