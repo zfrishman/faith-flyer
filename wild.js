@@ -10,7 +10,7 @@ const hintEl = document.getElementById('wildhint');
 const blessEl = document.getElementById('wildbless');
 
 let renderer, scene, camera, sky, fog;
-let plane, sling, pillar, fireMat, cloudMats, blob, warmLight;
+let plane, sling, pillar, fireMat, cloudMats, blob, warmLight, streaks=[], puffs=[];
 let items = [];
 let built = false;
 let running = false;
@@ -26,6 +26,8 @@ let hitCd = 0;
 let glideT = 0;
 let landT = 0;
 let clockT = 0;
+let justT = 0;
+let puffN = 0;
 const camT = new THREE.Vector3();
 const look = new THREE.Vector3();
 
@@ -56,7 +58,7 @@ function makePlane(){
   const gold = new THREE.MeshLambertMaterial({color:0xf0c14a, emissive:0xc4842c, emissiveIntensity:0.35});
   const blue = new THREE.MeshLambertMaterial({color:0x7eb6e0});
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 1.65), linen);
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.07, 0.7), cloth);
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.08, 0.85), cloth);
   wing.position.set(0, 0.06, 0.08);
   const tail = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.06, 0.3), cloth);
   tail.position.set(0, 0.08, -0.68);
@@ -68,13 +70,26 @@ function makePlane(){
   canopy.position.set(0, 0.22, 0.12);
   g.add(body, wing, tail, fin, nose, canopy);
   g.userData.nose = nose;
-  g.scale.setScalar(1.35);
+  g.scale.setScalar(1.9);
   return g;
 }
 
-function bandMesh(color){
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 5), new THREE.MeshBasicMaterial({color}));
-  return m;
+function stripeTex(){
+  if(stripeTex.t) return stripeTex.t;
+  const c=document.createElement('canvas');
+  c.width=4; c.height=32;
+  const g=c.getContext('2d');
+  g.fillStyle='#f6e7b8'; g.fillRect(0,0,4,32);
+  g.fillStyle='#d9892a';
+  for(let y=0;y<32;y+=8) g.fillRect(0,y,4,4);
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(1, 5);
+  stripeTex.t=t;
+  return t;
+}
+function bandMesh(){
+  return new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1, 5), new THREE.MeshLambertMaterial({map:stripeTex()}));
 }
 function placeBand(mesh, a, b){
   mesh.position.copy(a).add(b).multiplyScalar(0.5);
@@ -95,7 +110,7 @@ function build(){
   if(renderer.outputColorSpace && THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
   scene.add(new THREE.HemisphereLight(0xfff6e4, 0x6aaa4a, 1));
   const sun = new THREE.DirectionalLight(0xfff8ea, 0.8);
-  sun.position.set(-30, 48, -20);
+  sun.position.set(-46, 24, -12);
   scene.add(sun);
 
   const ground = new THREE.PlaneGeometry(78, 980, 16, 46);
@@ -290,10 +305,34 @@ function build(){
   right.position.set(2.3, 1.3, 1.2);
   sling.userData.leftTop = new THREE.Vector3(-2.3, 2.55, 1.2);
   sling.userData.rightTop = new THREE.Vector3(2.3, 2.55, 1.2);
-  sling.userData.bandL = bandMesh(0xc4842c);
-  sling.userData.bandR = bandMesh(0xf0c14a);
+  sling.userData.bandL = bandMesh();
+  sling.userData.bandR = bandMesh();
   sling.add(left, right, sling.userData.bandL, sling.userData.bandR);
   scene.add(sling);
+  const lane = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 920), new THREE.MeshLambertMaterial({color:0x9dce78}));
+  lane.rotation.x = -Math.PI/2;
+  lane.position.set(0, 0.12, 450);
+  scene.add(lane);
+  streaks = [];
+  const streakGeo = new THREE.BoxGeometry(0.18, 0.04, 2.4);
+  const streakMat = new THREE.MeshBasicMaterial({color:0xfff6d8, transparent:true, opacity:0.55});
+  for(let i=0;i<10;i++){
+    const s = new THREE.Mesh(streakGeo, streakMat);
+    s.position.set((i%2?1:-1)*(1.2+(i%3)*0.7), 0.2, i*8);
+    s.visible = false;
+    scene.add(s);
+    streaks.push(s);
+  }
+  puffs = [];
+  const puffGeo = new THREE.SphereGeometry(0.18, 5, 4);
+  const puffMat = new THREE.MeshBasicMaterial({color:0xfffaf0, transparent:true, opacity:0.7});
+  for(let i=0;i<14;i++){
+    const p = new THREE.Mesh(puffGeo, puffMat.clone());
+    p.visible = false;
+    p.userData.life = 0;
+    scene.add(p);
+    puffs.push(p);
+  }
   built = true;
   resize();
 }
@@ -327,17 +366,26 @@ function paintHud(){
   if(distEl) distEl.textContent = meters.toLocaleString('en-US') + ' m';
   if(blessEl) blessEl.textContent = blessings + ' ✨';
   if(subEl) subEl.textContent = '3-D Garden of Eden';
+  const speed = document.getElementById('wildspeed');
+  if(speed) speed.textContent = (phase==='glide'||phase==='land') ? Math.max(0, Math.round(vz)) + ' glide' : '';
+  const chips = document.getElementById('wildchips');
+  if(chips) chips.hidden = phase!=='aim';
+  const just = document.getElementById('wildjust');
+  if(just) just.hidden = justT<=0;
 }
 
 function launch(){
   phase = 'glide';
-  vz = 24 + pull * 12;
+  const sweet = pull>=0.62 && pull<=0.9;
+  vz = 24 + pull * 12 + (sweet?10:0);
   vy = 2.2 + pull * 2.4;
   vx = aimX * 7;
   plane.position.y = 2.4 + pull * 0.6;
   sling.visible = false;
+  justT = sweet ? 1.35 : 0;
   if(hintEl) hintEl.textContent = 'Slide to steer';
   if(window.SFX) SFX.launch();
+  if(sweet && window.SFX) SFX.chime();
 }
 
 function bump(side){
@@ -363,6 +411,7 @@ function step(dt){
     return;
   }
   hitCd = Math.max(0, hitCd - dt);
+  if(justT>0) justT -= dt;
   const u = Math.max(0, Math.min(1, plane.position.z / GOAL));
   sky.set(0x9fd4f0).lerp(new THREE.Color(0xcfe8a8), u * 0.35);
   scene.background = sky;
@@ -409,7 +458,6 @@ function step(dt){
 
   pillar.position.z = Math.min(GOAL, plane.position.z + 120);
   pillar.position.y = 0;
-  blob.position.set(plane.position.x, 0.25, plane.position.z);
 
   items.forEach(it=>{
     if(it.kind==='flock'){
@@ -444,12 +492,40 @@ function step(dt){
     }
   });
 
-  const behind = phase==='aim' ? 8.2 : 9.4;
-  const above = phase==='aim' ? 2.8 : 3.3;
+  const behind = phase==='aim' ? 5.4 : 6.2;
+  const above = phase==='aim' ? 1.85 : 2.15;
   camT.set(plane.position.x * 0.62, plane.position.y + above, plane.position.z - behind);
   const k = 1 - Math.exp(-3.5 * dt);
   camera.position.lerp(camT, phase==='aim' ? 1 : k);
-  look.set(plane.position.x, plane.position.y + 0.4, plane.position.z + 16);
+  look.set(plane.position.x, plane.position.y + 0.2, plane.position.z + 8);
+  if(blob){
+    blob.scale.set(1.5, 1, 2.5);
+    blob.position.set(plane.position.x - 0.35, 0.2, plane.position.z - 0.7);
+  }
+  const flying = phase==='glide' || phase==='land';
+  if(streaks) streaks.forEach((s,i)=>{
+    s.visible = flying;
+    if(!flying) return;
+    s.position.z -= vz * dt;
+    if(s.position.z < plane.position.z - 6) s.position.z = plane.position.z + 10 + (i%4)*3;
+    s.position.x = (i%2?1:-1) * (1.1 + (i%3)*0.55);
+  });
+  if(flying && puffs && puffs.length && clockT % 0.09 < dt){
+    const p = puffs[puffN % puffs.length];
+    puffN++;
+    p.visible = true;
+    p.userData.life = 0.55;
+    p.position.set(plane.position.x, plane.position.y, plane.position.z - 1.1);
+    p.scale.setScalar(1);
+  }
+  if(puffs) puffs.forEach(p=>{
+    if(!p.visible) return;
+    p.userData.life -= dt;
+    p.position.z -= vz * dt * 0.15;
+    p.scale.setScalar(1 + (0.55 - p.userData.life));
+    if(p.material) p.material.opacity = Math.max(0, p.userData.life);
+    if(p.userData.life<=0) p.visible = false;
+  });
   camera.lookAt(look);
   paintHud();
   renderer.render(scene, camera);
