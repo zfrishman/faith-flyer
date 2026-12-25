@@ -5,7 +5,8 @@
 //           fuel, hearts: tank and health   glideFloor, deadGlide: optional sink limits
 //   size    how big the picture is drawn: w wide, and at least minH tall. Default 136 wide.
 //   prop    false for planes with no propeller to spin
-//   handDrawn  drawn by code (the first plane), not from a picture
+//   outline a colour for a thin edge drawn round the picture, for pale planes that would
+//           otherwise fade into a bright sky
 //   trail   the plane's colour: its plain trail and its dot in the workshop
 //   wake    what it leaves behind. One or more of:
 //             twin: width, dot      two thin lines in the trail colour (the default, width 2)
@@ -20,7 +21,9 @@ export const PLANES = [
     name: 'Glider',
     year: '1903',
     trail: '#ffffff',
-    handDrawn: true,
+    size: { w: 196 },
+    outline: '#5a3b16',
+    prop: false,
   },
   {
     src: 'art/plane-eden-2.webp',

@@ -66,6 +66,36 @@ export function drawPlaneShadow() {
 
 const DEFAULT_SIZE = { w: 136 };
 
+// A plane's picture with a thin coloured edge, made once and kept.
+const outlinedPics = new Map();
+
+function outlined(im, color) {
+  let pic = outlinedPics.get(im);
+  if (pic) return pic;
+  const edge = Math.max(2, Math.round(im.width * 0.012));
+  // The edge is part of the picture, so the result keeps the picture's proportions.
+  const shape = document.createElement('canvas');
+  shape.width = im.width;
+  shape.height = im.height;
+  const sg = shape.getContext('2d');
+  sg.drawImage(im, 0, 0);
+  sg.globalCompositeOperation = 'source-in';
+  sg.fillStyle = color;
+  sg.fillRect(0, 0, im.width, im.height);
+  pic = document.createElement('canvas');
+  pic.width = im.width;
+  pic.height = im.height;
+  const g = pic.getContext('2d');
+  const k = (im.width - 2 * edge) / im.width;
+  g.translate(edge, (im.height * (1 - k)) / 2);
+  g.scale(k, k);
+  for (let a = 0; a < 16; a++)
+    g.drawImage(shape, (Math.cos((a * Math.PI) / 8) * edge) / k, (Math.sin((a * Math.PI) / 8) * edge) / k);
+  g.drawImage(im, 0, 0);
+  outlinedPics.set(im, pic);
+  return pic;
+}
+
 export function drawPlane() {
   const im = IMG.planes[G.fly] || IMG.planes[0];
   const plane = PLANES[G.fly | 0] || PLANES[0];
@@ -90,7 +120,8 @@ export function drawPlane() {
   X.shadowColor = 'rgba(24,16,8,.75)';
   X.shadowBlur = 8;
   X.shadowOffsetY = 6;
-  if (plane.handDrawn || !ready(im)) {
+  // Until the plane's picture has loaded, a simple painted plane stands in for it.
+  if (!ready(im)) {
     drawRedBiplane();
     X.shadowBlur = 0;
     X.shadowOffsetY = 0;
@@ -103,7 +134,7 @@ export function drawPlane() {
       w *= size.minH / h;
       h = size.minH;
     }
-    X.drawImage(im, -w * 0.5, -h * 0.5, w, h);
+    X.drawImage(plane.outline ? outlined(im, plane.outline) : im, -w * 0.5, -h * 0.5, w, h);
     X.shadowBlur = 0;
     X.shadowOffsetY = 0;
     if (plane.prop !== false) spinProp(w, h);
