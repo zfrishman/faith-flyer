@@ -40,7 +40,7 @@ let clockT = 0;
 let justT = 0;
 let puffN = 0;
 let theme = THEMES.eden;
-let planeSrc = 'art/eden-1.png';
+let planeSrc = 'art/plane-eden-1.webp';
 const camT = new THREE.Vector3();
 const look = new THREE.Vector3();
 const texLoader = new THREE.TextureLoader();
@@ -136,7 +136,7 @@ function makePlane(){
   sprite.visible = false;
   g.add(sprite);
   g.userData.sprite = sprite;
-  texLoader.load(planeSrc || 'art/eden-1.png', tex=>{
+  texLoader.load(planeSrc || 'art/plane-eden-1.webp', tex=>{
     if(THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     mat.map = tex;
     mat.needsUpdate = true;

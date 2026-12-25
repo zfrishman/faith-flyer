@@ -223,7 +223,7 @@ body.compact .chestsvg{width:26px;height:26px}
 <canvas id="wildc"></canvas>
 <div id="wildhud" hidden><button id="wildmenu" type="button" onclick="Wild.pause()">Menu</button><div id="wilddist">0 m</div><div id="wildsub">3-D Garden of Eden</div><div id="wildbless">0 ✨</div><div id="wildjust" hidden>Just right!</div><div id="wildchips"><button type="button" onclick="wildChip('sling')">Sling</button><button type="button" onclick="wildChip('wings')">Wings</button><button type="button" onclick="wildChip('bless')">Blessings</button></div><div id="wildhint">Pull back and let go</div></div>
 <div id="slim"><div class="cluster"><div class="speedo" id="speedo" aria-label="Speed"><div class="face"><b id="kph">0</b><em>km/h</em></div></div><button id="pause" type="button" aria-label="Menu">Menu</button><div class="meters"><div class="barrow"><svg class="miniicon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="4" rx="1" fill="#e07a18"/><rect x="6" y="7" width="12" height="14" rx="2" fill="#f0b429" stroke="#a86a20" stroke-width="1.5"/><rect x="9" y="11" width="6" height="6" rx="1" fill="#ffe9a0"/></svg><div class="thin fuel" id="fuelhud" hidden aria-label="Fuel"><i id="ffill"></i></div></div><div class="barrow"><svg class="miniicon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e2556a" d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.5-7 10-7 10z"/></svg><div class="thin hp" id="healthhud" hidden aria-label="Health"><i id="hfill"></i></div></div><div class="nums"><b id="dist">0 m</b><span id="bless">0 ✨</span></div><div class="area" id="info">Ready</div></div><span class="hudbtns"><button id="chest" type="button" aria-label="Collection"></button><button id="cam" type="button" aria-label="Take a picture">📷</button><button id="mute" type="button">🔊</button></span></div><div id="strip" aria-hidden="true"><div class="flag"></div><i id="pplane">✈</i></div><button id="boost" class="off" type="button" aria-label="Boost">🚀</button></div>
-<div class="ui on" id="title"><div class="card"><h1>Faith Flyer</h1><img class="shopplane" src="art/plane-1.png" alt=""><p class="blurb">Pull back and let go to launch. Hold to climb. Reach the finish to open the next story.</p><div class="homegrid"><button class="g" type="button" id="fly" onclick="openMap()">Level Map</button><button class="b" type="button" data-ico="tool" onclick="openShop()">Workshop</button><button type="button" data-ico="chest" onclick="openCol('title')">Collection</button><button type="button" onclick="openBook('title')">Animal Book</button><button type="button" onclick="openTrophies()">Trophy Case</button><button class="lockbtn" type="button" onclick="openMinis()">Mini-Games</button></div></div></div>
+<div class="ui on" id="title"><div class="card"><h1>Faith Flyer</h1><img class="shopplane" src="art/plane-1.webp" alt=""><p class="blurb">Pull back and let go to launch. Hold to climb. Reach the finish to open the next story.</p><div class="homegrid"><button class="g" type="button" id="fly" onclick="openMap()">Level Map</button><button class="b" type="button" data-ico="tool" onclick="openShop()">Workshop</button><button type="button" data-ico="chest" onclick="openCol('title')">Collection</button><button type="button" onclick="openBook('title')">Animal Book</button><button type="button" onclick="openTrophies()">Trophy Case</button><button class="lockbtn" type="button" onclick="openMinis()">Mini-Games</button></div></div></div>
 <div class="ui" id="shop"><div class="card"><h2 data-ico="tool">Workshop</h2><img id="shopplane" class="shopplane" alt="Your plane"><p>Blessings: <b id="sbl"></b> ✨</p><h2 style="font-size:22px">Plane History</h2><div class="hist" id="history"></div><div class="up" id="ups"></div><button class="g" type="button" onclick="openMap()">Level Map</button></div></div>
 <div class="ui" id="story"><div class="card" id="storyc"></div></div>
 <div class="ui" id="end"><div class="card" id="endc"></div></div>
@@ -338,25 +338,25 @@ const NOAH_T=[{id:'olive',name:'Olive branch',note:'The dove brought Noah an oli
 const ABR_T=[{id:'star',name:'Promise star',note:'God told Abraham to count the stars. His family would be just as many. (Genesis 15:5)'},{id:'tent',name:'Abraham\'s tent',note:'Abraham left home and lived in tents, trusting God to show the way. (Genesis 12:8)'},{id:'lamb',name:'Little lamb',note:'Abraham cared for his flocks while he waited on God\'s promise. (Genesis 13:2)'},{id:'staff',name:'Walking staff',note:'Abraham walked where God sent him, one step at a time. (Genesis 12:1, 4)'}];
 const ALL_T=[...EDEN_MAIN,...EDEN_BONUS,...NOAH_T,...ABR_T];
 const PLANES=[
- {src:'art/eden-1.png',name:'Glider',year:'1903',trail:'#ffffff'},
- {src:'art/eden-2.png',name:'Wright Flyer',year:'1903',trail:'#e7c9a0'},
- {src:'art/eden-3.png',name:'Biplane',year:'1908',trail:'#fff6c2'},
- {src:'art/eden-4.png',name:'Red Biplane',year:'1909',trail:'#f0c14a'},
- {src:'art/noah-1.png',name:'Monoplane',year:'1909',trail:'#9fd4ff'},
- {src:'art/noah-3.png',name:'Sky Biplane',year:'1910s',trail:'#ffe14a'},
- {src:'art/noah-4.png',name:'Gold Biplane',year:'1910s',trail:'#f7f4ee'},
- {src:'art/abr-1.png',name:'Silver Plane',year:'1920s',trail:'#d7e8f4'},
- {src:'art/abr-2.png',name:'Red Racer',year:'1930s',trail:'#e86b9a'},
- {src:'art/abr-3.png',name:'Seaplane',year:'1930s',trail:'#c7b0ff'},
- {src:'art/abr-4.png',name:'Twin Engine',year:'1940s',trail:'#ffe98a'},
- {src:'art/plane-stealth.png',name:'Stealth Jet',year:'Today',trail:'#7d6cff'},
- {src:'art/plane-747.png',name:'747 Jumbo',year:'Today',trail:'#ffd24a'},
- {src:'art/plane-david.png',name:'David Jet',year:'Bible',trail:'#c8b8a4',verse:'The battle is the Lord\'s.',ref:'1 Samuel 17:47'},
- {src:'art/plane-noah.png',name:'Noah\'s Ark',year:'Bible',trail:'#7ec8ea',verse:'I set My rainbow in the cloud.',ref:'Genesis 9:13'},
- {src:'art/plane-jonah.png',name:'Jonah Fish',year:'Bible',trail:'#3ec6e4',verse:'You are a gracious and merciful God.',ref:'Jonah 4:2'},
- {src:'art/plane-elijah.png',name:'Chariot of Fire',year:'Bible',trail:'#f0a030',verse:'A chariot of fire appeared.',ref:'2 Kings 2:11'},
- {src:'art/plane-joseph.png',name:'Coat of Colors',year:'Bible',trail:'#e24b40',verse:'God meant it for good.',ref:'Genesis 50:20'},
- {src:'art/plane-manger.png',name:'Manger Glider',year:'Bible',trail:'#ffe14a',verse:'For unto you is born this day a Saviour, which is Christ the Lord.',ref:'Luke 2:11'}
+ {src:'art/plane-eden-1.webp',name:'Glider',year:'1903',trail:'#ffffff'},
+ {src:'art/plane-eden-2.webp',name:'Wright Flyer',year:'1903',trail:'#e7c9a0'},
+ {src:'art/plane-eden-3.webp',name:'Biplane',year:'1908',trail:'#fff6c2'},
+ {src:'art/plane-eden-4.webp',name:'Red Biplane',year:'1909',trail:'#f0c14a'},
+ {src:'art/noah-1.webp',name:'Monoplane',year:'1909',trail:'#9fd4ff'},
+ {src:'art/noah-3.webp',name:'Sky Biplane',year:'1910s',trail:'#ffe14a'},
+ {src:'art/noah-4.webp',name:'Gold Biplane',year:'1910s',trail:'#f7f4ee'},
+ {src:'art/abr-1.webp',name:'Silver Plane',year:'1920s',trail:'#d7e8f4'},
+ {src:'art/abr-2.webp',name:'Red Racer',year:'1930s',trail:'#e86b9a'},
+ {src:'art/abr-3.webp',name:'Seaplane',year:'1930s',trail:'#c7b0ff'},
+ {src:'art/abr-4.webp',name:'Twin Engine',year:'1940s',trail:'#ffe98a'},
+ {src:'art/plane-stealth.webp',name:'Stealth Jet',year:'Today',trail:'#7d6cff'},
+ {src:'art/plane-747.webp',name:'747 Jumbo',year:'Today',trail:'#ffd24a'},
+ {src:'art/plane-david.webp',name:'David Jet',year:'Bible',trail:'#c8b8a4',verse:'The battle is the Lord\'s.',ref:'1 Samuel 17:47'},
+ {src:'art/plane-noah.webp',name:'Noah\'s Ark',year:'Bible',trail:'#7ec8ea',verse:'I set My rainbow in the cloud.',ref:'Genesis 9:13'},
+ {src:'art/plane-jonah.webp',name:'Jonah Fish',year:'Bible',trail:'#3ec6e4',verse:'You are a gracious and merciful God.',ref:'Jonah 4:2'},
+ {src:'art/plane-elijah.webp',name:'Chariot of Fire',year:'Bible',trail:'#f0a030',verse:'A chariot of fire appeared.',ref:'2 Kings 2:11'},
+ {src:'art/plane-joseph.webp',name:'Coat of Colors',year:'Bible',trail:'#e24b40',verse:'God meant it for good.',ref:'Genesis 50:20'},
+ {src:'art/plane-manger.webp',name:'Manger Glider',year:'Bible',trail:'#ffe14a',verse:'For unto you is born this day a Saviour, which is Christ the Lord.',ref:'Luke 2:11'}
 ];
 const PCOST=[0,36,70,110,160,230,320,430,580,760,980,1100,1320,1500,1800,2100,2400,2700,3000];
 const UCOST=[24,52,95,160,250];
@@ -371,26 +371,29 @@ const STORIES={
  eden:{t:'The Garden of Eden',img:'art/end-tree.webp',alt:'The Tree of Life',p:['In the beginning, God made the world. He made light, sky, land, and sea.','He made plants, animals, and people. He put them in a beautiful garden.','God looked at everything he had made and said it was very good.'],v:'"God saw all that he had made, and it was very good."',r:'Genesis 1:31'},
  noah:{t:"Noah's Ark",img:'art/end-ark.webp',alt:"Noah's ark",p:['Noah loved God and did what was right. God asked him to build a big boat.','The animals came two by two. God kept Noah, his family, and the animals safe in the rain.','When the rain stopped, God put a rainbow in the sky. It was his promise to care for the earth.'],v:'"I have set my rainbow in the clouds."',r:'Genesis 9:13'},
  abraham:{t:"Abraham's Promise",img:'art/end-abraham.webp',alt:"Abraham under the stars",p:['God asked Abraham to leave his home and go to a new land. Abraham trusted God and went.','He lived in a tent, with his sheep and camels, and he kept walking where God led.','One night God took him outside. The sky was full of stars. God said Abraham\'s family would become as many as those stars. Abraham believed, and that made God glad.'],v:'"Look now toward heaven, and count the stars... so shall thy seed be."',r:'Genesis 15:5, KJV'},
- joseph:{t:'Joseph',img:'art/story-joseph.jpg',alt:'Joseph beside baskets of grain',p:['Joseph had a coat of many colors. His brothers were unkind, but God stayed with him.','In Egypt, Joseph saved grain and fed many people, even his own family.','God can take a hard day and use it for good.'],v:'"You meant to hurt me, but God used it for good."',r:'Genesis 50:20'},
- redsea:{t:'The Red Sea',img:'art/story-sea.jpg',alt:'A dry path through the sea',p:['God\'s people were stuck at the sea.','God opened a dry path between the water, and the families walked through safely.','The Lord fights for his people. They can be still.'],v:'"The Lord will fight for you. You need only to be still."',r:'Exodus 14:14'},
- jericho:{t:'Jericho',img:'art/story-jericho.jpg',alt:'The walls of Jericho fall',p:['God told Joshua to be strong and brave.','The people marched, the priests blew trumpets, and they gave a great shout.','The walls fell down, and God kept his promise.'],v:'"Be strong and courageous. I am with you."',r:'Joshua 1:9'},
- david:{t:'David and Goliath',img:'art/story-david.jpg',alt:'David and a dizzy giant',p:['A giant shouted at God\'s people. David was young, and he trusted God.','David used a sling and five smooth stones.','The giant sat down, dizzy. The battle belongs to the Lord.'],v:'"The battle is the Lord\'s."',r:'1 Samuel 17:47'},
- daniel:{t:'Daniel and the Lions',img:'art/story-daniel.jpg',alt:'Daniel with sleeping lions',p:['Daniel prayed to God every day.','He spent a night in a den of lions. God sent an angel and shut their mouths.','Daniel was safe, and the lions were calm.'],v:'"My God sent his angel and shut the lions\' mouths."',r:'Daniel 6:22'},
- jonah:{t:'Jonah and the Fish',img:'art/story-jonah.jpg',alt:'Jonah and a big kind fish',p:['Jonah ran away from God, and a big fish carried him through the sea.','Jonah prayed inside the fish. God heard him.','The fish set Jonah on dry land. God is kind and loves to forgive.'],v:'"You are a gracious God, and merciful."',r:'Jonah 4:2'},
- beth:{t:'Bethlehem',img:'art/story-beth.jpg',alt:'A star over the stable',p:['God kept every promise.','On a quiet night in Bethlehem, Jesus was born. A bright star shone over the stable.','Angels told the shepherds the good news.'],v:'"Today a Savior was born for you. He is Christ the Lord."',r:'Luke 2:11'}
+ joseph:{t:'Joseph',img:'art/story-joseph.webp',alt:'Joseph beside baskets of grain',p:['Joseph had a coat of many colors. His brothers were unkind, but God stayed with him.','In Egypt, Joseph saved grain and fed many people, even his own family.','God can take a hard day and use it for good.'],v:'"You meant to hurt me, but God used it for good."',r:'Genesis 50:20'},
+ redsea:{t:'The Red Sea',img:'art/story-sea.webp',alt:'A dry path through the sea',p:['God\'s people were stuck at the sea.','God opened a dry path between the water, and the families walked through safely.','The Lord fights for his people. They can be still.'],v:'"The Lord will fight for you. You need only to be still."',r:'Exodus 14:14'},
+ jericho:{t:'Jericho',img:'art/story-jericho.webp',alt:'The walls of Jericho fall',p:['God told Joshua to be strong and brave.','The people marched, the priests blew trumpets, and they gave a great shout.','The walls fell down, and God kept his promise.'],v:'"Be strong and courageous. I am with you."',r:'Joshua 1:9'},
+ david:{t:'David and Goliath',img:'art/story-david.webp',alt:'David and a dizzy giant',p:['A giant shouted at God\'s people. David was young, and he trusted God.','David used a sling and five smooth stones.','The giant sat down, dizzy. The battle belongs to the Lord.'],v:'"The battle is the Lord\'s."',r:'1 Samuel 17:47'},
+ daniel:{t:'Daniel and the Lions',img:'art/story-daniel.webp',alt:'Daniel with sleeping lions',p:['Daniel prayed to God every day.','He spent a night in a den of lions. God sent an angel and shut their mouths.','Daniel was safe, and the lions were calm.'],v:'"My God sent his angel and shut the lions\' mouths."',r:'Daniel 6:22'},
+ jonah:{t:'Jonah and the Fish',img:'art/story-jonah.webp',alt:'Jonah and a big kind fish',p:['Jonah ran away from God, and a big fish carried him through the sea.','Jonah prayed inside the fish. God heard him.','The fish set Jonah on dry land. God is kind and loves to forgive.'],v:'"You are a gracious God, and merciful."',r:'Jonah 4:2'},
+ beth:{t:'Bethlehem',img:'art/story-beth.webp',alt:'A star over the stable',p:['God kept every promise.','On a quiet night in Bethlehem, Jesus was born. A bright star shone over the stable.','Angels told the shepherds the good news.'],v:'"Today a Savior was born for you. He is Christ the Lord."',r:'Luke 2:11'}
 };
 function bakeBg(img){const w=img.width,h=img.height,full=document.createElement('canvas');full.width=w*2;full.height=h;const g=full.getContext('2d');g.drawImage(img,0,0);g.save();g.translate(w*2,0);g.scale(-1,1);g.drawImage(img,0,0);g.restore();const gy=Math.round(h*.34),gh=h-gy,ground=document.createElement('canvas');ground.width=w*2;ground.height=gh;const gg=ground.getContext('2d');gg.drawImage(full,0,gy,w*2,gh,0,0,w*2,gh);gg.globalCompositeOperation='destination-in';const fade=gg.createLinearGradient(0,0,0,gh);fade.addColorStop(0,'rgba(0,0,0,0)');fade.addColorStop(.22,'rgba(0,0,0,1)');fade.addColorStop(1,'rgba(0,0,0,1)');gg.fillStyle=fade;gg.fillRect(0,0,ground.width,gh);return {full,ground}}
 function loadArt(src,bake){const im=new Image();if(bake)im.onload=()=>{im.baked=bakeBg(im)};im.src=src;return im}
-const IMG={eden:loadArt('art/bg-eden.webp',1),e1:loadArt('art/eden-1.webp',1),e2:loadArt('art/eden-2.webp',1),e3:loadArt('art/eden-3.webp',1),e4:loadArt('art/eden-4.webp',1),noah:loadArt('art/bg-noah.webp',1),abraham:loadArt('art/bg-abraham.webp',1),joseph:loadArt('art/bg-joseph.webp',1),redsea:loadArt('art/bg-redsea.webp',1),jericho:loadArt('art/bg-jericho.webp',1),david:loadArt('art/bg-david.webp',1),daniel:loadArt('art/bg-daniel.webp',1),jonah:loadArt('art/bg-jonah.webp',1),beth:loadArt('art/bg-bethlehem.webp',1),pit:loadArt('art/bg-pit.webp'),tree:loadArt('art/end-tree.webp'),ark:loadArt('art/end-ark.webp'),tent:loadArt('art/end-abraham.webp'),planes:PLANES.map(p=>p.src?loadArt(p.src):null),hazSnake:loadArt('art/haz-snake.png'),hazStorm:loadArt('art/haz-storm.png'),hazHeat:loadArt('art/haz-heat.png'),hazJug:loadArt('art/haz-jug.png'),hazBasket:loadArt('art/haz-basket.png'),hazBird:loadArt('art/haz-bird.png'),hazBucket:loadArt('art/haz-bucket.png'),hazSand:loadArt('art/haz-sand.png'),hazPebbles:loadArt('art/haz-pebbles.png'),hazBee:loadArt('art/haz-bee.png'),hazHawk:loadArt('art/haz-hawk.png'),hazVine:loadArt('art/haz-vine.png'),hazWave:loadArt('art/haz-wave.png'),hazRock:loadArt('art/haz-rock.png'),gateEden:loadArt('art/gate-eden.png'),gateNoah:loadArt('art/gate-noah.png'),gateAbraham:loadArt('art/gate-abraham.png'),gateJoseph:loadArt('art/gate-joseph.png'),gateSea:loadArt('art/gate-sea.png'),gateJericho:loadArt('art/gate-jericho.png'),gateDavid:loadArt('art/gate-david.png'),gateDaniel:loadArt('art/gate-daniel.png'),gateJonah:loadArt('art/gate-jonah.png'),gateBeth:loadArt('art/gate-beth.png')};
-BOOK.forEach(a=>IMG[a.id]=loadArt('art/animal-'+a.id+'.png'));
-[...EDEN_MAIN,...EDEN_BONUS,...NOAH_T].forEach(t=>IMG[t.id]=loadArt('art/trophy-'+t.id+'.png'));
+const IMG={eden:loadArt('art/bg-eden.webp',1),e1:loadArt('art/eden-1.webp',1),e2:loadArt('art/eden-2.webp',1),e3:loadArt('art/eden-3.webp',1),e4:loadArt('art/eden-4.webp',1),noah:loadArt('art/bg-noah.webp',1),abraham:loadArt('art/bg-abraham.webp',1),joseph:loadArt('art/bg-joseph.webp',1),redsea:loadArt('art/bg-redsea.webp',1),jericho:loadArt('art/bg-jericho.webp',1),david:loadArt('art/bg-david.webp',1),daniel:loadArt('art/bg-daniel.webp',1),jonah:loadArt('art/bg-jonah.webp',1),beth:loadArt('art/bg-bethlehem.webp',1),pit:loadArt('art/bg-pit.webp'),tree:loadArt('art/end-tree.webp'),ark:loadArt('art/end-ark.webp'),tent:loadArt('art/end-abraham.webp'),planes:PLANES.map(p=>p.src?loadArt(p.src):null),hazSnake:loadArt('art/haz-snake.webp'),hazStorm:loadArt('art/haz-storm.webp'),hazHeat:loadArt('art/haz-heat.webp'),hazJug:loadArt('art/haz-jug.webp'),hazBasket:loadArt('art/haz-basket.webp'),hazBird:loadArt('art/haz-bird.webp'),hazBucket:loadArt('art/haz-bucket.webp'),hazSand:loadArt('art/haz-sand.webp'),hazPebbles:loadArt('art/haz-pebbles.webp'),hazBee:loadArt('art/haz-bee.webp'),hazHawk:loadArt('art/haz-hawk.webp'),hazVine:loadArt('art/haz-vine.webp'),hazWave:loadArt('art/haz-wave.webp'),hazRock:loadArt('art/haz-rock.webp'),gateEden:loadArt('art/gate-eden.webp'),gateNoah:loadArt('art/gate-noah.webp'),gateAbraham:loadArt('art/gate-abraham.webp'),gateJoseph:loadArt('art/gate-joseph.webp'),gateSea:loadArt('art/gate-sea.webp'),gateJericho:loadArt('art/gate-jericho.webp'),gateDavid:loadArt('art/gate-david.webp'),gateDaniel:loadArt('art/gate-daniel.webp'),gateJonah:loadArt('art/gate-jonah.webp'),gateBeth:loadArt('art/gate-beth.webp')};
+BOOK.forEach(a=>IMG[a.id]=loadArt('art/animal-'+a.id+'.webp'));
+[...EDEN_MAIN,...EDEN_BONUS,...NOAH_T].forEach(t=>IMG[t.id]=loadArt('art/trophy-'+t.id+'.webp'));
 function icon(draw){const c=document.createElement('canvas');c.width=c.height=128;draw(c.getContext('2d'));const im=new Image();im.src=c.toDataURL();return im}
 IMG.star=icon(g=>{g.translate(64,64);g.fillStyle='#f0c14a';g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?22:52;i?g.lineTo(Math.cos(a)*r,Math.sin(a)*r):g.moveTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.fill()});
 IMG.tent=icon(g=>{g.fillStyle='#f3e2b0';g.beginPath();g.moveTo(64,18);g.lineTo(112,100);g.lineTo(16,100);g.closePath();g.fill();g.fillStyle='#e7b84a';g.fillRect(58,48,12,52);g.strokeStyle='#8a5a2a';g.lineWidth=4;g.stroke()});
 IMG.lamb=icon(g=>{g.fillStyle='#f7f4ee';g.beginPath();g.ellipse(58,78,36,26,0,0,7);g.fill();g.beginPath();g.arc(96,62,16,0,7);g.fill();g.fillStyle='#5a3b16';g.beginPath();g.arc(102,60,2.5,0,7);g.fill()});
 IMG.staff=icon(g=>{g.strokeStyle='#8a5a2a';g.lineWidth=10;g.lineCap='round';g.beginPath();g.moveTo(48,110);g.quadraticCurveTo(40,40,78,28);g.stroke()});
 function ready(im){return !!(im&&im.complete&&im.naturalWidth)}
-let G=JSON.parse(localStorage.getItem('ff')||'null')||{};
+// Save data. A broken or unreadable save must never stop the game from starting:
+// the bad text is kept under 'ff_corrupt' and the player starts fresh.
+function loadSave(){let raw=null;try{raw=localStorage.getItem('ff')}catch(e){return {}}if(!raw)return {};try{const g=JSON.parse(raw);if(g&&typeof g==='object'&&!Array.isArray(g))return g}catch(e){}try{localStorage.setItem('ff_corrupt',raw)}catch(e){}return {}}
+let G=loadSave();
 (function migrate(){
  if(!G.up)G.up={};
  if(G.up.engine==null){const o=G.up;G.up={engine:o.prop||0,wings:o.wings||0,fuel:Math.max(o.prop||0,o.tail||0),magnet:0,launch:o.sling||0}}
@@ -412,7 +415,8 @@ if(!G.items)G.items={}; if(!G.items.eden)G.items.eden={}; const fmap={fig:'fig',
  if(!G.wild3||typeof G.wild3!=='object')G.wild3={}; ['noah','abr','joseph','redsea'].forEach(k=>{if(!G.wild3[k]||typeof G.wild3[k]!=='object')G.wild3[k]={best:0,done:0}; if(G.wild3[k].best==null)G.wild3[k].best=0; if(G.wild3[k].done==null)G.wild3[k].done=0});
  if(G.wildPlane==null)G.wildPlane=G.fly|0; G.wildPlane=Math.max(0,Math.min(G.owned|0,G.wildPlane|0));
 })();
-const save=()=>localStorage.setItem('ff',JSON.stringify(G));
+// Saving can fail (storage full, private browsing). The game keeps running from memory.
+const save=()=>{try{localStorage.setItem('ff',JSON.stringify(G));return true}catch(e){return false}};
 save();
 let AC;function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
 function tone(f,d,type,v,slide,delay){if(G.muted)return;const a=ac();if(!a)return;const t0=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t0);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,slide),t0+d);g.gain.setValueAtTime(v||.12,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g).connect(a.destination);o.start(t0);o.stop(t0+d+.02)}
@@ -580,7 +584,7 @@ function renderShop(){const p=PLANES[G.fly]||PLANES[0];const stt=planeStat(G.fly
  if(!$('planebuy'))$('ups').insertAdjacentHTML('beforebegin','<div id="planebuy"></div>');
  $('planebuy').innerHTML=planeBtn;show('shop')}
 function historyHTML(){return PLANES.map((p,i)=>{const own=i<=(G.owned|0),on=i===(G.fly|0);const verse=p.verse?`<span class="pv">"${p.verse}"<br>${p.ref}</span>`:'';if(!own)return `<button type="button" class="era lock" onclick="pickPlane(${i})" aria-label="Locked ${p.name}"><span class="q">🔒</span><b>${p.name}</b>${verse}</button>`;return `<button type="button" class="era${on?' on':''}" onclick="pickPlane(${i})" aria-label="Fly ${p.name}"><img src="${p.src}" alt="">${on?'<em>✓ Flying</em>':''}<b>${p.name}</b>${verse}</button>`}).join('')}
-function openBook(back){$('bookc').innerHTML=`<h2>📖 Animal Book</h2><p>Find the animals, two by two. Most of them travel near Noah.</p><div class="grid g4">${BOOK.map(a=>{const got=G.found.a.includes(a.id);return `<button type="button" class="slot ${got?'':'lock'}"><img src="art/animal-${a.id}.png" alt="">${got?a.name:'?'}</button>`}).join('')}</div><button class="g" type="button" onclick="show('${back||'title'}')">Done</button>`;show('book')}
+function openBook(back){$('bookc').innerHTML=`<h2>📖 Animal Book</h2><p>Find the animals, two by two. Most of them travel near Noah.</p><div class="grid g4">${BOOK.map(a=>{const got=G.found.a.includes(a.id);return `<button type="button" class="slot ${got?'':'lock'}"><img src="art/animal-${a.id}.webp" alt="">${got?a.name:'?'}</button>`}).join('')}</div><button class="g" type="button" onclick="show('${back||'title'}')">Done</button>`;show('book')}
 function trophyNote(id){const t=ALL_T.find(x=>x.id===id);if(!t)return;const src=IMG[id]&&IMG[id].src?IMG[id].src:'';$('notec').innerHTML=`${src?`<img class="shopplane" src="${src}" alt="">`:''}<h2>${t.name}</h2><p>${t.note}</p><button class="g" type="button" onclick="openTrophies()">OK</button>`;show('note')}
 function shelf(title,list){return `<h2 style="font-size:26px">${title}</h2><div class="shelf grid g4">${list.map(t=>{const got=G.found.t.includes(t.id),src=IMG[t.id].src;return `<button type="button" class="slot ${got?'':'lock'}" ${got?`onclick="trophyNote('${t.id}')"`:''}><img src="${src}" alt="">${got?t.name:'?'}</button>`}).join('')}</div>`}
 function openTrophies(){$('casec').innerHTML=`<h2>🏆 Trophy Case</h2>${shelf('Garden of Eden',EDEN_MAIN)}${shelf('More from Eden',EDEN_BONUS)}${shelf("Noah's Ark",NOAH_T)}${shelf("Abraham's Tent",ABR_T)}<button class="g" type="button" onclick="show('title')">Done</button>`;show('case')}
@@ -841,16 +845,16 @@ function drawMenu(){cam=0;if(!P)P={x:0,y:400,ang:0,fuel:1,fuelMax:1,vy:0,vx:4};c
 
 const PAN_H=540;
 const PAN=[
-[{src:'art/pan/eden-0.jpg',w:1024,step:1008},{src:'art/pan/eden-1.jpg',w:1024,step:1008},{src:'art/pan/eden-2.jpg',w:564,step:564}],
-[{src:'art/pan/noah-0.jpg',w:1024,step:1008},{src:'art/pan/noah-1.jpg',w:1024,step:1008},{src:'art/pan/noah-2.jpg',w:564,step:564}],
-[{src:'art/pan/abr-0.jpg',w:1024,step:1008},{src:'art/pan/abr-1.jpg',w:1024,step:1008},{src:'art/pan/abr-2.jpg',w:564,step:564}],
-[{src:'art/pan/joseph-0.jpg',w:1024,step:1008},{src:'art/pan/joseph-1.jpg',w:1024,step:1008},{src:'art/pan/joseph-2.jpg',w:564,step:564}],
-[{src:'art/pan/sea-0.jpg',w:1024,step:1008},{src:'art/pan/sea-1.jpg',w:1024,step:1008},{src:'art/pan/sea-2.jpg',w:564,step:564}],
-[{src:'art/pan/jericho-0.jpg',w:1024,step:1008},{src:'art/pan/jericho-1.jpg',w:1024,step:1008},{src:'art/pan/jericho-2.jpg',w:564,step:564}],
-[{src:'art/pan/david-0.jpg',w:1024,step:1008},{src:'art/pan/david-1.jpg',w:1024,step:1008},{src:'art/pan/david-2.jpg',w:564,step:564}],
-[{src:'art/pan/daniel-0.jpg',w:1024,step:1008},{src:'art/pan/daniel-1.jpg',w:1024,step:1008},{src:'art/pan/daniel-2.jpg',w:564,step:564}],
-[{src:'art/pan/jonah-0.jpg',w:1024,step:1008},{src:'art/pan/jonah-1.jpg',w:1024,step:1008},{src:'art/pan/jonah-2.jpg',w:564,step:564}],
-[{src:'art/pan/beth-0.jpg',w:1024,step:1008},{src:'art/pan/beth-1.jpg',w:1024,step:1008},{src:'art/pan/beth-2.jpg',w:564,step:564}],
+[{src:'art/pan/eden-0.webp',w:1024,step:1008},{src:'art/pan/eden-1.webp',w:1024,step:1008},{src:'art/pan/eden-2.webp',w:564,step:564}],
+[{src:'art/pan/noah-0.webp',w:1024,step:1008},{src:'art/pan/noah-1.webp',w:1024,step:1008},{src:'art/pan/noah-2.webp',w:564,step:564}],
+[{src:'art/pan/abr-0.webp',w:1024,step:1008},{src:'art/pan/abr-1.webp',w:1024,step:1008},{src:'art/pan/abr-2.webp',w:564,step:564}],
+[{src:'art/pan/joseph-0.webp',w:1024,step:1008},{src:'art/pan/joseph-1.webp',w:1024,step:1008},{src:'art/pan/joseph-2.webp',w:564,step:564}],
+[{src:'art/pan/sea-0.webp',w:1024,step:1008},{src:'art/pan/sea-1.webp',w:1024,step:1008},{src:'art/pan/sea-2.webp',w:564,step:564}],
+[{src:'art/pan/jericho-0.webp',w:1024,step:1008},{src:'art/pan/jericho-1.webp',w:1024,step:1008},{src:'art/pan/jericho-2.webp',w:564,step:564}],
+[{src:'art/pan/david-0.webp',w:1024,step:1008},{src:'art/pan/david-1.webp',w:1024,step:1008},{src:'art/pan/david-2.webp',w:564,step:564}],
+[{src:'art/pan/daniel-0.webp',w:1024,step:1008},{src:'art/pan/daniel-1.webp',w:1024,step:1008},{src:'art/pan/daniel-2.webp',w:564,step:564}],
+[{src:'art/pan/jonah-0.webp',w:1024,step:1008},{src:'art/pan/jonah-1.webp',w:1024,step:1008},{src:'art/pan/jonah-2.webp',w:564,step:564}],
+[{src:'art/pan/beth-0.webp',w:1024,step:1008},{src:'art/pan/beth-1.webp',w:1024,step:1008},{src:'art/pan/beth-2.webp',w:564,step:564}],
 ];
 function panTouch(t){if(!t.im){t.im=new Image();t.im.decoding='async';t.im.src=t.src}}
 function panProgress(){const span=Math.max(1,finishX());return Math.max(0,Math.min(1,((cam||0)+worldW()*0.4)/span))}
@@ -873,11 +877,16 @@ function drawPanorama(id){
  X.filter='none';X.fillStyle='rgba(28,22,12,.1)';X.fillRect(0,0,W,H);X.restore();
 }
 function paintScene(){const flight=st==='fly'||st==='aim'||st==='bump'||st==='skid'||st==='pause';if(flight&&PAN[cur]){drawPanorama(cur);return}if(paintStoryScene())return;const flying=flight||st==='cut';if(flying&&cur===0&&LEVELS[0].scenes){const info=sceneAt(0,storyMeters());drawBackdrop(0,info&&info.fade?1-info.fade:1,info&&info.s.key);if(info&&info.next&&info.fade>0.01)drawBackdrop(0,info.fade,info.next.key);return}const id=st==='menu'?0:st==='wave'?1:st==='dart'?2:st==='pit'?3:areaId();drawBackdrop(id,1)}
-let prev=0;function loop(now){const n=now||performance.now();let dt=prev?(n-prev)/1000:1/60;prev=n;if(dt>0.05)dt=0.05;if(dt<0)dt=0;if(st==='wild'){if(window.Wild)Wild.frame(dt);requestAnimationFrame(loop);return}update(dt);paintScene();X.save();X.scale(vScale(),vScale());X.translate(0,vOff());if(st==='wave')drawWave();else if(st==='dart')drawDart();else if(st==='pit')drawPit();else if(st==='mini')drawMini();else if(st==='menu'||st==='win')drawMenu();else draw();X.restore();drawFeelScreen();requestAnimationFrame(loop)}
+// Main loop. One frame = frame(dt). An error inside a frame is recorded and the next
+// frame still runs, so a single bad draw can never freeze the game for good.
+let prev=0;const FRAME_ERRORS=[];window.FF_ERRORS=FRAME_ERRORS;
+function frame(dt){if(st==='wild'){if(window.Wild)Wild.frame(dt);return}update(dt);paintScene();X.save();X.scale(vScale(),vScale());X.translate(0,vOff());if(st==='wave')drawWave();else if(st==='dart')drawDart();else if(st==='pit')drawPit();else if(st==='mini')drawMini();else if(st==='menu'||st==='win')drawMenu();else draw();X.restore();drawFeelScreen()}
+function frameFailed(e){if(FRAME_ERRORS.length<20){FRAME_ERRORS.push({st,msg:String(e&&e.stack||e)});console.error('Faith Flyer frame error in state "'+st+'":',e)}for(let i=0;i<64;i++)X.restore();X.globalAlpha=1;X.globalCompositeOperation='source-over';hazOn=0;goldOn=0}
+function loop(now){const n=now||performance.now();let dt=prev?(n-prev)/1000:1/60;prev=n;if(dt>0.05)dt=0.05;if(dt<0)dt=0;try{frame(dt)}catch(e){frameFailed(e)}requestAnimationFrame(loop)}
 function hideHint(){$('hint').style.display='none';G.hint=true;save()}
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 if((isIOS&&!G.hint)||location.search.includes('hint'))setTimeout(()=>$('hint').style.display='block',1600);
-if(location.search.includes('playtest')){window.FF={p(){return P},items(){return things},g(){return G},jump(x,y){if(!P)return;P.x=x;if(y!=null)P.y=y;cam=Math.max(0,x-worldW()*0.35);ensureWorld(x+1200)},armor(n){G.up.armor=n;if(P){const m=hpSize();P.hpMax=m;P.hp=m}},mode(it){return it&&it.k==='storm'?stormMode(it):''},setT(n){t=n},setCam(n){cam=n},mg(){return MG},st(){return st}}}
+if(location.search.includes('playtest')){window.FF={p(){return P},items(){return things},g(){return G},jump(x,y){if(!P)return;P.x=x;if(y!=null)P.y=y;cam=Math.max(0,x-worldW()*0.35);ensureWorld(x+1200)},armor(n){G.up.armor=n;if(P){const m=hpSize();P.hpMax=m;P.hp=m}},mode(it){return it&&it.k==='storm'?stormMode(it):''},setT(n){t=n},setCam(n){cam=n},mg(){return MG},st(){return st},games(){return FEELGAMES.map(g=>g.id)},play(i,hard){showFeelPick(FEELGAMES[i]);feelGo(hard?1:0)}}}
 
 let hazOn=0,goldOn=0;
 const GOLDS=['#f8e0a8','#f0c14a','#e8a04a','#f6d48a','#e09040','#ffe3b0','#d9924a','#f3c98a'];
@@ -918,9 +927,9 @@ function bootStory(){
  packs.forEach((p,i)=>{
   const L=LEVELS[i+1];
   L.game=p.game;L.verseLine=p.verse;L.verseRef=p.ref;
-  L.scenes=p.titles.map((title,s)=>({m0:s*1250,m1:s===3?5000:(s+1)*1250,key:p.base+'-'+(s+1),fall:p.fall,title,haz:p.haz[s]}));L.endSrc='art/'+p.base+'-4.jpg';
+  L.scenes=p.titles.map((title,s)=>({m0:s*1250,m1:s===3?5000:(s+1)*1250,key:p.base+'-'+(s+1),fall:p.fall,title,haz:p.haz[s]}));L.endSrc='art/'+p.base+'-4.webp';
   L.catalog={need:0,items:p.names.map((name,n)=>{const shape=SHAPES[n%SHAPES.length];const tier=n>=14?'rare':n>=10?'uncommon':'common';return {id:L.key+n,name,tier,w:[1,1,1,1],text:name+' is part of God\'s story.',verse:p.verse+' ('+p.ref+')',draw:(g,x,y,s)=>drawTreasure(g,x,y,s,shape)}})};
-  L.scenes.forEach(sc=>{IMG[sc.key]=loadArt('art/'+sc.key+'.jpg')});
+  L.scenes.forEach(sc=>{IMG[sc.key]=loadArt('art/'+sc.key+'.webp')});
  });
 }
 function sceneKey(sc){if(!sc)return '';const im=IMG[sc.key];if(im&&im.complete&&im.naturalWidth>0)return sc.key;return sc.fall||sc.key}
@@ -1015,14 +1024,14 @@ function waveH(wx){const tm=MG&&MG.t||0,ramp=Math.min(1,tm/22);const a=22+20*ram
 bootStory();hookInk();
 
 
-IMG.valley=loadArt('art/mg-valley.jpg');
-IMG.david=loadArt('art/mg-david.png');
-IMG.goliath=loadArt('art/mg-goliath.png');
-IMG.joseph=loadArt('art/mg-joseph.png');
-IMG.mrock=loadArt('art/mg-rock.png');
-IMG.mscorp=loadArt('art/mg-scorp.png');
-IMG.msnake=loadArt('art/mg-snake.png');
-IMG.mgrain=loadArt('art/mg-grain.png');
+IMG.valley=loadArt('art/mg-valley.webp');
+IMG.david=loadArt('art/mg-david.webp');
+IMG.goliath=loadArt('art/mg-goliath.webp');
+IMG.joseph=loadArt('art/mg-joseph.webp');
+IMG.mrock=loadArt('art/mg-rock.webp');
+IMG.mscorp=loadArt('art/mg-scorp.webp');
+IMG.msnake=loadArt('art/mg-snake.webp');
+IMG.mgrain=loadArt('art/mg-grain.webp');
 function drawSprite(im,x,y,h,anchor){if(!ready(im))return {w:h,h};const w=h*im.width/im.height;const ax=anchor==='right'?w:anchor==='mid'?w/2:0;X.drawImage(im,x-ax,y-h/2,w,h);return {w,h}}
 function slingLayout(){const v=viewBox();const anchor={x:v.w*0.24,y:v.top+v.h*0.52};const goliath={x:v.w*0.74+Math.sin((MG.t||0)*1.15)*v.w*0.03,y:v.top+v.h*0.5};const gh=v.h*0.5;return {v,anchor,goliath,gh,ground:v.top+v.h*0.86}}
 function slingPullVec(){const L=slingLayout();if(!MG.pull)return {x:0,y:0,len:0,max:Math.min(L.v.w,L.v.h)*0.28,L};const dx=MG.pull.x-L.anchor.x,dy=MG.pull.y-L.anchor.y;let len=Math.hypot(dx,dy);const max=Math.min(L.v.w,L.v.h)*0.28;if(len>max){const s=max/len;return {x:dx*s,y:dy*s,len:max,max,L}}return {x:dx,y:dy,len,max,L}}
@@ -1049,18 +1058,18 @@ function syncFlyMenu(){const b=$('flymenu');if(b)b.style.display='none'}
 
 $('fmresume').onclick=e=>{e.stopPropagation();resumeFlight()};$('fmrestart').onclick=e=>{e.stopPropagation();restartLevel()};$('fmmap').onclick=e=>{e.stopPropagation();openMap()};$('fmhome').onclick=e=>{e.stopPropagation();planesHome()};
 
-IMG.seabg=loadArt('art/mg-sea-bg.jpg');
-IMG.family=loadArt('art/mg-family.png');
-IMG.jwalls=loadArt('art/mg-jericho.jpg');
-IMG.jfall=loadArt('art/mg-jericho-fall.jpg');
-IMG.den=loadArt('art/mg-den.jpg');
-IMG.daniel=loadArt('art/mg-daniel.png');
-IMG.lion=loadArt('art/mg-lion.png');
-IMG.under=loadArt('art/mg-under.jpg');
-IMG.bigfish=loadArt('art/mg-fish.png');
-IMG.jelly=loadArt('art/mg-jelly.png');
-IMG.bethbg=loadArt('art/mg-beth-bg.jpg');
-IMG.camels=loadArt('art/mg-camels.png');
+IMG.seabg=loadArt('art/mg-sea-bg.webp');
+IMG.family=loadArt('art/mg-family.webp');
+IMG.jwalls=loadArt('art/mg-jericho.webp');
+IMG.jfall=loadArt('art/mg-jericho-fall.webp');
+IMG.den=loadArt('art/mg-den.webp');
+IMG.daniel=loadArt('art/mg-daniel.webp');
+IMG.lion=loadArt('art/mg-lion.webp');
+IMG.under=loadArt('art/mg-under.webp');
+IMG.bigfish=loadArt('art/mg-fish.webp');
+IMG.jelly=loadArt('art/mg-jelly.webp');
+IMG.bethbg=loadArt('art/mg-beth-bg.webp');
+IMG.camels=loadArt('art/mg-camels.webp');
 function paintMiniKind(k){return k==='sea'||k==='march'||k==='lions'||k==='fish'||k==='star'}
 function dressPaintMini(){if(!MG||!paintMiniKind(MG.kind))return;MG.hearts=3;MG.inv=0;MG.lane=1;MG.goal=2600;MG.haz=[];MG.loot=[];
  if(MG.kind==='sea'||MG.kind==='fish'||MG.kind==='star'){const kinds=MG.kind==='sea'?['puddle','crab','weed']:MG.kind==='fish'?['jelly','rock','weed','anchor','school']:['cloud'];
@@ -1243,4 +1252,15 @@ drawWave=(function(orig){return function(){orig();if(!MG)return;const ax=230,y=M
 
 hud();show('title');requestAnimationFrame(loop);
 
-</script><script type="module" src="wild.js"></script><script>if('serviceWorker' in navigator){let refreshing=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=1;location.reload()});navigator.serviceWorker.register('sw.js',{scope:'./'})}</script></body></html>
+</script><script type="module" src="wild.js"></script><script>
+// Offline support. A new version is switched in only while the title screen is showing,
+// so an update never reloads the page in the middle of a flight.
+if('serviceWorker' in navigator&&!location.search.includes('nosw')){
+ const sw=navigator.serviceWorker,hadWorker=!!sw.controller;let reloading=false;
+ sw.addEventListener('controllerchange',()=>{if(!hadWorker||reloading)return;reloading=true;location.reload()});
+ sw.register('sw.js',{scope:'./'}).then(reg=>{
+  setInterval(()=>{if(reg.waiting&&document.getElementById('title').classList.contains('on'))reg.waiting.postMessage('activate')},1500);
+ }).catch(()=>{});
+ sw.ready.then(reg=>setTimeout(()=>{if(reg.active)reg.active.postMessage('fill')},5000)).catch(()=>{});
+}
+</script></body></html>

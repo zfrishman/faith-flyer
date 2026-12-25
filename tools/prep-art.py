@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """Prepare Faith Flyer art: compress backgrounds and crop transparent plane sprites.
 
-Reads originals from art/src and writes the files the game loads:
-  art/bg-eden.webp, art/bg-noah.webp, art/end-tree.webp, art/end-ark.webp
-  art/plane-1.png ... art/plane-4.png
+Reads the painted sheets in art-src/sheets and writes:
+  public/art/bg-*.webp, end-*.webp      full scenes, ready for the game
+  art-src/masters/*.png                 cut-out sprites (planes, animals, trophies)
+
+Sprites are masters: run tools/build-art.py afterwards to ship them as WebP.
 """
 from pathlib import Path
 import math
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "art" / "src"
-OUT = ROOT / "art"
+SRC = ROOT / "art-src" / "sheets"
+OUT = ROOT / "public" / "art"
+MASTERS = ROOT / "art-src" / "masters"
 
 SCENES = {
     "bg-eden.jpg": "bg-eden.webp",
@@ -95,7 +98,7 @@ def save_sprite(im, box, dest, max_w=520):
     if crop.width > max_w:
         nh = round(crop.height * max_w / crop.width)
         crop = crop.resize((max_w, nh), Image.Resampling.LANCZOS)
-    dest = OUT / dest
+    dest = MASTERS / dest
     crop.save(dest, "PNG", optimize=True)
     print(f"{dest.name}: {crop.size} {dest.stat().st_size} bytes")
     return dest
@@ -176,7 +179,7 @@ def main():
     for src, dest in SCENES.items():
         save_scene(src, dest)
     crop_planes()
-    crop_row("planes-eden-early.jpg", [f"eden-{i}.png" for i in range(1, 5)])
+    crop_row("planes-eden-early.jpg", [f"plane-eden-{i}.png" for i in range(1, 5)])
     # Image 2 of the Noah sheet looks like a car, so it is skipped.
     crop_row("planes-noah-early.jpg", ["noah-1.png", None, "noah-3.png", "noah-4.png"])
     crop_grid("animals.jpg", ANIMALS, 4, 3)

@@ -1,25 +1,15 @@
 {
   "hosting": {
-    "public": ".",
-    "ignore": [
-      "firebase.json",
-      ".firebaserc",
-      "**/.*",
-      "**/.*/**",
-      ".git/**",
-      ".firebase/**",
-      "**/node_modules/**",
-      "README.md",
-      "tools/**",
-      "art/src/**"
-    ],
+    "public": "public",
+    "ignore": ["**/.*", "**/.*/**"],
+    "predeploy": ["node tools/build-sw.mjs"],
     "headers": [
       {
-        "source": "/sw.js",
+        "source": "**/*.@(html|js|webmanifest)",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
-        "source": "/index.html",
+        "source": "/",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
     ]
