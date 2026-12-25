@@ -20,6 +20,7 @@ import { hud, show, toast } from '../ui/hud.js';
 import { burstAt } from '../render/pickups.js';
 import { maybeGrabTip } from '../render/launch.js';
 import { openFlightMenu } from '../ui/flight-menu.js';
+import { menuBar } from '../ui/menu-nav.js';
 export function startLevel(i) {
   if (i > G.open || i > LAST_LEVEL) return;
   game.cur = i;
@@ -529,8 +530,10 @@ function showReport() {
   const stories = game.runStories
     .map((id) => `<button class="b" type="button" onclick="openStory('${id}')">📖 ${STORIES[id].t}</button>`)
     .join('');
+  // Home and Map sit in the top corners, as on every menu; the row at the bottom is extras.
+  const head = `<div class="rephead">${rec ? '<span class="ribbon">NEW BEST!</span>' : '<h2>Flight Report</h2>'}<span class="bigstat"><b>${m.toLocaleString('en-US')} m</b></span></div>`;
   $('endc').innerHTML =
-    `<h2>Flight Report</h2>${rec ? '<div class="ribbon">NEW BEST!</div>' : ''}<p class="bigstat">Distance<br><b>${m.toLocaleString('en-US')} m</b></p><p>Blessings: <b>+${earned}</b> ✨${distB ? ` <small>(${distB} for distance)</small>` : ''} &nbsp; You have <b>${G.b}</b> ✨</p>${advice ? `<p class="advice">${advice}</p>` : ''}${goal}<div class="duo"><button class="g xl" type="button" onclick="startRun()">Fly Again</button><button class="xl" type="button" data-ico="tool" onclick="openShop()">Workshop</button></div><div class="minirow"><button class="b" type="button" onclick="openMap()">Map</button>${stories}<button type="button" onclick="takePhoto()">Picture</button><button type="button" onclick="openBook('end')">Animals</button><button type="button" onclick="show('title')">Home</button></div>`;
+    `${menuBar(head)}<p class="repbless">Blessings: <b>+${earned}</b> ✨${distB ? ` <small>(${distB} for distance)</small>` : ''} &nbsp; You have <b>${G.b}</b> ✨</p>${advice ? `<p class="advice">${advice}</p>` : ''}${goal}<div class="duo"><button class="g xl" type="button" onclick="startRun()">Fly Again</button><button class="xl" type="button" data-ico="tool" onclick="openShop()">Workshop</button></div><div class="minirow">${stories}<button type="button" onclick="takePhoto()">📷 Picture</button><button type="button" onclick="openBook('end')">🦁 Animals</button></div>`;
   const buy = $('endbuy');
   if (buy) buy.onclick = buyFromReport;
   show('end');

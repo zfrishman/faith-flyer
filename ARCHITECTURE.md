@@ -157,6 +157,22 @@ of four paintings joined edge to edge, was removed because the joins stayed on s
 time. A single continuous painting per level would be better still; it needs new artwork, and the
 strip-scrolling code is in the history (commit before this section was added) if that art arrives.
 
+## Menus
+
+- **Styles for the title, Workshop, mini-game list, Flight Report and the turn-your-tablet card
+  are in `public/css/menus.css`.** Its base sizes are for a tablet held sideways; a phone held
+  sideways is short rather than narrow, so the phone rules sit under `(max-height:520px)`.
+- **Every menu has Home in its top-left corner and Map in its top-right.** Build the bar with
+  `menuBar(middle)` from `ui/menu-nav.js`; the buttons carry `data-go="home"` or `"map"` and one
+  listener there handles them. Do not add another "Done"/"Back to title" button at the bottom.
+- **A tappable thing is at least 44 px each way and 8 px from its neighbours; no text under
+  13 px.** `tests/ux-menus.spec.mjs` measures this on a phone and a tablet; `npm run ux <folder>`
+  screenshots every screen at five sizes (add `new` for a brand-new player's save).
+- **Held upright, `#turn` covers everything** (a media query in `menus.css`), and
+  `ui/orientation.js` pauses a flight under it. A mini-game in progress is covered but not
+  paused: scenes have no pause yet.
+- `ui/menus.js` is the one start-up step for all of the above.
+
 ## Known debts
 
 - `flight/world.js` still places hazards with long per-level code (`placeLate`); placement

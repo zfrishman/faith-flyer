@@ -346,16 +346,16 @@ test('the mini-game list shows unlock progress, and Back returns to the list', a
     items: { noah: found('noah', 4), abr: found('abr', 10) },
   });
   await page.evaluate(() => window.openMinis());
-  const rows = page.locator('#notec .colrow');
-  await expect(rows.nth(0)).toContainText('0 / 10 treasures');
-  await expect(rows.nth(1)).toContainText('4 / 10 treasures');
+  // Tiles are in the list by story: 0 Eden, 1 Noah, 2 Abraham (open in this save).
+  const tile = (i) => page.locator(`#notec .mgtile[data-game="${i}"]`);
+  await expect(tile(0)).toContainText('0 / 10 treasures');
+  await expect(tile(1)).toContainText('4 / 10 treasures');
   expect(
-    await rows
-      .nth(1)
+    await tile(1)
       .locator('.bar > div')
       .evaluate((el) => el.style.width),
   ).toBe('40%');
-  await rows.nth(2).getByRole('button', { name: 'Play' }).click();
+  await tile(2).click();
   await page.locator('#notec [data-leave]').dispatchEvent('click');
   await expect(page.locator('#notec h2')).toHaveText('Mini-Games');
   await game.expectHealthy();
