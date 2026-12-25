@@ -1,0 +1,206 @@
+// Everything that can be in the sky, one record per kind.
+//
+//   good   worth flying into: drawn with a glow and a gentle bob
+//   bad    hurts or pushes: drawn with a wobble, and announced at the screen edge
+//   big    drawn enlarged around its spot so it reads at a glance
+//   spot   where the danger is, for the enlargement and the edge warning
+//   draw   (it, x) paints it; x is its position on screen
+//   near   (it, P) an effect that applies even while the plane is briefly untouchable
+//   touch  (it, P) returns what hit the plane (a name passed to hurt), or nothing.
+//          It may instead push the plane itself and return nothing.
+//
+// To add a hazard: write its drawing in render/hazards.js, add a record here, and place it
+// in flight/world.js. Nothing else needs to change.
+import { game } from '../core/state.js';
+import { GY } from '../data/constants.js';
+import {
+  drawBee,
+  drawBurst,
+  drawCurl,
+  drawDebris,
+  drawDevil,
+  drawFall,
+  drawFlyer,
+  drawGust,
+  drawHeat,
+  drawPillar,
+  drawSnake,
+  drawStorm,
+  drawThistle,
+  drawVine,
+  vineAt,
+} from '../render/hazards.js';
+import {
+  drawBanner,
+  drawCan,
+  drawCol,
+  drawHeal,
+  drawRainbow,
+  drawTreasure,
+  drawUpdraft,
+  heart,
+} from '../render/pickups.js';
+import { drawFinMark } from '../render/launch.js';
+import { drawMark } from '../render/backdrop.js';
+import { cycMode, stormMode } from './run.js';
+
+const at = (it, r) => ({ x: it.x, y: it.y, r });
+const onGround = (frac, fallback, r) => (it) => ({ x: it.x, y: GY - (it.h || fallback) * frac, r });
+const within = (it, P, rx, ry) => Math.abs(it.x - P.x) < rx && Math.abs(it.y - P.y) < ry;
+const flyer = (rad) => ({
+  bad: true,
+  spot: (it) => at(it, 26),
+  draw: drawFlyer,
+  touch: (it, P) => within(it, P, rad, rad - 4) && it.k,
+});
+
+export const THINGS = {
+  // ---- worth flying into ----
+  b: { good: true, draw: (it, x) => !it.got && heart(x, it.y, 13) },
+  f: { good: true, draw: (it, x) => !it.got && drawCan(x, it.y) },
+  heal: { good: true, draw: (it) => !it.got && drawHeal(it) },
+  col: { good: true, draw: (it, x) => !it.got && drawCol(x, it) },
+  a: { good: true, draw: (it, x) => !it.got && drawTreasure(it, x) },
+  t: { good: true, draw: (it, x) => !it.got && drawTreasure(it, x) },
+  rain: { good: true, draw: (it, x) => !it.got && drawRainbow(it, x) },
+
+  // ---- scenery and helpers ----
+  up: { draw: drawUpdraft },
+  fin: { draw: (it, x) => drawFinMark(x) },
+  mark: { draw: drawMark },
+
+  // ---- hazards ----
+  sn: {
+    bad: true,
+    spot: (it) => at(it, 26),
+    draw: drawSnake,
+    touch: (it, P) => within(it, P, 34, 30) && 'sn',
+  },
+  bee: {
+    bad: true,
+    big: true,
+    spot: (it) => at(it, 30),
+    draw: drawBee,
+    touch: (it, P) => within(it, P, 26, 22) && 'bee',
+  },
+  bird: flyer(30),
+  hawk: flyer(30),
+  vine: {
+    bad: true,
+    spot: (it) => ({ ...vineAt(it, 0.85), r: 22 }),
+    draw: drawVine,
+    touch(it, P) {
+      for (let i = 0; i <= 6; i++) {
+        const p = vineAt(it, i / 6);
+        if (Math.hypot(p.x - P.x, p.y - P.y) < 32) return 'vine';
+      }
+    },
+  },
+  storm: {
+    bad: true,
+    spot: (it) => at(it, 42),
+    draw: drawStorm,
+    touch: (it, P) =>
+      stormMode(it) === 'bolt' &&
+      Math.abs(it.x - P.x) < 34 &&
+      P.y > it.y + 8 &&
+      P.y < it.y + it.boltLen &&
+      'storm',
+  },
+  heat: {
+    bad: true,
+    spot: onGround(0.45, 90, 32),
+    draw: drawHeat,
+    // Hot air drains fuel; it does not hurt.
+    near(it, P) {
+      if (Math.abs(it.x - P.x) < 70 && P.y > GY - it.h - 20) P.inHeat = 1;
+    },
+  },
+  gust: {
+    bad: true,
+    big: true,
+    spot: (it) => at(it, 28),
+    draw: (it, x) => drawGust(x, it),
+    near(it, P) {
+      if (Math.abs(it.x - P.x) < it.w && Math.abs(it.y - P.y) < 90) P.vy += it.pow * 0.22;
+    },
+  },
+  deb: {
+    bad: true,
+    big: true,
+    draw: drawDebris,
+    touch: (it, P) => within(it, P, 34, 26) && 'deb',
+  },
+  thistle: {
+    bad: true,
+    big: true,
+    spot: (it) => ({ x: it.x, y: GY - (it.h || 40), r: 22 }),
+    draw: drawThistle,
+    touch: (it, P) => Math.abs(it.x - P.x) < 28 && P.y > GY - it.h - 8 && 'thistle',
+  },
+  devil: {
+    bad: true,
+    spot: onGround(0.55, 80, 24),
+    draw: drawDevil,
+    // A dust devil tosses the plane upward; it does not hurt.
+    touch(it, P) {
+      if (Math.abs(it.x - P.x) < 36 && P.y > GY - it.h && P.y < GY - 40) {
+        P.vy -= 3.2;
+        P.wobT = Math.max(P.wobT, 0.7);
+      }
+    },
+  },
+  pillar: {
+    bad: true,
+    spot: onGround(0.55, 80, 30),
+    draw: drawPillar,
+    touch: (it, P) => Math.abs(it.x - P.x) < 32 && P.y > GY - it.h && P.y < GY - 24 && 'pillar',
+  },
+  burst: {
+    bad: true,
+    big: true,
+    spot: (it) => at(it, 28),
+    draw: drawBurst,
+    touch(it, P) {
+      if (cycMode(it) !== 'hit' || !within(it, P, 56, 48)) return;
+      if (it.kind !== 'yawn') return it.kind;
+      // A yawn only lifts the plane.
+      P.vy -= 2.4;
+      P.wobT = Math.max(P.wobT, 0.6);
+    },
+  },
+  fall: {
+    bad: true,
+    big: true,
+    spot: (it) => ({ x: it.x, y: it.y0 || it.y, r: 24 }),
+    draw: drawFall,
+    touch: (it, P) =>
+      cycMode(it) === 'hit' && Math.abs(it.x - P.x) < 36 && Math.abs(it.y0 - P.y) < 36 && 'fall',
+  },
+  curl: {
+    bad: true,
+    big: true,
+    spot: (it) => at(it, 28),
+    draw: drawCurl,
+    touch: (it, P) =>
+      Math.abs(it.x - P.x) < 42 &&
+      Math.abs(it.y + Math.sin(game.t * 0.08 + it.phase) * it.amp - P.y) < 34 &&
+      'curl',
+  },
+  flag: {
+    bad: true,
+    big: true,
+    spot: (it) => at(it, 22),
+    draw: drawBanner,
+    touch(it, P) {
+      const tip = it.x + Math.sin(it.ang || 0) * it.len;
+      if (Math.abs(tip - P.x) < 28 && Math.abs(it.y - P.y) < it.len * 0.5) return 'flag';
+    },
+  },
+};
+
+/** Where a thing's danger is, for enlarging it and for the warning at the screen edge. */
+export function spotOf(it) {
+  const T = THINGS[it.k];
+  return T && T.spot ? T.spot(it) : { x: it.x, y: it.y || 400, r: 24 };
+}

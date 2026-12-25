@@ -3,33 +3,15 @@ import { game } from '../core/state.js';
 import { C, H, X, vOff, worldH, worldW } from '../core/view.js';
 import { AREA_M, LEVEL_M, M } from '../data/constants.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
-import { AREAS } from '../data/collections.js';
-import { IMG, ready } from '../core/assets.js';
 import { G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { areaIndex, ensureWorld, metersOf } from './world.js';
 import { hud, toast } from '../ui/hud.js';
 import { moveHazards, pickup, skid, step, stepBump } from './run.js';
-import {
-  BADK,
-  badSpot,
-  drawBee,
-  drawBurst,
-  drawCurl,
-  drawDevil,
-  drawEdgeWarns,
-  drawFall,
-  drawFlyer,
-  drawGust,
-  drawHeat,
-  drawPillar,
-  drawSnake,
-  drawStorm,
-  drawThistle,
-  drawVine,
-} from '../render/hazards.js';
-import { GOODK, drawBanner, drawCan, drawCol, drawGoodGlow, drawHeal, heart } from '../render/pickups.js';
-import { drawArc, drawFinMark, drawFlag, drawHoldTip, drawSling, drawSpeed } from '../render/launch.js';
+import { drawEdgeWarns } from '../render/hazards.js';
+import { drawGoodGlow } from '../render/pickups.js';
+import { THINGS, spotOf } from './things.js';
+import { drawArc, drawFlag, drawHoldTip, drawSling, drawSpeed } from '../render/launch.js';
 import { drawCrash, drawPlane, drawPlaneShadow, drawTrail } from '../render/plane.js';
 import { drawDepth, drawForeground } from '../render/backdrop.js';
 import { drawCourseGate, startCut, stepCut } from './finish.js';
@@ -38,14 +20,14 @@ export function draw() {
   if (!game.P) return;
   if (game.P.screenShake > 0)
     X.translate((Math.random() - 0.5) * game.P.screenShake, (Math.random() - 0.5) * game.P.screenShake * 0.7);
-  const gy = 750;
   drawSpeed();
   drawDepth();
   for (const it of game.things) {
     const x = it.x - game.cam;
     if (x < -500 || x > sw + 600) continue;
-    const good = !!(GOODK[it.k] && !it.got),
-      bad = !!BADK[it.k];
+    const T = THINGS[it.k];
+    const good = !!(T && T.good && !it.got),
+      bad = !!(T && T.bad);
     if (good || bad) X.save();
     if (good) {
       const by = Math.sin(game.t * 0.11 + (it.x || 0) * 0.02) * 8;
@@ -65,75 +47,14 @@ export function draw() {
     }
     if (bad) {
       X.translate(Math.sin(game.t * 0.9 + (it.x || 0)) * 5, Math.sin(game.t * 1.5 + (it.x || 0)) * 2.5);
-      if (
-        it.k === 'bee' ||
-        it.k === 'gust' ||
-        it.k === 'thistle' ||
-        it.k === 'deb' ||
-        it.k === 'fall' ||
-        it.k === 'curl' ||
-        it.k === 'flag' ||
-        it.k === 'burst'
-      ) {
-        const sp0 = badSpot(it);
+      if (T.big) {
+        const sp0 = spotOf(it);
         X.translate(sp0.x - game.cam, sp0.y);
         X.scale(1.85, 1.85);
         X.translate(-(sp0.x - game.cam), -sp0.y);
       }
     }
-    if (it.k === 'b' && !it.got) heart(x, it.y, 13);
-    else if (it.k === 'f' && !it.got) drawCan(x, it.y);
-    else if (it.k === 'sn') drawSnake(it);
-    else if (it.k === 'storm') drawStorm(it);
-    else if (it.k === 'heat') drawHeat(it);
-    else if (it.k === 'heal' && !it.got) drawHeal(it);
-    else if (it.k === 'col' && !it.got) drawCol(x, it);
-    else if (it.k === 'bird' || it.k === 'hawk') drawFlyer(it);
-    else if (it.k === 'vine') drawVine(it);
-    else if (it.k === 'deb') {
-      X.fillStyle = '#6b4423';
-      X.fillRect(x - 22, it.y, 44, 16);
-      X.fillStyle = '#8a5a2a';
-      X.fillRect(x - 18, it.y + 4, 36, 8);
-    } else if (it.k === 'gust') drawGust(x, it);
-    else if (it.k === 'bee') drawBee(it);
-    else if (it.k === 'thistle') drawThistle(it);
-    else if (it.k === 'devil') drawDevil(it);
-    else if (it.k === 'pillar') drawPillar(it);
-    else if (it.k === 'burst') drawBurst(it);
-    else if (it.k === 'fall') drawFall(it);
-    else if (it.k === 'flag') drawBanner(it);
-    else if (it.k === 'curl') drawCurl(it);
-    else if (it.k === 'fin') drawFinMark(x);
-    else if ((it.k === 'a' || it.k === 't') && !it.got) {
-      const im = IMG[it.id];
-      if (it.k === 't') heart(x, it.y, 8);
-      if (ready(im)) {
-        const w = it.k === 'a' ? 76 : 54,
-          h = (w * im.height) / Math.max(1, im.width);
-        X.drawImage(im, x - w / 2, it.y - h / 2, w, h);
-      }
-    } else if (it.k === 'up') {
-      X.fillStyle = 'rgba(255,255,255,.28)';
-      X.beginPath();
-      X.ellipse(x, it.y + ((game.t * 3) % 80) - 40, 26, 50, 0, 0, 7);
-      X.fill();
-    } else if (it.k === 'rain' && !it.got) {
-      X.lineWidth = 6;
-      ['#e86b6b', '#f0c14a', '#7ec87a', '#6aa4e0'].forEach((col, i) => {
-        X.strokeStyle = col;
-        X.beginPath();
-        X.arc(x, it.y + 30, 28 + i * 7, Math.PI, 0);
-        X.stroke();
-      });
-    } else if (it.k === 'mark') {
-      const im = IMG[AREAS[it.area].mark];
-      if (ready(im)) {
-        const w = it.area === 2 ? 420 : 560,
-          h = (w * im.height) / im.width;
-        X.drawImage(im, x - w * 0.35, gy - h + 10, w, h);
-      }
-    }
+    if (T && T.draw) T.draw(it, x);
     if (good && (it.rare || it.tier === 'rare' || it.tier === 'super')) {
       X.fillStyle = '#fff6c0';
       X.font = 'bold 16px Palatino,Georgia,serif';

@@ -1,3 +1,4 @@
+import { THINGS } from './things.js';
 import { useLevelArt } from '../core/assets.js';
 import { game } from '../core/state.js';
 import { $, bandY, flightTop, vScale, worldW } from '../core/view.js';
@@ -18,7 +19,6 @@ import { planeBase } from '../data/planes.js';
 import { hud, show, toast } from '../ui/hud.js';
 import { burstAt } from '../render/pickups.js';
 import { maybeGrabTip } from '../render/launch.js';
-import { vineAt } from '../render/hazards.js';
 import { openFlightMenu } from '../ui/flight-menu.js';
 export function startLevel(i) {
   if (i > G.open || i > LAST_LEVEL) return;
@@ -263,93 +263,17 @@ function hurt(kind) {
   } catch (e) {}
 }
 function checkHazards() {
-  if (!game.P || game.P.hp <= 0) return;
-  game.P.inHeat = 0;
+  const P = game.P;
+  if (!P || P.hp <= 0) return;
+  P.inHeat = 0;
   for (const it of game.things) {
-    if (it.k === 'heat' && Math.abs(it.x - game.P.x) < 70 && game.P.y > GY - it.h - 20) game.P.inHeat = 1;
-    if (it.k === 'gust' && Math.abs(it.x - game.P.x) < it.w && Math.abs(it.y - game.P.y) < 90)
-      game.P.vy += it.pow * 0.22;
-    if (game.P.inv > 0) continue;
-    if (it.k === 'sn' || it.k === 'bird' || it.k === 'hawk' || it.k === 'bee') {
-      const rad = it.k === 'sn' ? 34 : it.k === 'bee' ? 26 : 30;
-      if (Math.abs(it.x - game.P.x) < rad && Math.abs(it.y - game.P.y) < rad - 4) {
-        hurt(it.k);
-        return;
-      }
-    } else if (it.k === 'vine') {
-      let hit = 0;
-      for (let i = 0; i <= 6; i++) {
-        const p = vineAt(it, i / 6);
-        if (Math.hypot(p.x - game.P.x, p.y - game.P.y) < 32) hit = 1;
-      }
-      if (hit) {
-        hurt('vine');
-        return;
-      }
-    } else if (
-      it.k === 'storm' &&
-      stormMode(it) === 'bolt' &&
-      Math.abs(it.x - game.P.x) < 34 &&
-      game.P.y > it.y + 8 &&
-      game.P.y < it.y + it.boltLen
-    ) {
-      hurt('storm');
-      return;
-    } else if (it.k === 'deb' && Math.abs(it.x - game.P.x) < 34 && Math.abs(it.y - game.P.y) < 26) {
-      hurt('deb');
-      return;
-    } else if (
-      it.k === 'devil' &&
-      Math.abs(it.x - game.P.x) < 36 &&
-      game.P.y > GY - it.h &&
-      game.P.y < GY - 40
-    ) {
-      game.P.vy -= 3.2;
-      game.P.wobT = Math.max(game.P.wobT, 0.7);
-    } else if (
-      it.k === 'pillar' &&
-      Math.abs(it.x - game.P.x) < 32 &&
-      game.P.y > GY - it.h &&
-      game.P.y < GY - 24
-    ) {
-      hurt('pillar');
-      return;
-    } else if (
-      it.k === 'burst' &&
-      cycMode(it) === 'hit' &&
-      Math.abs(it.x - game.P.x) < 56 &&
-      Math.abs(it.y - game.P.y) < 48
-    ) {
-      if (it.kind === 'yawn') {
-        game.P.vy -= 2.4;
-        game.P.wobT = Math.max(game.P.wobT, 0.6);
-      } else {
-        hurt(it.kind);
-        return;
-      }
-    } else if (
-      it.k === 'fall' &&
-      cycMode(it) === 'hit' &&
-      Math.abs(it.x - game.P.x) < 36 &&
-      Math.abs(it.y0 - game.P.y) < 36
-    ) {
-      hurt('fall');
-      return;
-    } else if (
-      it.k === 'curl' &&
-      Math.abs(it.x - game.P.x) < 42 &&
-      Math.abs(it.y + Math.sin(game.t * 0.08 + it.phase) * it.amp - game.P.y) < 34
-    ) {
-      hurt('curl');
-      return;
-    } else if (it.k === 'flag') {
-      const tip = it.x + Math.sin(it.ang || 0) * it.len;
-      if (Math.abs(tip - game.P.x) < 28 && Math.abs(it.y - game.P.y) < it.len * 0.5) {
-        hurt('flag');
-        return;
-      }
-    } else if (it.k === 'thistle' && Math.abs(it.x - game.P.x) < 28 && game.P.y > GY - it.h - 8) {
-      hurt('thistle');
+    const T = THINGS[it.k];
+    if (!T) continue;
+    if (T.near) T.near(it, P);
+    if (P.inv > 0 || !T.touch) continue;
+    const why = T.touch(it, P);
+    if (why) {
+      hurt(why);
       return;
     }
   }

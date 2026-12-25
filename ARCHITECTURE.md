@@ -115,6 +115,15 @@ topped up in the background, so the game ends up fully playable offline. When fi
 only the changed ones are downloaded again, and the new version is switched in only while
 the title screen is showing. Never edit `sw.js` by hand.
 
+## Things in the sky
+
+`flight/things.js` holds one record per kind of object: whether it is good or bad, how it is
+drawn, where its danger is, and what touching it does. The drawing loop, the collision loop
+and the screen-edge warnings all read those records; none of them names a kind. To add a
+hazard: write its drawing in `render/hazards.js`, add its record, and place it in
+`flight/world.js`. `tests/things.spec.mjs` checks every record and fails if a level places
+a kind that has none.
+
 ## Gradients on moving things
 
 Do not build a new kind of gradient for something that appears mid-flight. The first time the
@@ -128,8 +137,8 @@ shows any long frames per level.
 
 - Plane-specific drawing in `render/plane.js` still switches on the plane's number
   (`flyN === 12`); it should move onto the plane records like the flight numbers did.
-- `render/hazards.js` and `flight/world.js` are large. Each hazard's placement, behaviour
-  and drawing live in three files; they should become one record per hazard.
+- `flight/world.js` still places hazards with long per-level code (`placeLate`); placement
+  should become data on the level records.
 - Flying and the menus are not scenes yet; `flight/scene.js` still branches on `game.st`.
 - Flight code is written in "per 1/60 s frame" units (`k = dt * 60`). With the fixed step
   `k` is always 1, so the easing is exact, but the units are still odd to read.

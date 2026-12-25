@@ -3,6 +3,7 @@ import { LEVELS } from '../data/levels.js';
 import { game } from '../core/state.js';
 import { H, W, X, vOff, vScale, worldH, worldW } from '../core/view.js';
 import { GY } from '../data/constants.js';
+import { AREAS } from '../data/collections.js';
 import { IMG, graded, onArtReady, ready } from '../core/assets.js';
 
 export function drawBackdrop(id, alpha, key) {
@@ -154,5 +155,15 @@ export function drawForeground() {
     X.ellipse(x - 6, GY - 16, 9, 18, -0.5, 0, 7);
     X.ellipse(x + 10, GY - 12, 8, 14, 0.4, 0, 7);
     X.fill();
+  }
+}
+
+/** A landmark standing on the ground at the start of an area. */
+export function drawMark(it, x) {
+  const im = IMG[AREAS[it.area].mark];
+  if (ready(im)) {
+    const w = it.area === 2 ? 420 : 560,
+      h = (w * im.height) / im.width;
+    X.drawImage(im, x - w * 0.35, 750 - h + 10, w, h);
   }
 }

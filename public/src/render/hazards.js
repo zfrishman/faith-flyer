@@ -4,6 +4,7 @@ import { H, X, flightTop, vOff, vScale, worldH } from '../core/view.js';
 import { GY } from '../data/constants.js';
 import { IMG, ready } from '../core/assets.js';
 import { cycMode, stormMode } from '../flight/run.js';
+import { THINGS, spotOf } from '../flight/things.js';
 import { hazCol } from './treasure.js';
 
 function softBlob(x, y, w, h) {
@@ -544,95 +545,6 @@ export function drawCurl(it) {
   }
 }
 
-export const BADK = {
-  sn: 1,
-  bee: 1,
-  vine: 1,
-  storm: 1,
-  heat: 1,
-  bird: 1,
-  hawk: 1,
-  deb: 1,
-  gust: 1,
-  thistle: 1,
-  devil: 1,
-  pillar: 1,
-  burst: 1,
-  fall: 1,
-  flag: 1,
-  curl: 1,
-};
-
-export function badSpot(it) {
-  if (it.k === 'vine') {
-    const c = vineAt(it, 0.85);
-    return {
-      x: c.x,
-      y: c.y,
-      r: 22,
-    };
-  }
-  if (it.k === 'bee')
-    return {
-      x: it.x,
-      y: it.y,
-      r: 30,
-    };
-  if (it.k === 'thistle')
-    return {
-      x: it.x,
-      y: GY - (it.h || 40),
-      r: 22,
-    };
-  if (it.k === 'pillar' || it.k === 'devil')
-    return {
-      x: it.x,
-      y: GY - (it.h || 80) * 0.55,
-      r: it.k === 'pillar' ? 30 : 24,
-    };
-  if (it.k === 'heat')
-    return {
-      x: it.x,
-      y: GY - (it.h || 90) * 0.45,
-      r: 32,
-    };
-  if (it.k === 'fall')
-    return {
-      x: it.x,
-      y: it.y0 || it.y,
-      r: 24,
-    };
-  if (it.k === 'storm')
-    return {
-      x: it.x,
-      y: it.y,
-      r: 42,
-    };
-  if (it.k === 'flag')
-    return {
-      x: it.x,
-      y: it.y,
-      r: 22,
-    };
-  if (it.k === 'gust' || it.k === 'burst' || it.k === 'curl')
-    return {
-      x: it.x,
-      y: it.y,
-      r: 28,
-    };
-  if (it.k === 'sn' || it.k === 'bird' || it.k === 'hawk')
-    return {
-      x: it.x,
-      y: it.y,
-      r: 26,
-    };
-  return {
-    x: it.x,
-    y: it.y || 400,
-    r: 24,
-  };
-}
-
 export function drawEdgeWarns(sw) {
   if (game.st !== 'fly' || !game.P) return;
   const px = 1 / vScale(),
@@ -642,10 +554,10 @@ export function drawEdgeWarns(sw) {
   let n = 0;
   const ys = [];
   for (const it of game.things) {
-    if (!BADK[it.k]) continue;
+    if (!(THINGS[it.k] && THINGS[it.k].bad)) continue;
     const sx = it.x - game.cam;
     if (sx < sw + 8 || sx > sw + lead) continue;
-    const spot = badSpot(it);
+    const spot = spotOf(it);
     let y = Math.max(top, Math.min(bot, spot.y));
     if (ys.some((o) => Math.abs(o - y) < 40 * px)) continue;
     ys.push(y);
@@ -671,4 +583,11 @@ export function drawEdgeWarns(sw) {
     X.restore();
     if (++n >= 3) break;
   }
+}
+
+export function drawDebris(it, x) {
+  X.fillStyle = '#6b4423';
+  X.fillRect(x - 22, it.y, 44, 16);
+  X.fillStyle = '#8a5a2a';
+  X.fillRect(x - 18, it.y + 4, 36, 8);
 }

@@ -3,6 +3,7 @@ import { game } from '../core/state.js';
 import { X, vScale } from '../core/view.js';
 import { GY } from '../data/constants.js';
 import { itemById } from '../data/items.js';
+import { IMG, ready } from '../core/assets.js';
 
 export function drawCan(x, y) {
   const g = X.createRadialGradient(x, y, 4, x, y, 42);
@@ -315,16 +316,6 @@ export function drawBanner(it) {
   X.fill();
 }
 
-export const GOODK = {
-  b: 1,
-  f: 1,
-  heal: 1,
-  col: 1,
-  a: 1,
-  t: 1,
-  rain: 1,
-};
-
 const GLOW_PX = 128;
 const glowSprites = {};
 // Both are painted when the game starts. Painting one on first use would only move the
@@ -414,4 +405,33 @@ export function burstAt(x, y, n, gold) {
       c: gold ? (i % 2 ? '#fff' : '#ffe14a') : i % 2 ? '#fff6c0' : '#b7e38a',
     });
   }
+}
+
+/** An animal ('a') or a trophy ('t'): a picture, the trophy with a small heart behind it. */
+export function drawTreasure(it, x) {
+  const im = IMG[it.id];
+  if (it.k === 't') heart(x, it.y, 8);
+  if (ready(im)) {
+    const w = it.k === 'a' ? 76 : 54,
+      h = (w * im.height) / Math.max(1, im.width);
+    X.drawImage(im, x - w / 2, it.y - h / 2, w, h);
+  }
+}
+
+/** A column of rising air that lifts the plane. */
+export function drawUpdraft(it, x) {
+  X.fillStyle = 'rgba(255,255,255,.28)';
+  X.beginPath();
+  X.ellipse(x, it.y + ((game.t * 3) % 80) - 40, 26, 50, 0, 0, 7);
+  X.fill();
+}
+
+export function drawRainbow(it, x) {
+  X.lineWidth = 6;
+  ['#e86b6b', '#f0c14a', '#7ec87a', '#6aa4e0'].forEach((col, i) => {
+    X.strokeStyle = col;
+    X.beginPath();
+    X.arc(x, it.y + 30, 28 + i * 7, Math.PI, 0);
+    X.stroke();
+  });
 }
