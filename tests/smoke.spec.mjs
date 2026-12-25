@@ -377,7 +377,7 @@ test('the treasure that opens a mini-game says so', async ({ page }) => {
 });
 
 test('holding to climb for a moment is remembered as learned', async ({ page }) => {
-  const game = await openGame(page, { muted: true, hint: true });
+  const game = await openGame(page, { muted: true, hint: true, grabTip: true });
   await page.evaluate(() => window.startLevel(0));
   await launch(page);
   expect(await page.evaluate(() => window.FF.g().holdTip)).toBe(false);

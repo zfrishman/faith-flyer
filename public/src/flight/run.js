@@ -586,10 +586,15 @@ function endRun() {
 
 function showReport() {
   const { m, distB, rec, earned, glided } = report;
-  const place = LEVELS[game.cur].n;
-  const tired = game.P.hp <= 0 ? '<p>Your plane needs a rest! Upgrade Plane Armor to fly farther.</p>' : '';
-  const dry = game.P.fuel <= 0 ? '<p>The tank ran dry. Grab the glowing lamps next time.</p>' : '';
-  const climb = glided ? '<p>Hold your finger down to climb!</p>' : '';
+  // One piece of advice at most: a child reads one line, not three.
+  const advice =
+    game.P.hp <= 0
+      ? 'Your plane needs a rest! Upgrade Plane Armor to fly farther.'
+      : game.P.fuel <= 0
+        ? 'The tank ran dry. Grab the glowing lamps next time.'
+        : glided
+          ? 'Hold your finger down to climb!'
+          : '';
   const nxt = nextGoal();
   const pct = nxt ? Math.min(100, Math.round((G.b / nxt.cost) * 100)) : 100;
   const goal = !nxt
@@ -601,7 +606,7 @@ function showReport() {
     .map((id) => `<button class="b" type="button" onclick="openStory('${id}')">📖 ${STORIES[id].t}</button>`)
     .join('');
   $('endc').innerHTML =
-    `<h2>Flight Report</h2>${rec ? '<div class="ribbon">NEW BEST!</div>' : ''}<p class="bigstat">Distance<br><b>${m.toLocaleString('en-US')} m</b></p><p>Blessings earned: <b>${earned}</b> ✨${distB ? ` <small>(${distB} for distance)</small>` : ''}</p><p>You have <b>${G.b}</b> ✨</p><p>Furthest place: <b>${place}</b></p>${tired}${dry}${climb}${goal}<div class="duo"><button class="g xl" type="button" onclick="startRun()">Fly Again</button><button class="xl" type="button" data-ico="tool" onclick="openShop()">Workshop</button></div><div class="minirow"><button class="b" type="button" onclick="openMap()">Map</button>${stories}<button type="button" onclick="takePhoto()">Picture</button><button type="button" onclick="openBook('end')">Animals</button><button type="button" onclick="show('title')">Home</button></div>`;
+    `<h2>Flight Report</h2>${rec ? '<div class="ribbon">NEW BEST!</div>' : ''}<p class="bigstat">Distance<br><b>${m.toLocaleString('en-US')} m</b></p><p>Blessings: <b>+${earned}</b> ✨${distB ? ` <small>(${distB} for distance)</small>` : ''} &nbsp; You have <b>${G.b}</b> ✨</p>${advice ? `<p class="advice">${advice}</p>` : ''}${goal}<div class="duo"><button class="g xl" type="button" onclick="startRun()">Fly Again</button><button class="xl" type="button" data-ico="tool" onclick="openShop()">Workshop</button></div><div class="minirow"><button class="b" type="button" onclick="openMap()">Map</button>${stories}<button type="button" onclick="takePhoto()">Picture</button><button type="button" onclick="openBook('end')">Animals</button><button type="button" onclick="show('title')">Home</button></div>`;
   const buy = $('endbuy');
   if (buy) buy.onclick = buyFromReport;
   show('end');

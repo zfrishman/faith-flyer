@@ -161,7 +161,8 @@ function bottomBanner(msg) {
 
 /** Shows "Hold to climb!" during a flight and counts, in real time, how long the player has held. */
 export function drawHoldTip() {
-  if (G.holdTip || game.st !== 'fly') {
+  // One tip at a time: wait until the first-flight "grab the gold" card is dismissed.
+  if (G.holdTip || !G.grabTip || game.st !== 'fly') {
     holdSeen = 0;
     return;
   }
