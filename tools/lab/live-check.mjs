@@ -26,7 +26,7 @@ await page.addInitScript(() => {
       JSON.stringify({ open: 9, muted: true, hint: true, stories: ['beth'], lb: Array(10).fill(5000) }),
     );
 });
-await page.goto(url + '?playtest');
+await page.goto(url + '?playtest', { timeout: 120_000 }); // a slow connection is not a failure
 await page.waitForFunction(() => window.FF);
 await page.waitForTimeout(2500);
 console.log(`first visit: ${(bytes / 1e6).toFixed(2)} MB before the offline top-up`);

@@ -250,13 +250,14 @@ body.compact .chestsvg{width:26px;height:26px}
 <div id="hint">📱 Tip: tap <b>Share</b> <span style="font-size:24px">⬆️</span> then <b>Add to Home Screen</b> to play full-screen! <button onclick="hideHint()">OK</button></div>
 <script type="module" src="src/main.js"></script><script>
 // Offline support. A new version is switched in only while the title screen is showing,
-// so an update never reloads the page in the middle of a flight.
-if('serviceWorker' in navigator&&!location.search.includes('nosw')){
+// so an update never reloads the page in the middle of a flight. It starts only after the
+// page has finished loading, so on a slow connection it never competes with the first screen.
+if('serviceWorker' in navigator&&!location.search.includes('nosw'))addEventListener('load',()=>{
  const sw=navigator.serviceWorker,hadWorker=!!sw.controller;let reloading=false;
  sw.addEventListener('controllerchange',()=>{if(!hadWorker||reloading)return;reloading=true;location.reload()});
  sw.register('sw.js',{scope:'./'}).then(reg=>{
   setInterval(()=>{if(reg.waiting&&document.getElementById('title').classList.contains('on'))reg.waiting.postMessage('activate')},1500);
  }).catch(()=>{});
  sw.ready.then(reg=>setTimeout(()=>{if(reg.active)reg.active.postMessage('fill')},5000)).catch(()=>{});
-}
+});
 </script></body></html>

@@ -75,13 +75,14 @@ async function serve(path) {
   return (await cache.match(keyOf(path))) || store(cache, path);
 }
 
-// Fetch whatever is not stored yet, a few at a time. One failure never stops the rest.
+// Fetch whatever is not stored yet, one file at a time so the game's own downloads keep most
+// of a slow connection. One failure never stops the rest.
 async function fillAll() {
   const cache = await caches.open(CACHE);
   const have = new Set((await cache.keys()).map((r) => new URL(r.url).pathname + new URL(r.url).search));
   const todo = Object.keys(FILES).filter((p) => !have.has(keyOf(p)));
   const worker = async () => { for (let p; (p = todo.pop()); ) await store(cache, p).catch(() => {}); };
-  await Promise.all([worker(), worker(), worker()]);
+  await worker();
 }
 
 self.addEventListener('install', (e) => {
