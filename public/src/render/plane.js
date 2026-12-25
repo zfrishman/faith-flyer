@@ -64,8 +64,11 @@ export function drawPlaneShadow() {
   X.restore();
 }
 
+const DEFAULT_SIZE = { w: 136 };
+
 export function drawPlane() {
   const im = IMG.planes[G.fly] || IMG.planes[0];
+  const plane = PLANES[G.fly | 0] || PLANES[0];
   const s = game.P.shake || 0,
     po =
       game.st === 'aim'
@@ -87,26 +90,23 @@ export function drawPlane() {
   X.shadowColor = 'rgba(24,16,8,.75)';
   X.shadowBlur = 8;
   X.shadowOffsetY = 6;
-  if ((G.fly | 0) === 0 || !ready(im)) {
+  if (plane.handDrawn || !ready(im)) {
     drawRedBiplane();
     X.shadowBlur = 0;
     X.shadowOffsetY = 0;
     spinProp(150, 70);
   } else {
-    const flyN = G.fly | 0;
-    let w = flyN === 12 ? 196 : flyN === 11 ? 150 : flyN >= 13 ? 250 : 136,
+    const size = plane.size || DEFAULT_SIZE;
+    let w = size.w,
       h = (w * im.height) / Math.max(1, im.width);
-    if (flyN >= 13) {
-      const need = flyN === 13 || flyN === 18 ? 172 : 148;
-      if (h < need) {
-        w *= need / h;
-        h = need;
-      }
+    if (size.minH && h < size.minH) {
+      w *= size.minH / h;
+      h = size.minH;
     }
     X.drawImage(im, -w * 0.5, -h * 0.5, w, h);
     X.shadowBlur = 0;
     X.shadowOffsetY = 0;
-    if (flyN < 11) spinProp(w, h);
+    if (plane.prop !== false) spinProp(w, h);
     X.save();
     X.globalAlpha = 0.34;
     X.fillStyle = '#fff';
@@ -174,20 +174,20 @@ function drawRedBiplane() {
   X.fillRect(52, -5, 14, 10);
 }
 
+/** Draws what the plane leaves behind, as its record's `wake` describes. */
 export function drawTrail() {
-  if ((G.fly | 0) === 11) {
+  const plane = PLANES[G.fly | 0] || PLANES[0],
+    wake = plane.wake || {};
+  if (wake.ninja) {
     drawNinjaTrail();
     return;
   }
   if (game.trail.length < 2 || game.st !== 'fly') return;
-  const flyN = G.fly | 0,
-    col = (PLANES[flyN] || PLANES[0]).trail || '#fff';
+  const col = plane.trail || '#fff',
+    last = game.trail[game.trail.length - 1];
   X.save();
   X.lineCap = 'round';
-  const stroke = (color, width, off, alpha) => {
-    X.strokeStyle = color;
-    X.globalAlpha = alpha;
-    X.lineWidth = width;
+  const line = (off) => {
     X.beginPath();
     game.trail.forEach((p, i) => {
       const x = p.x - game.cam - 24,
@@ -196,64 +196,46 @@ export function drawTrail() {
     });
     X.stroke();
   };
-  if (flyN === 12) {
-    ['#ff5b6a', '#ff9a3a', '#ffe14a', '#5dce7a', '#4aa3ff', '#b07cff'].forEach((c, i) =>
-      stroke(c, 3.4, (i - 2.5) * 3.2, 0.88),
-    );
-  } else if (flyN === 11) {
-    stroke('#6a78ff', 4.4, -7, 0.82);
-    stroke('#c9a6ff', 3.4, 7, 0.78);
-  } else if (flyN === 13) {
-    stroke('#c4a882', 3.2, 0, 0.8);
-    const p = game.trail[game.trail.length - 1];
-    X.fillStyle = '#b7b1a6';
+  if (wake.ribbons)
+    for (const [color, width, off, alpha] of wake.ribbons) {
+      X.strokeStyle = color;
+      X.globalAlpha = alpha;
+      X.lineWidth = width;
+      line(off);
+    }
+  if (wake.puff) {
+    X.fillStyle = wake.puff;
     X.beginPath();
-    X.arc(p.x - game.cam - 40, p.y, 5, 0, 7);
+    X.arc(last.x - game.cam - 40, last.y, 5, 0, 7);
     X.fill();
-  } else if (flyN === 14) {
-    stroke('#8fd0ea', 4, -6, 0.8);
-    stroke('#f7f4ee', 3, 6, 0.85);
-  } else if (flyN === 15) {
-    const p = game.trail[game.trail.length - 1];
-    X.strokeStyle = '#e8fbff';
+  }
+  if (wake.bubbles) {
+    X.strokeStyle = wake.bubbles;
     X.globalAlpha = 0.8;
     for (let i = 0; i < 4; i++) {
       X.beginPath();
-      X.arc(p.x - game.cam - 30 - i * 16, p.y + Math.sin(game.t * 0.3 + i) * 6, 4 + i, 0, 7);
+      X.arc(last.x - game.cam - 30 - i * 16, last.y + Math.sin(game.t * 0.3 + i) * 6, 4 + i, 0, 7);
       X.stroke();
     }
-  } else if (flyN === 16) {
-    stroke('#f6c15a', 5, -4, 0.85);
-    stroke('#f08a20', 3.5, 5, 0.7);
-  } else if (flyN === 17) {
-    ['#e24b40', '#f0c14a', '#3aaa4a', '#2f7ec4'].forEach((c, i) => stroke(c, 3.2, (i - 1.5) * 4, 0.88));
-  } else if (flyN === 18) {
-    stroke('#ffe14a', 2.4, 0, 0.7);
+  }
+  if (wake.sparkles)
     game.trail.forEach((p, i) => {
-      const s = 3 + (i % 3);
-      X.fillStyle = i % 2 ? '#fff6c0' : '#ffe14a';
+      X.fillStyle = wake.sparkles[(i + 1) % 2];
       X.beginPath();
-      X.arc(p.x - game.cam - 18 - i * 6, p.y + Math.sin(game.t * 0.4 + i) * 7, s, 0, 7);
+      X.arc(p.x - game.cam - 18 - i * 6, p.y + Math.sin(game.t * 0.4 + i) * 7, 3 + (i % 3), 0, 7);
       X.fill();
     });
-  } else {
+  if (!wake.ribbons && !wake.bubbles) {
+    // The plain trail: two thin lines in the plane's colour.
     X.strokeStyle = col;
     X.globalAlpha = 0.7;
-    X.lineWidth = flyN > 4 ? 3 : 2;
-    for (const off of [-8, 8]) {
-      X.beginPath();
-      game.trail.forEach((p, i) => {
-        const x = p.x - game.cam - 24,
-          y = p.y + off;
-        i ? X.lineTo(x, y) : X.moveTo(x, y);
-      });
-      X.stroke();
-    }
-    if (flyN >= 4) {
-      const p = game.trail[game.trail.length - 1];
+    X.lineWidth = wake.twin || 2;
+    line(-8);
+    line(8);
+    if (wake.dot) {
       X.fillStyle = col;
       X.beginPath();
-      X.arc(p.x - game.cam - 36, p.y + Math.sin(game.t * 0.4) * 5, 2.5, 0, 7);
+      X.arc(last.x - game.cam - 36, last.y + Math.sin(game.t * 0.4) * 5, 2.5, 0, 7);
       X.fill();
     }
   }

@@ -115,6 +115,21 @@ topped up in the background, so the game ends up fully playable offline. When fi
 only the changed ones are downloaded again, and the new version is switched in only while
 the title screen is showing. Never edit `sw.js` by hand.
 
+## Publishing
+
+Publish only with `npm run deploy`. It runs the checks, then `tools/deploy.mjs`, which refuses
+unless `.firebaserc`, `firebase.json` (`hosting.site`) and the page title all say Faith Flyer,
+names the project and site on the command line, and confirms the live page afterwards.
+Never run `firebase deploy` by hand: the Firebase CLI remembers an active project per folder,
+a parent folder's choice applies to everything inside it, and a bare deploy from here once
+published this game over another site.
+
+## Planes
+
+A plane is one record in `data/planes.js`: its picture, how it flies (`stats`), how big it is
+drawn (`size`), whether it has a propeller (`prop`), and what it leaves behind (`wake`). No
+code names a plane by its number; adding a plane is adding a record and its picture.
+
 ## Things in the sky
 
 `flight/things.js` holds one record per kind of object: whether it is good or bad, how it is
@@ -135,8 +150,6 @@ shows any long frames per level.
 
 ## Known debts
 
-- Plane-specific drawing in `render/plane.js` still switches on the plane's number
-  (`flyN === 12`); it should move onto the plane records like the flight numbers did.
 - `flight/world.js` still places hazards with long per-level code (`placeLate`); placement
   should become data on the level records.
 - Flying and the menus are not scenes yet; `flight/scene.js` still branches on `game.st`.

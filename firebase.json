@@ -1,16 +1,27 @@
 {
   "hosting": {
+    "site": "faith-flyer-game",
     "public": "public",
     "ignore": ["**/.*", "**/.*/**"],
     "predeploy": ["node tools/build-sw.mjs"],
     "headers": [
       {
         "source": "**/*.@(html|js|webmanifest)",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
       },
       {
         "source": "/",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
       }
     ]
   }

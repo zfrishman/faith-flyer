@@ -2,7 +2,16 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['public/vendor/**', 'public/sw.js', 'node_modules/**', 'test-results/**', 'tools/migrate/**'] },
+  {
+    ignores: [
+      'public/vendor/**',
+      'public/sw.js',
+      'node_modules/**',
+      'test-results/**',
+      'tools/migrate/**',
+      'handoff/**',
+    ],
+  },
   js.configs.recommended,
   {
     files: ['public/**/*.js'],

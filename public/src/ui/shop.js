@@ -121,12 +121,12 @@ function renderShop() {
       soon = G.b < c && G.b >= c * 0.6;
     planeBtn = `<img src="${np.src}" alt="" style="height:64px"><br><b>Next: ${np.name}</b><br><span style="font-size:18px">${np.year}</span><br><button type="button" class="${soon ? 'soon' : ''}" ${G.b >= c ? '' : 'disabled'} onclick="buyPlane()">${c} ✨${soon ? ' · Almost!' : ''}</button>`;
   }
+  // A plane with a many-coloured wake shows all its colours; the rest show their trail colour.
+  const ribbons = (p.wake && p.wake.ribbons) || [];
   const trailCss =
-    (G.fly | 0) === 12
-      ? 'background:linear-gradient(90deg,#ff5b6a,#ff9a3a,#ffe14a,#5dce7a,#4aa3ff,#b07cff)'
-      : (G.fly | 0) === 17
-        ? 'background:linear-gradient(90deg,#e24b40,#f0c14a,#3aaa4a,#2f7ec4)'
-        : `background:${p.trail}`;
+    ribbons.length > 2
+      ? `background:linear-gradient(90deg,${ribbons.map((r) => r[0]).join(',')})`
+      : `background:${p.trail}`;
   const verseLine = p.verse ? `<br><span class="pv">"${p.verse}" — ${p.ref}</span>` : '';
   const flycard = `<div class="flycard"><img src="${p.src}" alt=""><div><b>${p.name}</b> · Flying<br>Speed ${stt.speed} · Glide sink ${stt.glide}<br>Fuel ${stt.fuel} · Hearts ${stt.hearts}<br><i class="traildot" style="${trailCss}"></i> Trail${verseLine}</div></div>${planeNote ? `<p id="planenote">${planeNote}</p>` : ''}`;
   $('ups').innerHTML = tracks;
