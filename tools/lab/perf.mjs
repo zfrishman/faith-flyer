@@ -4,6 +4,7 @@
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 const slow = Number(process.argv[2] || 4);
+const dur = Number(process.env.DUR_MS || 6000); // how long to fly each level
 const srv = spawn('node', ['tools/serve.mjs'], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 700));
 // A visible window uses the real graphics card; headless Chrome draws in software and reads far slower.
@@ -42,7 +43,7 @@ for (let n = 0; n < 10; n++) {
   await page.mouse.move(300, 280, { steps: 5 });
   await page.mouse.up();
   const r = await page.evaluate(
-    () =>
+    (dur) =>
       new Promise((done) => {
         const gaps = [];
         let last = 0,
@@ -58,7 +59,7 @@ for (let n = 0; n < 10; n++) {
             p.fuel = Math.max(p.fuel, 60);
             p.hp = Math.max(p.hp || 0, 60);
           }
-          if (performance.now() - t0 < 6000) requestAnimationFrame(step);
+          if (performance.now() - t0 < dur) requestAnimationFrame(step);
           else {
             window.FF.hold(false);
             done({ gaps, st: window.FF.st() });
@@ -66,6 +67,7 @@ for (let n = 0; n < 10; n++) {
         }
         requestAnimationFrame(step);
       }),
+    dur,
   );
   const g = r.gaps.slice(20).sort((a, b) => a - b);
   const q = (f) => g[Math.min(g.length - 1, Math.floor(g.length * f))].toFixed(1).padStart(6);

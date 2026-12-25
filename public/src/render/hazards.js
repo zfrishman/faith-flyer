@@ -423,6 +423,27 @@ export function drawPillar(it) {
   }
 }
 
+const burstSprites = {};
+// Painted when the game starts, not on first use (see glowSprite in pickups.js).
+addEventListener('load', () => [false, true].forEach(burstSprite));
+
+function burstSprite(dust) {
+  const key = dust ? 'dust' : 'spray';
+  if (burstSprites[key]) return burstSprites[key];
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+  grad.addColorStop(0, 'rgba(255,255,255,.9)');
+  grad.addColorStop(0.5, dust ? 'rgba(210,170,110,.75)' : 'rgba(120,200,230,.8)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.beginPath();
+  g.arc(64, 64, 64, 0, 7);
+  g.fill();
+  return (burstSprites[key] = c);
+}
+
 export function drawBurst(it) {
   const x = it.x - game.cam,
     y = it.y,
@@ -440,14 +461,12 @@ export function drawBurst(it) {
       X.fill();
     }
   } else if (mode === 'hit') {
-    const g = X.createRadialGradient(x, y, 4, x, y, 60);
-    g.addColorStop(0, 'rgba(255,255,255,.9)');
-    g.addColorStop(0.5, it.kind === 'dust' ? 'rgba(210,170,110,.75)' : 'rgba(120,200,230,.8)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    X.fillStyle = g;
-    X.beginPath();
-    X.ellipse(x, y, 62, 40, Math.sin(game.t * 0.2) * 0.3, 0, 7);
-    X.fill();
+    // A ready-made picture, for the same reason as the pickup glow (see drawGoodGlow).
+    X.save();
+    X.translate(x, y);
+    X.rotate(Math.sin(game.t * 0.2) * 0.3);
+    X.drawImage(burstSprite(it.kind === 'dust'), -62, -40, 124, 80);
+    X.restore();
   }
 }
 

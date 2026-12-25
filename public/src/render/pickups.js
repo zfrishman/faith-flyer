@@ -325,27 +325,52 @@ export const GOODK = {
   rain: 1,
 };
 
+const GLOW_PX = 128;
+const glowSprites = {};
+// Both are painted when the game starts. Painting one on first use would only move the
+// freeze to the moment the first rare treasure comes near.
+addEventListener('load', () => [false, true].forEach(glowSprite));
+
+function glowSprite(rare) {
+  const key = rare ? 'rare' : 'gold';
+  if (glowSprites[key]) return glowSprites[key];
+  const c = document.createElement('canvas');
+  c.width = c.height = GLOW_PX * 2;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(GLOW_PX, GLOW_PX, GLOW_PX * (0.15 / 1.85), GLOW_PX, GLOW_PX, GLOW_PX);
+  const stops = rare
+    ? [
+        [0, 'rgba(255,248,220,.98)'],
+        [0.28, 'rgba(255,210,120,.92)'],
+        [0.55, 'rgba(240,160,70,.8)'],
+        [0.78, 'rgba(232,140,60,.55)'],
+        [1, 'rgba(200,110,40,0)'],
+      ]
+    : [
+        [0, 'rgba(255,236,110,.98)'],
+        [0.32, 'rgba(255,176,24,.9)'],
+        [0.68, 'rgba(255,140,16,.55)'],
+        [1, 'rgba(200,90,0,0)'],
+      ];
+  for (const [at, col] of stops) grad.addColorStop(at, col);
+  g.fillStyle = grad;
+  g.beginPath();
+  g.arc(GLOW_PX, GLOW_PX, GLOW_PX, 0, 7);
+  g.fill();
+  return (glowSprites[key] = c);
+}
+
 export function drawGoodGlow(x, y, r, rare) {
   const px = 1 / vScale(),
     pulse = 0.72 + 0.28 * Math.sin(game.t * 0.14 + (x || 0) * 0.01);
   X.save();
-  const g = X.createRadialGradient(x, y, r * 0.15, x, y, r * 1.85);
-  if (rare) {
-    g.addColorStop(0, 'rgba(255,248,220,.98)');
-    g.addColorStop(0.28, 'rgba(255,210,120,' + 0.92 * pulse + ')');
-    g.addColorStop(0.55, 'rgba(240,160,70,' + 0.8 * pulse + ')');
-    g.addColorStop(0.78, 'rgba(232,140,60,' + 0.55 * pulse + ')');
-    g.addColorStop(1, 'rgba(200,110,40,0)');
-  } else {
-    g.addColorStop(0, 'rgba(255,236,110,.98)');
-    g.addColorStop(0.32, 'rgba(255,176,24,.9)');
-    g.addColorStop(0.68, 'rgba(255,140,16,' + 0.55 * pulse + ')');
-    g.addColorStop(1, 'rgba(200,90,0,0)');
-  }
-  X.fillStyle = g;
-  X.beginPath();
-  X.arc(x, y, r * 1.85, 0, 7);
-  X.fill();
+  // A ready-made picture of the glow, not a gradient built every frame: a new kind of gradient
+  // makes the browser build a graphics program the first time it is seen, which froze a flight
+  // for 0.2 s when the first rare treasure appeared. It is also far cheaper per pickup.
+  const R = r * 1.85;
+  X.globalAlpha = 0.7 + 0.3 * pulse;
+  X.drawImage(glowSprite(rare), x - R, y - R, 2 * R, 2 * R);
+  X.globalAlpha = 1;
   X.strokeStyle = 'rgba(32,18,6,.92)';
   X.lineWidth = 2.4 * px;
   X.beginPath();

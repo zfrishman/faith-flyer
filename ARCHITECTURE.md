@@ -115,14 +115,16 @@ topped up in the background, so the game ends up fully playable offline. When fi
 only the changed ones are downloaded again, and the new version is switched in only while
 the title screen is showing. Never edit `sw.js` by hand.
 
-## Known debts
+## Gradients on moving things
 
-- One stall of 0.1-0.2 s can still happen once per session in a flight (seen on Eden about
-  390 m in, and on Red Sea when the first spray burst appears). A browser trace shows the
-  graphics driver building a drawing pipeline the first time a new kind of draw is used; no
-  script, image or page work is involved. A warm-up pass during the aim phase that draws one
-  of everything the level can show would move the cost to a moment when nothing is moving.
-  `npm run perf 6` reproduces it.
+Do not build a new kind of gradient for something that appears mid-flight. The first time the
+browser sees one it builds a program for the graphics card, which froze flights for 0.2 s
+(the first rare treasure on Eden, the first spray burst on Red Sea). Paint the shape once into
+a small canvas when the game starts and draw that picture instead: see `glowSprite` in
+`render/pickups.js`. `npm run perf 6` (and `DUR_MS=15000 npm run perf 6` for longer flights)
+shows any long frames per level.
+
+## Known debts
 
 - Plane-specific drawing in `render/plane.js` still switches on the plane's number
   (`flyN === 12`); it should move onto the plane records like the flight numbers did.
