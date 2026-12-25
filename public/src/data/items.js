@@ -1,4 +1,3 @@
-import { game } from '../core/state.js';
 import { LEVELS } from './levels.js';
 import {
   drawBlossom,
@@ -20,7 +19,6 @@ import {
   drawStarfruit,
   drawStraw,
 } from '../render/item-icons.js';
-import { G } from '../core/save.js';
 
 export const EDEN_ITEMS = [
   {
@@ -195,8 +193,7 @@ export function attachEdenCatalog() {
 }
 
 export function itemById(id) {
-  const lists = [LEVELS[game.cur], ...LEVELS];
-  for (const L of lists) {
+  for (const L of LEVELS) {
     if (L && L.catalog) {
       const it = L.catalog.items.find((x) => x.id === id);
       if (it) return it;
@@ -205,66 +202,6 @@ export function itemById(id) {
   return null;
 }
 
-export function itemIcon(id) {
-  if (!itemIcon.cache) itemIcon.cache = {};
-  if (itemIcon.cache[id]) return itemIcon.cache[id];
-  const it = itemById(id);
-  const c = document.createElement('canvas');
-  c.width = c.height = 96;
-  const g = c.getContext('2d');
-  if (it && it.draw) it.draw(g, 48, 50, 2.05);
-  else {
-    g.fillStyle = '#f0c14a';
-    g.beginPath();
-    g.arc(48, 50, 22, 0, 7);
-    g.fill();
-    g.strokeStyle = '#8a5a22';
-    g.lineWidth = 3;
-    g.stroke();
-  }
-  itemIcon.cache[id] = c.toDataURL();
-  return itemIcon.cache[id];
-}
-
 export function tierLabel(t) {
   return t === 'super' ? 'Super rare' : t === 'rare' ? 'Rare' : t === 'uncommon' ? 'Uncommon' : 'Common';
-}
-
-export function foundCount(i) {
-  const L = LEVELS[i];
-  if (!L || !L.catalog) return (G.col && G.col[L.key]) || 0;
-  const bag = (G.items && G.items[L.key]) || {};
-  return L.catalog.items.filter((it) => bag[it.id] > 0).length;
-}
-
-export function pickEden(stage, rnd) {
-  const items = EDEN_ITEMS.filter((it) => (it.w[stage] || 0) > 0);
-  const ws = items.map((it) => {
-    let w = it.w[stage];
-    const found = !!(G.items && G.items.eden && G.items.eden[it.id] > 0);
-    if (!found && (it.tier === 'common' || it.tier === 'uncommon')) w *= 2.3;
-    else if (found && it.tier === 'common') w *= 0.45;
-    return w;
-  });
-  let sum = ws.reduce((a, b) => a + b, 0),
-    r = rnd() * sum;
-  for (let i = 0; i < items.length; i++) {
-    r -= ws[i];
-    if (r <= 0) return items[i];
-  }
-  return items[items.length - 1];
-}
-
-export function makeCol(x, y, id) {
-  const meta = itemById(id) || {};
-  const tier = meta.tier || 'common';
-  return {
-    x,
-    y,
-    k: 'col',
-    kind: id,
-    tier,
-    got: 0,
-    rare: tier === 'rare' || tier === 'super' ? tier : '',
-  };
 }

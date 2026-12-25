@@ -1,7 +1,7 @@
 import { game } from '../core/state.js';
 import { $ } from '../core/view.js';
 import { LEVELS } from '../data/levels.js';
-import { itemIcon } from '../data/items.js';
+import { itemIcon } from '../flight/collectibles.js';
 import { G } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { show } from '../ui/hud.js';

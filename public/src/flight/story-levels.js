@@ -2,7 +2,7 @@ import { game } from '../core/state.js';
 import { X, bandY, flightTop } from '../core/view.js';
 import { GY, LEVEL_M, M } from '../data/constants.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
-import { makeCol } from '../data/items.js';
+import { makeCol } from './collectibles.js';
 import { IMG, loadArt } from '../core/assets.js';
 import { metersOf } from './world.js';
 import { drawBackdrop } from '../render/flight.js';

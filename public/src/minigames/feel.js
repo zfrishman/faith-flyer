@@ -3,7 +3,7 @@ import { game } from '../core/state.js';
 import { $, C, H, W, X } from '../core/view.js';
 import { COL_NEED } from '../data/constants.js';
 import { LEVELS } from '../data/levels.js';
-import { foundCount } from '../data/items.js';
+import { foundCount } from '../flight/collectibles.js';
 import { G, save } from '../core/save.js';
 import { SFX, tone } from '../core/audio.js';
 import { show } from '../ui/hud.js';

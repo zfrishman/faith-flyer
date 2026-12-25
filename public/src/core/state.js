@@ -1,33 +1,48 @@
 // Everything that changes while the game runs and is shared between modules.
+// If two modules both need to change a value, it lives here; nothing else is global.
 export const game = {
-  sceneNote: {
-    i: -1,
-    t: 0,
-  },
+  // Which screen owns the game right now:
+  //   'menu'  title and menus            'aim'   pulling the sling back
+  //   'fly'   flying                     'bump'  bouncing off the ground
+  //   'cut'   finish-line cutscene       'done'  results after a flight
+  //   'pause' flight paused              'win'   story shown after finishing
+  //   'wave' | 'dart' | 'pit' | 'mini'   a mini-game (see core/scenes.js)
+  //   'wild'  a 3-D bonus flight
   st: 'menu',
-  P: undefined,
-  cam: 0,
-  things: [],
-  nextSeg: 0,
-  runB: 0,
-  runCol: 0,
-  runBest: 0,
-  cur: 0,
-  passed: 0,
-  runAreas: [],
-  runStories: [],
-  aim: null,
-  touch: null,
-  pid: null,
-  touchId: null,
-  t: 0,
-  banner: null,
-  trail: [],
-  boostCd: 0,
-  pausedFrom: null,
-  MG: null,
-  deck: [],
-  flips: [],
-  hazOn: 0,
-  goldOn: 0,
+  pausedFrom: null, // the state to go back to when a paused flight resumes
+
+  // --- the flight in progress ---
+  cur: 0, // index into LEVELS of the level being flown
+  P: undefined, // the plane: position, speed, fuel, health
+  cam: 0, // how far the camera has scrolled, in world pixels
+  things: [], // everything placed in the level: treasures, fuel, hazards
+  nextSeg: 0, // next stretch of the level still to be generated
+  trail: [], // recent plane positions, for the smoke trail
+  t: 0, // animation clock, in 60ths of a second
+  boostCd: 0, // seconds until the boost button works again
+  banner: null, // short message shown across the top
+  sceneNote: { i: -1, t: 0 }, // which scene title is on screen and for how long
+
+  // --- this flight's tally ---
+  runB: 0, // blessings (coins) picked up
+  runCol: 0, // collectibles picked up
+  runBest: 0, // best distance before this flight started
+  passed: 0, // set once the finish line has been crossed
+  runAreas: [], // names of the areas flown through
+  runStories: [], // stories unlocked during this flight
+
+  // --- touch ---
+  aim: null, // the sling pull in progress
+  touch: null, // where the steering finger is
+  pid: null, // id of the mouse or pen pointer being followed
+  touchId: null, // id of the finger being followed
+
+  // --- mini-games ---
+  MG: null, // the mini-game in progress
+  deck: [], // Memory Match: the cards
+  flips: [], // Memory Match: the cards currently face up
+
+  // --- drawing flags ---
+  hazOn: 0, // while set, shapes are tinted with the level's hazard colour
+  goldOn: 0, // while set, shapes are tinted gold (treasures)
 };
