@@ -1,6 +1,6 @@
 import { activeScene } from '../core/scenes.js';
 import { game } from '../core/state.js';
-import { C, H, X, vOff, worldH, worldW } from '../core/view.js';
+import { C, H, X, vOff, vScale, worldH, worldW } from '../core/view.js';
 import { AREA_M, LEVEL_M, M } from '../data/constants.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
 import { G, save } from '../core/save.js';
@@ -11,7 +11,7 @@ import { moveHazards, pickup, skid, step, stepBump } from './run.js';
 import { drawEdgeWarns } from '../render/hazards.js';
 import { drawGoodGlow } from '../render/pickups.js';
 import { THINGS, spotOf } from './things.js';
-import { drawArc, drawFlag, drawHoldTip, drawSling, drawSpeed } from '../render/launch.js';
+import { bottomBanner, drawArc, drawFlag, drawHoldTip, drawSling, drawSpeed } from '../render/launch.js';
 import { drawCrash, drawPlane, drawPlaneShadow, drawTrail } from '../render/plane.js';
 import { drawDepth, drawForeground } from '../render/backdrop.js';
 import { drawCourseGate, startCut, stepCut } from './finish.js';
@@ -121,47 +121,33 @@ export function draw() {
     X.fillStyle = 'rgba(255,255,255,' + (0.18 + 0.2 * Math.abs(Math.sin(game.t * 1.4))) + ')';
     X.fillRect(-20, -vOff(), sw + 40, worldH());
   }
-  if (game.st === 'aim') {
-    X.fillStyle = 'rgba(255,251,232,.96)';
-    X.strokeStyle = '#e0b040';
-    X.lineWidth = 4;
-    X.font = 'bold 34px Palatino,Georgia,serif';
-    X.textAlign = 'center';
-    const msg = 'Pull back and let go!';
-    const tw = Math.min(sw - 40, X.measureText(msg).width + 56),
-      by = -vOff() + 36;
-    X.beginPath();
-    X.roundRect ? X.roundRect(sw / 2 - tw / 2, by, tw, 70, 20) : X.rect(sw / 2 - tw / 2, by, tw, 70);
-    X.fill();
-    X.stroke();
-    X.fillStyle = '#5a3b16';
-    X.fillText(msg, sw / 2, by + 46);
-    X.textAlign = 'left';
-  }
+  if (game.st === 'aim') bottomBanner('Pull back and let go!');
   drawHoldTip();
   drawEdgeWarns(sw);
   drawFlightNotes(sw);
 }
 function drawFlightNotes(sw) {
-  const y0 = -vOff() + (H < 500 ? 40 : 72);
+  // Sizes are in screen pixels divided by the zoom, so the text is readable on a phone.
+  const px = 1 / vScale(),
+    y0 = -vOff() + (H < 500 ? 58 : 124) * px;
   let row = 0;
   const pill = (text) => {
     if (!text) return;
-    X.font = 'bold 14px Palatino,Georgia,serif';
+    X.font = `bold ${16 * px}px Palatino,Georgia,serif`;
     X.textAlign = 'center';
-    const tw = Math.min(sw - 24, X.measureText(text).width + 22),
+    const tw = Math.min(sw - 24 * px, X.measureText(text).width + 24 * px),
       x = sw / 2 - tw / 2,
-      y = y0 + row * 28;
+      y = y0 + row * 30 * px;
     X.fillStyle = 'rgba(246,237,212,.94)';
     X.strokeStyle = '#e6c98a';
-    X.lineWidth = 2;
+    X.lineWidth = 2 * px;
     X.beginPath();
-    if (X.roundRect) X.roundRect(x, y, tw, 22, 11);
-    else X.rect(x, y, tw, 22);
+    if (X.roundRect) X.roundRect(x, y, tw, 26 * px, 13 * px);
+    else X.rect(x, y, tw, 26 * px);
     X.fill();
     X.stroke();
     X.fillStyle = '#5a3b16';
-    X.fillText(text, sw / 2, y + 16);
+    X.fillText(text, sw / 2, y + 19 * px);
     row++;
   };
   if (game.sceneNote.t > 0 && LEVELS[game.cur] && LEVELS[game.cur].scenes && game.sceneNote.i >= 0) {
@@ -328,7 +314,7 @@ function noteScene(dt) {
   const show = info.fade > 0.15 && info.next ? info.i + 1 : info.i;
   if (show !== game.sceneNote.i) {
     game.sceneNote.i = show;
-    game.sceneNote.t = 1.5;
+    game.sceneNote.t = 3; // long enough for a child to read
   }
   if (game.sceneNote.t > 0) game.sceneNote.t -= dt;
 }

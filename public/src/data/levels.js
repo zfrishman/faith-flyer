@@ -16,7 +16,7 @@
 //   fall       background used while a scene painting is still loading
 //   scenes     the four stretches of the flight: a title and the hazards that appear
 //   treasures  the sixteen collectibles, most common first
-//   fuelSpread, fuelGap   optional difficulty overrides; see the bottom of this file
+//   fuelSpread, fuelGap, hazGap   optional difficulty overrides; see the bottom of this file
 //
 // Eden is the tutorial level and is written out in full (its scenes carry fruit, too).
 import { LEVEL_M } from './constants.js';
@@ -245,6 +245,9 @@ export const LEVELS = [
   },
   {
     key: 'jericho',
+    // Banners and falling stones sit right on the usual flight line here, so keep them further
+    // apart than the ramp would: a player who never dodges was failing four flights in a row.
+    hazGap: 430,
     n: 'Jericho',
     bg: 5,
     play: 1,
@@ -497,11 +500,15 @@ for (const L of LEVELS) {
 //   fuelSpread  how far the fuel lamps sit above and below the middle of the sky (0 to 0.5).
 //               Small: a plane flying level picks them up. Large: the player must weave.
 //   fuelGap     metres between lamps, [in the first 1600 m, after that]
+//   hazGap      metres between hazards in the first scene; each later scene is 20 m tighter.
+//               At cruising speed 45 m is about one second, so 440 is a hazard every ten
+//               seconds and 280 one every six.
 LEVELS.forEach((L, i) => {
   const ramp = LEVELS.length > 1 ? i / (LEVELS.length - 1) : 0;
   // Stays easy for the first few stories, then widens faster.
   if (L.fuelSpread == null) L.fuelSpread = +(0.13 + 0.14 * Math.pow(ramp, 1.6)).toFixed(3);
   if (!L.fuelGap) L.fuelGap = [Math.round(190 + 30 * ramp), Math.round(300 + 80 * ramp)];
+  if (!L.hazGap) L.hazGap = Math.round(440 - 160 * ramp);
 });
 
 /** Index of the last level. */

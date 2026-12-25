@@ -137,7 +137,8 @@ let heldFor = 0,
  * A banner in the style of the launch banner, along the bottom of the screen where the HUD
  * and the toasts never reach. It is never drawn smaller than a child can read on a phone.
  */
-function bottomBanner(msg) {
+/** A large message along the bottom of the screen, readable at any zoom. */
+export function bottomBanner(msg) {
   const sw = worldW(),
     s = Math.max(1, 22 / (34 * vScale())),
     bh = 70 * s;

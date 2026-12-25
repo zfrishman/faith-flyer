@@ -62,7 +62,8 @@ export function placeStoryHaz(id) {
     span = GY - flightTop();
   L.scenes.forEach((sc, si) => {
     const kinds = sc.haz || ['gust'];
-    const a = sc.m0 + 150,
+    // Nothing dangerous in the first 320 m: the player has only just let go of the sling.
+    const a = sc.m0 + (si === 0 ? 320 : 150),
       b = Math.min(sc.m1 - 40, LEVEL_M - 760);
     let m = a,
       step = 0;
@@ -175,7 +176,7 @@ export function placeStoryHaz(id) {
           w: 150,
           pow: 1,
         });
-      m += Math.max(280, 540 - si * 30);
+      m += Math.max(200, L.hazGap - si * 20);
       step++;
     }
   });
