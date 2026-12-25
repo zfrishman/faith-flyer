@@ -1,3 +1,4 @@
+import { LAST_LEVEL, LEVELS } from '../data/levels.js';
 import { ARMOR_MAX, PLANES, TANK_MAX } from '../data/planes.js';
 
 // Save data. A broken or unreadable save must never stop the game from starting:
@@ -61,23 +62,21 @@ export function loadSavedGame() {
     if (!Array.isArray(G.stories)) G.stories = [];
     if (!Array.isArray(G.milestones)) G.milestones = [];
     if (G.open == null) G.open = 0;
-    G.open = Math.max(0, Math.min(9, G.open | 0));
-    if (!Array.isArray(G.lb) || G.lb.length < 10) {
+    G.open = Math.max(0, Math.min(LAST_LEVEL, G.open | 0));
+    if (!Array.isArray(G.lb) || G.lb.length < LEVELS.length) {
       const o = Array.isArray(G.lb) ? G.lb : [];
       G.lb = Array.from(
         {
-          length: 10,
+          length: LEVELS.length,
         },
         (_, i) => o[i] || 0,
       );
       if (!o.length && G.best) G.lb[0] = G.best;
     }
     if (!G.col) G.col = {};
-    ['eden', 'noah', 'abr', 'joseph', 'redsea', 'jericho', 'david', 'daniel', 'jonah', 'beth'].forEach(
-      (k) => {
-        if (G.col[k] == null) G.col[k] = 0;
-      },
-    );
+    LEVELS.map((L) => L.key).forEach((k) => {
+      if (G.col[k] == null) G.col[k] = 0;
+    });
     if (!G.ms)
       G.ms = {
         match: 0,

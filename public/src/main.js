@@ -1,5 +1,4 @@
 import { $, watchResize } from './core/view.js';
-import { attachEdenScenes } from './data/levels.js';
 import { paintButtonIcons } from './ui/svg.js';
 import { attachEdenCatalog } from './data/items.js';
 import { closeCol, colBack, itemNote, openCol } from './ui/collection.js';
@@ -86,7 +85,6 @@ Object.defineProperty(window, 'colBack', {
 watchResize();
 attachEdenCatalog();
 paintButtonIcons();
-attachEdenScenes();
 loadCoreArt();
 loadSavedGame();
 listenForTouch();

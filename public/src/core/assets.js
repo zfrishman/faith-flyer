@@ -1,3 +1,4 @@
+import { LEVELS } from '../data/levels.js';
 import { BOOK, EDEN_BONUS, EDEN_MAIN, NOAH_T } from '../data/collections.js';
 import { PLANES } from '../data/planes.js';
 
@@ -81,17 +82,8 @@ export function loadCoreArt() {
     hazVine: loadArt('art/haz-vine.webp'),
     hazWave: loadArt('art/haz-wave.webp'),
     hazRock: loadArt('art/haz-rock.webp'),
-    gateEden: loadArt('art/gate-eden.webp'),
-    gateNoah: loadArt('art/gate-noah.webp'),
-    gateAbraham: loadArt('art/gate-abraham.webp'),
-    gateJoseph: loadArt('art/gate-joseph.webp'),
-    gateSea: loadArt('art/gate-sea.webp'),
-    gateJericho: loadArt('art/gate-jericho.webp'),
-    gateDavid: loadArt('art/gate-david.webp'),
-    gateDaniel: loadArt('art/gate-daniel.webp'),
-    gateJonah: loadArt('art/gate-jonah.webp'),
-    gateBeth: loadArt('art/gate-beth.webp'),
   };
+  for (const L of LEVELS) IMG[L.gate.art] = loadArt('art/' + L.gate.art + '.webp');
   BOOK.forEach((a) => (IMG[a.id] = loadArt('art/animal-' + a.id + '.webp')));
   [...EDEN_MAIN, ...EDEN_BONUS, ...NOAH_T].forEach(
     (t) => (IMG[t.id] = loadArt('art/trophy-' + t.id + '.webp')),

@@ -1,7 +1,7 @@
 import { game } from '../core/state.js';
 import { $, X, bandY, vOff, worldH, worldW } from '../core/view.js';
 import { LEVEL_M, M } from '../data/constants.js';
-import { LEVELS } from '../data/levels.js';
+import { LAST_LEVEL, LEVELS } from '../data/levels.js';
 import { IMG, ready } from '../core/assets.js';
 import { G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
@@ -21,7 +21,7 @@ export function startCut() {
   if (m > G.best) G.best = m;
   G.b += game.runB + (8 + game.cur * 5);
   game.runB = 0;
-  if (game.cur < 9) G.open = Math.max(G.open || 0, Math.min(9, game.cur + 1));
+  if (game.cur < LAST_LEVEL) G.open = Math.max(G.open || 0, Math.min(LAST_LEVEL, game.cur + 1));
   const key = LEVELS[game.cur].key;
   if (!G.stories.includes(key)) G.stories.push(key);
   save();
@@ -78,35 +78,9 @@ function gateHole(im) {
   return im._hole;
 }
 
-const GATEIM = [
-  'gateEden',
-  'gateNoah',
-  'gateAbraham',
-  'gateJoseph',
-  'gateSea',
-  'gateJericho',
-  'gateDavid',
-  'gateDaniel',
-  'gateJonah',
-  'gateBeth',
-];
-
-const GATENAME = [
-  'Garden gate',
-  'Rainbow',
-  'Star ring',
-  'Wheat arch',
-  'Dry path',
-  'Fallen walls',
-  'Victory arch',
-  'Angel light',
-  'The shore',
-  'Bethlehem star',
-];
-
 export function drawCourseGate() {
   if (!game.P) return;
-  const im = IMG[GATEIM[game.cur] || 'gateEden'];
+  const im = IMG[LEVELS[game.cur].gate.art];
   if (!ready(im)) return;
   const gx = (game.P.gateX || finishX()) - game.cam,
     gy = game.P.gateY || bandY(0.46),
@@ -129,7 +103,7 @@ export function drawCourseGate() {
     X.fillStyle = '#5a3b16';
     X.font = 'bold 22px Palatino,Georgia,serif';
     X.textAlign = 'center';
-    X.fillText(GATENAME[game.cur] || 'Finish', gx, ly - 6);
+    X.fillText(LEVELS[game.cur].gate.name, gx, ly - 6);
     X.textAlign = 'left';
   }
   X.restore();

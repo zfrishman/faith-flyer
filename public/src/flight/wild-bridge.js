@@ -5,7 +5,6 @@ import { PLANES } from '../data/planes.js';
 import { G, save } from '../core/save.js';
 import { show } from '../ui/hud.js';
 import { openMap } from '../ui/map.js';
-
 export const WILD3 = [
   {
     id: 'eden',
@@ -63,21 +62,17 @@ export const WILD3 = [
     tale: 'God opened a dry path through the sea. The people walked through, and God kept them safe.',
   },
 ];
-
 let wildTheme = 'eden';
-
 function storyDone(key) {
   const i = LEVELS.findIndex((L) => L.key === key);
   return (G.stories || []).includes(key) || ((G.lb || [])[i] || 0) >= 5000 || (i >= 0 && G.open > i);
 }
-
 export function wildUnlocked(id) {
   id = id || 'eden';
   if (id === 'eden') return (G.stories || []).includes('beth') || ((G.lb || [])[9] || 0) >= 5000;
   const meta = WILD3.find((x) => x.id === id);
   return !!(meta && storyDone(meta.need));
 }
-
 export function wildSave(id) {
   if (id === 'eden') {
     if (!G.wild)
@@ -95,7 +90,6 @@ export function wildSave(id) {
     };
   return G.wild3[id];
 }
-
 export function gardenUps() {
   const up = (G && G.up) || {};
   return {
@@ -105,7 +99,6 @@ export function gardenUps() {
     launch: up.launch | 0,
   };
 }
-
 export function wildChip(k) {
   const h = $('wildhint');
   if (!h) return;
@@ -120,7 +113,6 @@ export function wildChip(k) {
           : 'Gold blessings along the way'
         : 'Pull back and let go';
 }
-
 function wildPlaneChoices() {
   const owned = Math.max(0, G.owned | 0);
   const picks = [];
@@ -134,7 +126,6 @@ function wildPlaneChoices() {
   for (let i = owned; i >= 0 && picks.length < 3; i--) add(i);
   return picks.slice(0, 3);
 }
-
 export function openWildPick(id) {
   if (!wildUnlocked(id)) return;
   wildTheme = id || 'eden';
@@ -150,11 +141,10 @@ export function openWildPick(id) {
       .join('')}</div><button type="button" onclick="openMap()">Back</button>`;
   show('note');
 }
-
 let wildLoading = null;
 
 /** Fetches the 3-D flight code once. Safe to call early to warm it up. */
-export function loadWild() {
+function loadWild() {
   if (!wildLoading) {
     wildLoading = import('./wild3d.js').catch((e) => {
       wildLoading = null;
@@ -163,13 +153,11 @@ export function loadWild() {
   }
   return wildLoading;
 }
-
 export function chooseWildPlane(i) {
   G.wildPlane = Math.max(0, Math.min(G.owned | 0, i | 0));
   save();
   startWild(wildTheme);
 }
-
 export function startWild(id) {
   if (id) wildTheme = id;
   if (!wildUnlocked(wildTheme)) return;
@@ -200,13 +188,11 @@ export function startWild(id) {
     planeSrc: src,
   });
 }
-
 export function leaveWild() {
   if (window.Wild) Wild.stop();
   game.st = 'menu';
   openMap();
 }
-
 export function retryWild() {
   if (window.Wild) {
     show(null);
@@ -219,7 +205,6 @@ export function retryWild() {
     });
   }
 }
-
 export function wildFinish(won, meters, blessings, themeId) {
   const id = themeId || wildTheme || 'eden';
   wildTheme = id;

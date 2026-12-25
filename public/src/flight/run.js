@@ -1,7 +1,7 @@
 import { game } from '../core/state.js';
 import { $, bandY, flightTop, vScale, worldW } from '../core/view.js';
 import { GY, LEVEL_M } from '../data/constants.js';
-import { LEVELS } from '../data/levels.js';
+import { LAST_LEVEL, LEVELS } from '../data/levels.js';
 import { paintIco } from '../render/item-icons.js';
 import { itemById } from '../data/items.js';
 import { ALL_T, AREAS } from '../data/collections.js';
@@ -15,7 +15,7 @@ import { hud, show, toast } from '../ui/hud.js';
 import { burstAt, maybeGrabTip, vineAt } from '../render/flight.js';
 import { openFlightMenu } from '../ui/flight-menu.js';
 export function startLevel(i) {
-  if (i > G.open || i > 9) return;
+  if (i > G.open || i > LAST_LEVEL) return;
   game.cur = i;
   startRun();
 }

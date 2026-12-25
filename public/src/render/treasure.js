@@ -1,23 +1,11 @@
+import { LEVELS } from '../data/levels.js';
 import { game } from '../core/state.js';
 import { X } from '../core/view.js';
 
 const GOLDS = ['#f8e0a8', '#f0c14a', '#e8a04a', '#f6d48a', '#e09040', '#ffe3b0', '#d9924a', '#f3c98a'];
 
 export function hazCol() {
-  return (
-    [
-      '#14b8a6',
-      '#3b82f6',
-      '#8b5cf6',
-      '#3d5a80',
-      '#06b6d4',
-      '#a855f7',
-      '#334155',
-      '#2563eb',
-      '#0e7490',
-      '#7c3aed',
-    ][game.cur | 0] || '#3b82f6'
-  );
+  return (LEVELS[game.cur | 0] || LEVELS[0]).ink;
 }
 
 function goldWash(v) {

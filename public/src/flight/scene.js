@@ -49,7 +49,6 @@ import { drawCourseGate, startCut, stepCut } from './finish.js';
 import { updateWave } from '../minigames/wave.js';
 import { updateDart } from '../minigames/darts.js';
 import { updatePit } from '../minigames/pit.js';
-import { drawApproachMark } from './story-levels.js';
 import { updateMini } from '../minigames/mini.js';
 export function draw() {
   const sw = worldW();
@@ -220,7 +219,6 @@ export function draw() {
     X.fillStyle = 'rgba(255,255,255,' + (0.18 + 0.2 * Math.abs(Math.sin(game.t * 1.4))) + ')';
     X.fillRect(-20, -vOff(), sw + 40, worldH());
   }
-  drawApproachMark();
   if (game.st === 'aim') {
     X.fillStyle = 'rgba(255,251,232,.96)';
     X.strokeStyle = '#e0b040';

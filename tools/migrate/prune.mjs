@@ -16,7 +16,7 @@ for (let round = 0; round < 12; round++) {
   const asts = {};
   for (const f of files) {
     asts[f] = parse(readFileSync(f, 'utf8'), { sourceType: 'module' });
-    for (const n of asts[f].program.body) if (n.type === 'ImportDeclaration') for (const s of n.specifiers) imported.add(s.imported.name);
+    for (const n of asts[f].program.body) if (n.type === 'ImportDeclaration') for (const s of n.specifiers) if (s.imported) imported.add(s.imported.name);
   }
   for (const f of files) {
     let touched = false;

@@ -1,276 +1,19 @@
 import { game } from '../core/state.js';
-import { X, bandY, flightTop, worldW } from '../core/view.js';
+import { X, bandY, flightTop } from '../core/view.js';
 import { GY, LEVEL_M, M } from '../data/constants.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
 import { makeCol } from '../data/items.js';
-import { IMG, loadArt, ready } from '../core/assets.js';
+import { IMG, loadArt } from '../core/assets.js';
 import { metersOf } from './world.js';
 import { drawBackdrop } from '../render/flight.js';
-import { PAN } from '../render/panorama.js';
 import { SHAPES, drawTreasure, hookInk } from '../render/treasure.js';
+/** Builds each story level's treasure list and starts loading its scene paintings. */
 function bootStory() {
-  const packs = [
-    {
-      base: 'sc-noah',
-      fall: 'noah',
-      game: 'Wave Rider',
-      verse: 'God kept Noah safe, and he put a rainbow in the sky.',
-      ref: 'Genesis 9:13',
-      titles: ['The animals come', 'Rain clouds gather', 'The ark on the waves', 'Rainbow over the ark'],
-      haz: [['gust', 'deb'], ['storm', 'gust'], ['storm', 'deb'], ['gust']],
-      names: [
-        'Olive leaf',
-        'White dove',
-        'Rainbow ribbon',
-        'Rain drop',
-        'Two sheep',
-        'Wooden peg',
-        'Little lamb',
-        'Elephant',
-        'Giraffe',
-        'Zebra stripe',
-        'Sleepy bear',
-        'Bunny',
-        'Turtle',
-        'Owl',
-        'Two fish',
-        'Hammer',
-      ],
-    },
-    {
-      base: 'sc-abr',
-      fall: 'abraham',
-      game: 'Darts',
-      verse: 'Count the stars. So shall your family be.',
-      ref: 'Genesis 15:5',
-      titles: ['The long walk', 'Tents at sunset', 'Stars come out', 'As many as the stars'],
-      haz: [['heat'], ['hawk', 'heat'], ['heat', 'gust'], ['hawk']],
-      names: [
-        'Promise star',
-        'Tent light',
-        'Camel bell',
-        'Wool tuft',
-        'Walking staff',
-        'Warm sand',
-        'Night jar',
-        'Well water',
-        'Little bread',
-        'Fig cake',
-        'Moon',
-        'Camp glow',
-        'Soft rope',
-        'Blanket',
-        'Footstep',
-        'Family heart',
-      ],
-    },
-    {
-      base: 'sc-joseph',
-      fall: 'joseph',
-      game: 'Pit Climb',
-      verse: 'You meant to hurt me, but God used it for good.',
-      ref: 'Genesis 50:20',
-      titles: ['A colorful coat', 'The empty pit', 'Baskets of grain', 'Joseph forgives his brothers'],
-      haz: [['gust'], ['deb', 'gust'], ['pillar'], ['gust']],
-      names: [
-        'Color thread',
-        'Wheat stalk',
-        'Grain jar',
-        'Palace brick',
-        'Palm fan',
-        'Sun disc',
-        'Coat button',
-        'Dream star',
-        'Basket',
-        'Gold ring',
-        'Cup',
-        'Barley',
-        'Sweet fig',
-        'Lotus',
-        'Storehouse key',
-        'Thankful heart',
-      ],
-    },
-    {
-      base: 'sc-sea',
-      fall: 'redsea',
-      game: 'Dry Path',
-      verse: 'The Lord will fight for you. You can be still.',
-      ref: 'Exodus 14:14',
-      titles: ['Camp by the sea', 'The wind rises', 'The water stands up', 'Across on dry land'],
-      haz: [['burst'], ['curl', 'burst'], ['burst', 'curl'], ['gust']],
-      names: [
-        'Seashell',
-        'Dry sand',
-        'Blue drop',
-        'Walking staff',
-        'Sandal',
-        'Soft cloud',
-        'Song note',
-        'Water jar',
-        'Reed',
-        'Smooth pebble',
-        'Sunrise',
-        'Path stone',
-        'Cloak pin',
-        'Little drum',
-        'Olive',
-        'Safe heart',
-      ],
-    },
-    {
-      base: 'sc-jericho',
-      fall: 'jericho',
-      game: 'March and Shout',
-      verse: 'Be strong and brave. I am with you.',
-      ref: 'Joshua 1:9',
-      titles: ['Marching around', 'Trumpets blow', 'The walls crack', 'The walls have fallen'],
-      haz: [['flag'], ['fall', 'flag'], ['fall'], ['bird']],
-      names: [
-        'Trumpet',
-        'Stone block',
-        'March step',
-        'Ram horn',
-        'Soft dust',
-        'Wall flower',
-        'Rope',
-        'Banner',
-        'Clay jar',
-        'Sandal',
-        'Sun',
-        'Little brick',
-        'Song',
-        'Palm leaf',
-        'Olive',
-        'Brave heart',
-      ],
-    },
-    {
-      base: 'sc-david',
-      fall: 'david',
-      game: 'Gentle Sling',
-      verse: "The battle is the Lord's.",
-      ref: '1 Samuel 17:47',
-      titles: ['David and the sheep', 'The wide valley', 'A tall soldier', 'God gives the victory'],
-      haz: [['fall'], ['hawk'], ['pillar', 'fall'], ['gust']],
-      names: [
-        'Smooth stone',
-        'Wool tuft',
-        'Sling cord',
-        'Shepherd staff',
-        'Brook water',
-        'Green grass',
-        'Little lamb',
-        'Brook stone',
-        'Bread',
-        'Cheese',
-        'Evening star',
-        'Hill flower',
-        'Belt',
-        'Sandal',
-        'Song',
-        'Brave heart',
-      ],
-    },
-    {
-      base: 'sc-daniel',
-      fall: 'daniel',
-      game: 'Calm the Lions',
-      verse: "My God sent his angel and shut the lions' mouths.",
-      ref: 'Daniel 6:22',
-      titles: ['Daniel prays', 'The den door', 'Calm lions', 'The lions sleep, Daniel is safe'],
-      haz: [['pillar'], ['vine'], ['burst'], ['gust']],
-      names: [
-        'Prayer light',
-        'Soft paw',
-        'Open window',
-        'Loaf of bread',
-        'Water jar',
-        'Night star',
-        'Little scroll',
-        'Fig',
-        'Kind crown',
-        'Garden flower',
-        'Smooth stone',
-        'Lamp',
-        'Olive',
-        'Morning sun',
-        'Kind heart',
-        'Angel light',
-      ],
-    },
-    {
-      base: 'sc-jonah',
-      fall: 'jonah',
-      game: 'Big Fish',
-      verse: 'God, you are kind and merciful.',
-      ref: 'Jonah 4:2',
-      titles: ['Jonah runs away', 'A big kind fish', 'Swimming to shore', 'Nineveh is forgiven'],
-      haz: [['storm'], ['burst'], ['bird', 'burst'], ['gust']],
-      names: [
-        'Bubble',
-        'Fish scale',
-        'Wave drop',
-        'Ship peg',
-        'Seaweed',
-        'Star fish',
-        'Shell',
-        'Shore sand',
-        'Town brick',
-        'Olive',
-        'Prayer',
-        'Cloud puff',
-        'Moon',
-        'Pearl',
-        'Kind heart',
-        'Shore flower',
-      ],
-    },
-    {
-      base: 'sc-beth',
-      fall: 'beth',
-      game: 'Follow the Star',
-      verse: 'Today a Savior was born for you. He is Christ the Lord.',
-      ref: 'Luke 2:11',
-      titles: ['The road to Bethlehem', 'Follow the star', 'The star grows', 'The manger and the star'],
-      haz: [['gust'], ['pillar'], ['bird'], ['gust']],
-      names: [
-        'Night star',
-        'Lantern',
-        'Soft wool',
-        'Manger straw',
-        'Little gift',
-        'Song note',
-        'Shepherd staff',
-        'Little lamb',
-        'Moon',
-        'Bread',
-        'Water',
-        'Olive',
-        'Gold light',
-        'Sweet jar',
-        'Spice jar',
-        'Joy heart',
-      ],
-    },
-  ];
-  packs.forEach((p, i) => {
-    const L = LEVELS[i + 1];
-    L.game = p.game;
-    L.verseLine = p.verse;
-    L.verseRef = p.ref;
-    L.scenes = p.titles.map((title, s) => ({
-      m0: s * 1250,
-      m1: s === 3 ? 5000 : (s + 1) * 1250,
-      key: p.base + '-' + (s + 1),
-      fall: p.fall,
-      title,
-      haz: p.haz[s],
-    }));
-    L.endSrc = 'art/' + p.base + '-4.webp';
+  for (const L of LEVELS) {
+    if (!L.treasures) continue;
     L.catalog = {
       need: 0,
-      items: p.names.map((name, n) => {
+      items: L.treasures.map((name, n) => {
         const shape = SHAPES[n % SHAPES.length];
         const tier = n >= 14 ? 'rare' : n >= 10 ? 'uncommon' : 'common';
         return {
@@ -279,7 +22,7 @@ function bootStory() {
           tier,
           w: [1, 1, 1, 1],
           text: name + " is part of God's story.",
-          verse: p.verse + ' (' + p.ref + ')',
+          verse: L.verseLine + ' (' + L.verseRef + ')',
           draw: (g, x, y, s) => drawTreasure(g, x, y, s, shape),
         };
       }),
@@ -287,7 +30,7 @@ function bootStory() {
     L.scenes.forEach((sc) => {
       IMG[sc.key] = loadArt('art/' + sc.key + '.webp');
     });
-  });
+  }
 }
 function sceneKey(sc) {
   if (!sc) return '';
@@ -452,30 +195,6 @@ export function placeStoryCols(id) {
     const it = L.catalog.items[k];
     game.things.push(makeCol((700 + k * 900) * M, bandY(0.62), it.id));
   }
-}
-export function drawApproachMark() {
-  if (
-    PAN[game.cur] ||
-    game.cur < 1 ||
-    !game.P ||
-    game.st === 'cut' ||
-    game.st === 'pause' ||
-    game.st === 'menu'
-  )
-    return;
-  const m = metersOf(game.P.x);
-  if (m < 3300) return;
-  const sc = LEVELS[game.cur].scenes && LEVELS[game.cur].scenes[3];
-  const im = sc && IMG[sc.key];
-  if (!ready(im)) return;
-  const u = Math.min(1, (m - 3300) / 1500);
-  const w = Math.min(worldW() * 1.05, 520 + u * 980),
-    h = (w * im.height) / im.width,
-    x = (LEVEL_M - 20) * M;
-  X.save();
-  X.globalAlpha = 0.2 + 0.8 * u;
-  X.drawImage(im, x - game.cam - w * 0.62, GY - h + 6, w, h);
-  X.restore();
 }
 function drawShuriken(x, y, s, rot) {
   X.save();

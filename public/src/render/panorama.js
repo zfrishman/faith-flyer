@@ -1,185 +1,12 @@
 import { game } from '../core/state.js';
 import { H, W, X, worldW } from '../core/view.js';
-import { LEVELS, sceneAt } from '../data/levels.js';
+import { LEVELS, panOf, sceneAt } from '../data/levels.js';
 import { areaId } from '../flight/world.js';
 import { drawBackdrop } from './flight.js';
 import { finishX } from '../flight/finish.js';
 import { paintStoryScene, storyMeters } from '../flight/story-levels.js';
 
 const PAN_H = 540;
-
-export const PAN = [
-  [
-    {
-      src: 'art/pan/eden-0.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/eden-1.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/eden-2.webp',
-      w: 564,
-      step: 564,
-    },
-  ],
-  [
-    {
-      src: 'art/pan/noah-0.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/noah-1.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/noah-2.webp',
-      w: 564,
-      step: 564,
-    },
-  ],
-  [
-    {
-      src: 'art/pan/abr-0.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/abr-1.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/abr-2.webp',
-      w: 564,
-      step: 564,
-    },
-  ],
-  [
-    {
-      src: 'art/pan/joseph-0.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/joseph-1.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/joseph-2.webp',
-      w: 564,
-      step: 564,
-    },
-  ],
-  [
-    {
-      src: 'art/pan/sea-0.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/sea-1.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/sea-2.webp',
-      w: 564,
-      step: 564,
-    },
-  ],
-  [
-    {
-      src: 'art/pan/jericho-0.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/jericho-1.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/jericho-2.webp',
-      w: 564,
-      step: 564,
-    },
-  ],
-  [
-    {
-      src: 'art/pan/david-0.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/david-1.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/david-2.webp',
-      w: 564,
-      step: 564,
-    },
-  ],
-  [
-    {
-      src: 'art/pan/daniel-0.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/daniel-1.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/daniel-2.webp',
-      w: 564,
-      step: 564,
-    },
-  ],
-  [
-    {
-      src: 'art/pan/jonah-0.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/jonah-1.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/jonah-2.webp',
-      w: 564,
-      step: 564,
-    },
-  ],
-  [
-    {
-      src: 'art/pan/beth-0.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/beth-1.webp',
-      w: 1024,
-      step: 1008,
-    },
-    {
-      src: 'art/pan/beth-2.webp',
-      w: 564,
-      step: 564,
-    },
-  ],
-];
 
 function panTouch(t) {
   if (!t.im) {
@@ -195,21 +22,9 @@ function panProgress() {
 }
 
 function drawPanorama(id) {
-  const tiles = PAN[id];
+  const tiles = LEVELS[id] && panOf(id);
   if (!tiles) return;
-  const skies = [
-    ['#1f78c4', '#49b0ea', '#7ec86a'],
-    ['#1568b0', '#2f8ec8', '#0e8f98'],
-    ['#1a2748', '#6a4e86', '#d4894a'],
-    ['#49b0ea', '#f0c14a', '#e0a060'],
-    ['#2f7ec4', '#7ec8ea', '#d7b07a'],
-    ['#3aa0e8', '#cfe8f6', '#7dae5a'],
-    ['#49b0ea', '#d7ee9a', '#5a9a4a'],
-    ['#3a2a58', '#e09050', '#6a4030'],
-    ['#1a4a78', '#3aa0c8', '#146090'],
-    ['#0c1838', '#1c3058', '#243018'],
-  ];
-  const cols = skies[id] || skies[0];
+  const cols = LEVELS[id].sky;
   const g = X.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, cols[0]);
   g.addColorStop(0.55, cols[1]);
@@ -242,7 +57,7 @@ function drawPanorama(id) {
 export function paintScene() {
   const flight =
     game.st === 'fly' || game.st === 'aim' || game.st === 'bump' || game.st === 'skid' || game.st === 'pause';
-  if (flight && PAN[game.cur]) {
+  if (flight && LEVELS[game.cur]) {
     drawPanorama(game.cur);
     return;
   }
