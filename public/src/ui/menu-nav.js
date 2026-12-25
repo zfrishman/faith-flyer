@@ -25,8 +25,9 @@ export function goHome() {
 export function wireMenuNav() {
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-go]');
-    if (!b) return;
+    // The Level Map has its own bar with more places to go, and handles it itself.
+    if (!b || b.closest('#map')) return;
     if (b.dataset.go === 'map') openMap();
-    else goHome();
+    else if (b.dataset.go === 'home') goHome();
   });
 }
