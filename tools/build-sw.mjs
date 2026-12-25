@@ -15,7 +15,8 @@ const PUBLIC = join(ROOT, 'public');
 // Files the game cannot start without. They are downloaded together at install.
 // Everything else is fetched the first time it is needed, then kept for offline play.
 const CORE = ['index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
-const isCore = (p) => CORE.includes(p) || (p.startsWith('src/') && !p.endsWith('wild3d.js'));
+const isCore = (p) =>
+  CORE.includes(p) || p.startsWith('css/') || (p.startsWith('src/') && !p.endsWith('wild3d.js'));
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
