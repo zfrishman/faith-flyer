@@ -3,7 +3,7 @@
 // need: tap-target size, text size, gaps between neighbouring buttons, and scrolling.
 // Usage: node tools/lab/ux-audit.mjs <output-folder> [new] [screen,screen,...]
 //   new      audit as a brand-new player instead of the mid-game save below
-//   screens  only these screens, e.g. title,shop,minis,report
+//   screens  only these screens, e.g. home,shop,minis,report
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 const out = process.argv[2];
@@ -36,7 +36,7 @@ const SAVE = {
   starz: { wave: 2 },
 };
 const SCREENS = [
-  ['title', () => {}],
+  ['home', () => {}],
   ['map', () => window.openMap()],
   ['shop', () => window.openShop()],
   [

@@ -4,7 +4,7 @@ import { LEVELS } from '../data/levels.js';
 import { PLANES } from '../data/planes.js';
 import { G, save } from '../core/save.js';
 import { show } from '../ui/hud.js';
-import { openMap } from '../ui/map.js';
+import { openMinis } from '../minigames/feel.js';
 export const WILD3 = [
   {
     id: 'eden',
@@ -138,7 +138,7 @@ export function openWildPick(id) {
         const p = PLANES[i];
         return `<button type="button" class="${i === (G.wildPlane | 0) ? 'g' : ''}" onclick="chooseWildPlane(${i})"><img alt="" src="${p.src}"><b>${p.name}</b></button>`;
       })
-      .join('')}</div><button type="button" onclick="openMap()">Back</button>`;
+      .join('')}</div><button type="button" onclick="openMinis()">Back</button>`;
   show('note');
 }
 let wildLoading = null;
@@ -165,7 +165,7 @@ export function startWild(id) {
     // First 3-D flight of the visit: fetch the 3-D code, then start by itself.
     const title = (WILD3.find((x) => x.id === wildTheme) || WILD3[0]).title;
     $('notec').innerHTML =
-      `<h2>${title}</h2><p id="wildwait">Getting the 3-D sky ready…</p><button type="button" onclick="openMap()">Back</button>`;
+      `<h2>${title}</h2><p id="wildwait">Getting the 3-D sky ready…</p><button type="button" onclick="openMinis()">Back</button>`;
     show('note');
     loadWild().then(
       () => {
@@ -188,10 +188,11 @@ export function startWild(id) {
     planeSrc: src,
   });
 }
+/** Leaves a 3-D flight for the Games screen, where it was picked. */
 export function leaveWild() {
   if (window.Wild) Wild.stop();
   game.st = 'menu';
-  openMap();
+  openMinis();
 }
 export function retryWild() {
   if (window.Wild) {
@@ -221,6 +222,6 @@ export function wildFinish(won, meters, blessings, themeId) {
   const title = won ? meta.win : meta.lose;
   const tale = won ? `<p>${meta.tale}</p>` : `<p>You glided ${meters} meters. Pull back and try again.</p>`;
   $('storyc').innerHTML =
-    `<h2>${title}</h2><p><b>${meta.title}</b></p>${tale}<p>Blessings gathered: <b>${blessings | 0}</b> ✨</p><p class="verse">"${meta.verse}"<br><b>— ${meta.ref}</b></p><button class="g xl" type="button" onclick="leaveWild()">Back to map</button><button class="xl" type="button" onclick="retryWild()">Fly again</button>`;
+    `<h2>${title}</h2><p><b>${meta.title}</b></p>${tale}<p>Blessings gathered: <b>${blessings | 0}</b> ✨</p><p class="verse">"${meta.verse}"<br><b>— ${meta.ref}</b></p><button class="g xl" type="button" onclick="leaveWild()">Back to Games</button><button class="xl" type="button" onclick="retryWild()">Fly again</button>`;
   show('story');
 }

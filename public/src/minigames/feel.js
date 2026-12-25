@@ -12,6 +12,7 @@ import { startPit } from './pit.js';
 import { MINI, startMini } from './mini.js';
 import { LEVELS } from '../data/levels.js';
 import { menuBar } from '../ui/menu-nav.js';
+import { WILD3, openWildPick, wildSave, wildUnlocked } from '../flight/wild-bridge.js';
 
 export let FEEL = {
   hard: 0,
@@ -148,7 +149,7 @@ export function endFeel(o) {
     FEEL.two = 0;
     FEEL.p2turn = 0;
     $('notec').innerHTML =
-      `<h2>${win}</h2><p class="bigstat">Player 1: <b>${a}</b><br>Player 2: <b>${b}</b></p><p class="verse">"${o.verse}"<br><b>— ${o.ref}</b></p><button class="g" type="button" onclick="${o.again || 'openMap()'}">Play again</button><button type="button" data-leave="1">Back</button>`;
+      `<h2>${win}</h2><p class="bigstat">Player 1: <b>${a}</b><br>Player 2: <b>${b}</b></p><p class="verse">"${o.verse}"<br><b>— ${o.ref}</b></p><button class="g" type="button" onclick="${o.again || 'openMinis()'}">Play again</button><button type="button" data-leave="1">Back</button>`;
     show('note');
     SFX.win();
     return;
@@ -265,20 +266,45 @@ export function playGame(i) {
   showFeelPick(info);
 }
 
-/** One game in the list: a big Play tile once it is open, or a lock that shows how close it is. */
+const LOCK = '<span aria-hidden="true">🔒</span>';
+
+/** The top of every tile: the picture of the story it belongs to, the tile's name, the story's name. */
+function tileHead(L, name) {
+  return (
+    `<img class="mgpic" alt="" loading="lazy" decoding="async" src="art/map/${L.key}.webp">` +
+    `<b class="mgname">${name}</b><span class="mgstory">${L.n}</span>`
+  );
+}
+
+/** One mini-game: a big Play tile once it is open, or a lock that shows how close it is. */
 function miniTile(g) {
   const L = LEVELS[g.i];
   if (gameUnlocked(g.i)) {
     const n = G.starz[g.id] || 0;
-    return `<button type="button" class="mgtile" data-game="${g.i}"><b>${g.title}</b><span class="mgstars" aria-label="${n} of 3 stars">${'★'.repeat(n)}${'☆'.repeat(3 - n)}</span><span class="mgplay">▶ Play</span></button>`;
+    return `<button type="button" class="mgtile" data-game="${g.i}">${tileHead(L, g.title)}<span class="mgfoot"><span class="mgstars" aria-label="${n} of 3 stars">${'★'.repeat(n)}${'☆'.repeat(3 - n)}</span><span class="mgplay">▶ Play</span></span></button>`;
   }
   const p = unlockProgress(g.i),
     have = Math.min(p.have, p.need);
-  return `<div class="mgtile lock" data-game="${g.i}"><b>${g.title}</b><span class="mgneed">🔒 <b>${have} / ${p.need}</b> treasures</span><div class="bar slimbar"><div style="width:${Math.round((have / p.need) * 100)}%"></div></div><span class="mgwhere">in ${L ? L.n : 'a story'}</span></div>`;
+  return `<div class="mgtile lock" data-game="${g.i}">${tileHead(L, g.title)}<div class="mgfoot"><span class="mgneed">${LOCK} <b>${have} / ${p.need}</b> treasures</span><div class="bar slimbar"><div style="width:${Math.round((have / p.need) * 100)}%"></div></div></div></div>`;
 }
 
+/** One 3-D flight: a Fly tile once its story is finished, or a lock that says what opens it. */
+function wildTile(meta) {
+  const L = LEVELS.find((x) => x.key === meta.id);
+  if (wildUnlocked(meta.id)) {
+    const flown = wildSave(meta.id).done;
+    return `<button type="button" class="mgtile w3" data-wild="${meta.id}" aria-label="${meta.title}">${tileHead(L, '3-D flight')}<span class="mgfoot"><span class="mgstars" aria-label="${flown ? 'Flown' : 'Not flown yet'}">${flown ? '★' : '☆'}</span><span class="mgplay">▶ Fly</span></span></button>`;
+  }
+  return `<div class="mgtile w3 lock" data-wild="${meta.id}">${tileHead(L, '3-D flight')}<div class="mgfoot"><span class="mgneed">${LOCK} ${meta.lock}</span></div></div>`;
+}
+
+/**
+ * The Games screen: the mini-games and the 3-D flights, each tile under the picture of its
+ * story. The way out is in the bar at the top, which stays put while the tiles scroll.
+ */
 export function openMinis() {
   SFX.click();
+  game.st = 'menu';
   game.miniFrom = 'minis';
   if (!G.starz) G.starz = {};
   // Games that can be played come first; the locked ones follow in story order.
@@ -289,10 +315,20 @@ export function openMinis() {
     : 'No games yet! Find 10 treasures in a story to open its game.';
   $('note').classList.remove('dock');
   $('notec').innerHTML =
-    `<div class="mglist">${menuBar('<h2>Mini-Games</h2>')}<div class="mgtiles">${[...open, ...locked].map(miniTile).join('')}</div><p class="mgtip">${tip}</p></div>`;
+    `<div class="mglist">${menuBar('<h2>Games</h2>')}<div class="mgscroll">` +
+    `<h3 class="mghead">Mini-games <small>${tip}</small></h3><div class="mgtiles" id="mgminis">${[...open, ...locked].map(miniTile).join('')}</div>` +
+    `<h3 class="mghead">3-D flights <small>Finish a story to open its flight.</small></h3><div class="mgtiles" id="mgwild">${WILD3.map(wildTile).join('')}</div>` +
+    `</div></div>`;
+  $('notec').onclick = (e) => {
+    const t = e.target.closest('button.mgtile');
+    if (!t || !$('notec').contains(t)) return;
+    if (t.dataset.wild) openWildPick(t.dataset.wild);
+    else playGame(+t.dataset.game);
+  };
+  // A story with no picture yet shows a plain tile, not a broken image.
   $('notec')
-    .querySelectorAll('button.mgtile')
-    .forEach((b) => (b.onclick = () => playGame(+b.dataset.game)));
+    .querySelectorAll('.mgpic')
+    .forEach((im) => (im.onerror = () => im.remove()));
   show('note');
 }
 

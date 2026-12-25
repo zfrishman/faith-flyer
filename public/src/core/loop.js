@@ -240,6 +240,6 @@ export function startGame() {
     else if (game.st === 'wild' && window.Wild) Wild.pause();
   });
   hud();
-  show('title');
+  show('map');
   requestAnimationFrame(loop);
 }

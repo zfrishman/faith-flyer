@@ -1,4 +1,4 @@
-import { syncTitle } from './map.js';
+import { paintMap } from './map.js';
 import { game } from '../core/state.js';
 import { $, H } from '../core/view.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
@@ -12,6 +12,9 @@ import { syncFlyMenu } from './flight-menu.js';
 import { maybeGrabTip } from '../render/launch.js';
 
 export function show(id) {
+  // The journey map is the home screen. There used to be a separate title card, and callers
+  // that still ask for it get the map.
+  if (id === 'title') id = 'map';
   document.querySelectorAll('.ui').forEach((e) => e.classList.remove('on'));
   if (id) {
     const n = $(id);
@@ -30,7 +33,7 @@ export function show(id) {
   }
   fuelHud();
   if (typeof syncFlyMenu === 'function') syncFlyMenu();
-  if (id === 'title') syncTitle();
+  if (id === 'map') paintMap();
 }
 
 let toastT,
