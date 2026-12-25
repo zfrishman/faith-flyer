@@ -1,11 +1,12 @@
 import { activeScene } from './scenes.js';
 import { game } from './state.js';
-import { $, X, vOff, vScale, worldW } from './view.js';
+import { $, X, flightTop, vOff, vScale, worldW } from './view.js';
+import { GY } from '../data/constants.js';
 import { G, save } from './save.js';
 import { ensureWorld } from '../flight/world.js';
 import { hpSize } from '../flight/plane-stats.js';
 import { hud, show } from '../ui/hud.js';
-import { stormMode } from '../flight/run.js';
+import { launchFrom, stormMode } from '../flight/run.js';
 import { FEELGAMES, drawFeelScreen, feelGo, showFeelPick } from '../minigames/feel.js';
 import { draw, update } from '../flight/scene.js';
 import { drawMenu } from '../render/menu.js';
@@ -68,6 +69,19 @@ export function startDevHooks() {
       play(i, hard) {
         showFeelPick(FEELGAMES[i]);
         feelGo(hard ? 1 : 0);
+      },
+      // For balance testing: run the game faster than real time, with a simulated finger.
+      hold(on) {
+        game.touch = on ? { x: 0, y: 0 } : null;
+      },
+      tick(n) {
+        for (let i = 0; i < n; i++) update(1 / 60);
+      },
+      launch(dx, dy) {
+        launchFrom({ x0: 0, y0: 0, x: dx, y: dy });
+      },
+      view() {
+        return { top: flightTop(), ground: GY, cam: game.cam, w: worldW(), level: game.cur };
       },
     };
   }

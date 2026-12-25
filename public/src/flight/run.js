@@ -11,7 +11,7 @@ import { STORIES } from '../data/stories.js';
 import { G, save } from '../core/save.js';
 import { SFX, ac, tone } from '../core/audio.js';
 import { ensureWorld, metersOf } from './world.js';
-import { collectR, hitFraction, hpSize, planeBase, speed, tankSize } from './plane-stats.js';
+import { collectR, fuelR, hitFraction, hpSize, planeBase, speed, tankSize } from './plane-stats.js';
 import { hud, show, toast } from '../ui/hud.js';
 import { burstAt, maybeGrabTip, vineAt } from '../render/flight.js';
 import { openFlightMenu } from '../ui/flight-menu.js';
@@ -110,6 +110,9 @@ export function launchFrom(a) {
   game.touch = null;
   SFX.twang();
 }
+// Extra fuel burned per second while flying through desert heat.
+const HEAT_FUEL_DRAIN = 4;
+
 export function step(k, dt) {
   const hold = !!game.touch,
     powered = game.P.fuel > 0 && game.P.hp > 0,
@@ -147,7 +150,7 @@ export function step(k, dt) {
     if (game.P.vy < 0) game.P.vy *= 0.5;
   }
   if (game.P.fuel > 0)
-    game.P.fuel = Math.max(0, game.P.fuel - (climbing ? 8 : 1.45) * dt - (game.P.inHeat ? 7 * dt : 0));
+    game.P.fuel = Math.max(0, game.P.fuel - (climbing ? 8 : 1.45) * dt - (game.P.inHeat ? HEAT_FUEL_DRAIN * dt : 0));
   if (game.P.wobT > 0) {
     game.P.wobT -= dt;
     game.P.vy += Math.sin(game.t * 0.9) * 0.55;
@@ -406,7 +409,7 @@ export function stepBump(k, dt) {
   if (game.P.bump > 1.45) endRun();
 }
 export function pickup(it) {
-  const R = it.k === 'heal' ? 160 : it.k === 'f' ? Math.max(collectR(), 128) : collectR() + 8;
+  const R = it.k === 'heal' ? 160 : it.k === 'f' ? fuelR() : collectR() + 8;
   if (it.k === 'up') {
     if (Math.abs(it.x - game.P.x) < it.r && Math.abs(it.y - game.P.y) < it.r + 40) game.P.vy -= 0.8;
     return;
@@ -528,6 +531,11 @@ export function pickup(it) {
       );
   }
 }
+/** Blessings paid for distance alone: one for every 50 metres flown. */
+export function distanceBonus(meters) {
+  return Math.floor(meters / 50);
+}
+
 function endRun() {
   if (game.st === 'done') return;
   game.st = 'done';
@@ -536,6 +544,10 @@ function endRun() {
   game.pid = null;
   game.touchId = null;
   const m = Math.min(LEVEL_M, metersOf(game.P.x));
+  // Every flight pays for the distance covered, so even a short one moves the player
+  // toward the next upgrade.
+  const distB = distanceBonus(m);
+  game.runB += distB;
   G.b += game.runB;
   const rec = m > (G.lb[game.cur] || 0);
   if (rec) G.lb[game.cur] = m;
@@ -550,7 +562,7 @@ function endRun() {
     .map((id) => `<button class="b" type="button" onclick="openStory('${id}')">📖 ${STORIES[id].t}</button>`)
     .join('');
   $('endc').innerHTML =
-    `<h2>Flight Report</h2>${rec ? '<div class="ribbon">NEW BEST!</div>' : ''}<p class="bigstat">Distance<br><b>${m.toLocaleString('en-US')} m</b></p><p>Blessings earned: <b>${game.runB}</b> ✨</p><p>You have <b>${G.b}</b> ✨</p><p>Furthest place: <b>${place}</b></p>${tired}${dry}${nxt ? `<p>Next: ${nxt.label}</p><div class="bar"><div style="width:${pct}%"></div></div>` : ''}<button class="g xl" type="button" onclick="startRun()">Fly Again</button><button class="b xl" type="button" onclick="openMap()">Level Map</button><button class="xl" type="button" data-ico="tool" onclick="openShop()">Workshop</button>${stories}<button type="button" onclick="takePhoto()">Save picture</button><button type="button" onclick="openBook('end')">Animal Book</button><button type="button" onclick="show('title')">Home</button>`;
+    `<h2>Flight Report</h2>${rec ? '<div class="ribbon">NEW BEST!</div>' : ''}<p class="bigstat">Distance<br><b>${m.toLocaleString('en-US')} m</b></p><p>Blessings earned: <b>${game.runB}</b> ✨${distB ? ` <small>(${distB} for distance)</small>` : ''}</p><p>You have <b>${G.b}</b> ✨</p><p>Furthest place: <b>${place}</b></p>${tired}${dry}${nxt ? `<p>Next: ${nxt.label}</p><div class="bar"><div style="width:${pct}%"></div></div>` : ''}<button class="g xl" type="button" onclick="startRun()">Fly Again</button><button class="b xl" type="button" onclick="openMap()">Level Map</button><button class="xl" type="button" data-ico="tool" onclick="openShop()">Workshop</button>${stories}<button type="button" onclick="takePhoto()">Save picture</button><button type="button" onclick="openBook('end')">Animal Book</button><button type="button" onclick="show('title')">Home</button>`;
   show('end');
   paintIco();
 }

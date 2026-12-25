@@ -89,13 +89,14 @@ function buildSegment() {
 }
 
 function placeFuel(id) {
+  const L = LEVELS[id];
   let m = id === 0 ? 140 : 220,
     n = 0;
   while (m < LEVEL_M - 420) {
-    const gap = (m < 1600 ? 200 : 340) * (id ? 1 : 1);
+    const gap = m < 1600 ? L.fuelGap[0] : L.fuelGap[1];
     game.things.push({
       x: m * M + 20,
-      y: n % 2 ? bandY(0.78) : bandY(0.22),
+      y: bandY(n % 2 ? 0.5 + L.fuelSpread : 0.5 - L.fuelSpread),
       k: 'f',
       got: 0,
     });

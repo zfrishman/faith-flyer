@@ -75,6 +75,11 @@ export function collectR() {
   return 76 + G.up.magnet * 14;
 }
 
+/** How close the plane must pass to a fuel lamp to pick it up. Lamps are generous; the magnet helps more. */
+export function fuelR() {
+  return 128 + G.up.magnet * 10;
+}
+
 export function tankSize() {
   return planeBase(G.fly).fuel + Math.min(TANK_MAX, G.up.fuel) * 40;
 }

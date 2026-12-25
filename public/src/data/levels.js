@@ -16,6 +16,7 @@
 //   fall       background used while a scene painting is still loading
 //   scenes     the four stretches of the flight: a title and the hazards that appear
 //   treasures  the sixteen collectibles, most common first
+//   fuelSpread, fuelGap   optional difficulty overrides; see the bottom of this file
 //
 // Eden is the tutorial level and is written out in full (its scenes carry fruit, too).
 import { LEVEL_M } from './constants.js';
@@ -490,6 +491,18 @@ for (const L of LEVELS) {
   }));
   L.endSrc = 'art/' + L.art + '-4.webp';
 }
+
+// Difficulty rises gently from the first story to the last. A level record may set any of
+// these itself; otherwise it gets the value for its place in the list.
+//   fuelSpread  how far the fuel lamps sit above and below the middle of the sky (0 to 0.5).
+//               Small: a plane flying level picks them up. Large: the player must weave.
+//   fuelGap     metres between lamps, [in the first 1600 m, after that]
+LEVELS.forEach((L, i) => {
+  const ramp = LEVELS.length > 1 ? i / (LEVELS.length - 1) : 0;
+  // Stays easy for the first few stories, then widens faster.
+  if (L.fuelSpread == null) L.fuelSpread = +(0.13 + 0.14 * Math.pow(ramp, 1.6)).toFixed(3);
+  if (!L.fuelGap) L.fuelGap = [Math.round(190 + 30 * ramp), Math.round(300 + 80 * ramp)];
+});
 
 /** Index of the last level. */
 export const LAST_LEVEL = LEVELS.length - 1;
