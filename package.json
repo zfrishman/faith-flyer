@@ -13,7 +13,8 @@
     "deploy": "npm run check && firebase deploy --only hosting --project faith-flyer-game",
     "format": "prettier --write public/src tests tools/*.mjs",
     "balance": "node tools/lab/balance.mjs 10",
-    "check:live": "node tools/lab/live-check.mjs"
+    "check:live": "node tools/lab/live-check.mjs",
+    "perf": "node tools/lab/perf.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
