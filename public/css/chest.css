@@ -1,0 +1,222 @@
+/* The Treasure Chest: a fixed top bar with the way out, one story in full, then a tile per story. */
+#colc {
+  display: flex;
+  flex-direction: column;
+  width: min(980px, 96vw);
+  max-width: none;
+  box-sizing: border-box;
+  padding: 0;
+  overflow: hidden;
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+}
+#colc .chtop {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 10px 18px;
+  border-bottom: 3px solid #ead3a0;
+  background: rgba(255, 248, 232, 0.7);
+}
+#colc .chtop .chestsvg {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+#colc .chtop .lid {
+  transform: translate(-2px, -8px) rotate(-52deg);
+}
+#colc .chtop h2 {
+  flex: 1;
+  margin: 0;
+  text-align: left;
+  font-size: clamp(22px, 3vw, 32px);
+}
+#colc .chclose {
+  flex: none;
+  margin: 0;
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 22px;
+  font-size: clamp(18px, 2.2vw, 24px);
+}
+#colc .chbody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 16px 16px;
+}
+#colc .chnow {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 16px;
+  align-items: center;
+  text-align: left;
+  background: rgba(255, 250, 240, 0.85);
+  border: 3px solid var(--ink, #e6c98a);
+  border-radius: 22px;
+  padding: 12px 14px;
+}
+#colc .chpic {
+  width: clamp(84px, 13vw, 132px);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 14px;
+  display: block;
+}
+#colc .chinfo h3 {
+  margin: 0;
+  font-size: clamp(20px, 2.6vw, 28px);
+  color: #7a4e0e;
+}
+#colc .chinfo p {
+  margin: 2px 0;
+  font-size: clamp(15px, 1.8vw, 19px);
+  line-height: 1.3;
+}
+#colc .chwhat {
+  color: #8a6a3a;
+}
+#colc .chgoal.ok {
+  color: #3f7a36;
+  font-weight: bold;
+}
+#colc .chmeter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#colc .chmeter .bar {
+  flex: 1;
+  height: 18px;
+  margin: 4px 0;
+  max-width: 380px;
+}
+#colc .chmeter b {
+  font-size: clamp(16px, 2vw, 20px);
+  white-space: nowrap;
+}
+#colc .chplay {
+  margin: 6px 0 0;
+  min-height: 48px;
+  min-width: 0;
+  padding: 8px 22px;
+  font-size: clamp(17px, 2vw, 22px);
+}
+#colc .fruits {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+}
+#colc .fruitcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 86px;
+}
+#colc span.fruitcard.lock {
+  font-size: 26px;
+  font-weight: bold;
+  box-shadow: none;
+  border: 2px dashed #d8c7a4;
+}
+#colc .chall {
+  margin: 14px 2px 8px;
+  text-align: left;
+  font-size: clamp(17px, 2.1vw, 22px);
+  color: #8a5a22;
+}
+#colc .chgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  gap: 10px;
+}
+#colc .chtile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 6px 8px;
+  border-radius: 16px;
+  background: #fff8e8;
+  color: #5a3b16;
+  box-shadow: 0 4px 0 #e0c48a;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: center;
+}
+#colc .chtile.sel {
+  outline: 4px solid #e7a23c;
+  outline-offset: -1px;
+}
+#colc .chtile img {
+  width: 100%;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 11px;
+  display: block;
+}
+#colc .chtname {
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#colc .chtile .bar {
+  display: block;
+  height: 10px;
+  margin: 0 4px;
+  border-width: 2px;
+  max-width: none;
+}
+#colc .chtile .bar > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#f6d56a, #e09020);
+}
+#colc .chtstate {
+  font-size: 13px;
+  font-weight: normal;
+  color: #8a7b68;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#colc .chtstate.ok {
+  color: #3f7a36;
+  font-weight: bold;
+}
+@media (max-height: 520px) {
+  #colc {
+    max-height: calc(100dvh - 8px);
+    border-width: 3px;
+    border-radius: 22px;
+  }
+  #colc .chtop {
+    padding: 5px 8px 5px 12px;
+  }
+  #colc .chtop .chestsvg {
+    width: 34px;
+    height: 34px;
+  }
+  #colc .chclose {
+    min-height: 44px;
+    padding: 4px 18px;
+  }
+  #colc .chbody {
+    padding: 8px 10px 10px;
+  }
+  #colc .chnow {
+    padding: 8px 10px;
+  }
+  #colc .chpic {
+    width: 84px;
+  }
+}

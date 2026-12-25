@@ -220,3 +220,10 @@ strip-scrolling code is in the history (commit before this section was added) if
   listeners in code instead.
 - `minigames/feel.js` wraps each mini-game's functions (`xCore` + `x`). When a mini-game
   is next changed, fold the pair into one function.
+
+## Treasure Chest
+
+`ui/collection.js` and `css/chest.css`. A fixed top bar holds the title and the way out ("Keep flying"
+when opened in a flight), so it is always on screen. Below it one story is shown in full (progress
+toward its game and its treasures) and every story has a small tile that selects it. The chest
+never starts a mini-game: games are started only from the Games screen.

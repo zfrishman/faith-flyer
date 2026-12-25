@@ -1,10 +1,9 @@
 import { game } from '../core/state.js';
 import { $ } from '../core/view.js';
-import { COL_NEED } from '../data/constants.js';
 import { LEVELS } from '../data/levels.js';
 import { CHEST_SVG } from './svg.js';
 import { itemById, tierLabel } from '../data/items.js';
-import { foundCount, itemIcon } from '../flight/collectibles.js';
+import { gameUnlocked, itemIcon, unlockProgress } from '../flight/collectibles.js';
 import { G } from '../core/save.js';
 import { show } from './hud.js';
 import { resume } from '../flight/run.js';
@@ -22,52 +21,69 @@ export function itemNote(key, id) {
   show('note');
 }
 
-function catalogRow(L, i) {
-  const got = foundCount(i),
-    total = L.catalog.items.length,
-    need = L.catalog.need || 10,
-    ready = got >= need && !!L.game;
-  const act = !L.game
+const starOf = (it) =>
+  it.tier === 'super' ? '✨ ' : it.tier === 'rare' || (G.stars && G.stars[it.id]) ? '⭐ ' : '';
+
+// The chest only shows what has been found. Games are started from the Games screen, never
+// from here, so a flight cannot be left by accident.
+// The story shown in full at the top of the chest: its progress, its game and its treasures.
+function storyPanel(L, i, inFlight) {
+  const p = unlockProgress(i),
+    open = gameUnlocked(i),
+    pct = Math.min(100, Math.round((p.have / p.need) * 100));
+  const goal = !L.game
     ? ''
-    : ready
-      ? `<button class="g" type="button" onclick="playGame(${i})">Play ${L.game}</button>`
-      : `<p>Find ${need} different treasures to unlock ${L.game}.</p>`;
-  const cards = L.catalog.items
-    .map((it) => {
-      const n = ((G.items && G.items[L.key]) || {})[it.id] || 0;
-      const star = n
-        ? it.tier === 'super'
-          ? '✨ '
-          : it.tier === 'rare' || (G.stars && G.stars[it.id])
-            ? '⭐ '
-            : ''
-        : '';
-      return `<button type="button" class="fruitcard ${n ? '' : 'lock'}" ${n ? `onclick="itemNote('${L.key}','${it.id}')"` : ''}>${n ? `<img alt="" src="${itemIcon(it.id)}">${star}${it.name}` : '?'}<b>${n || '?'}</b></button>`;
-    })
-    .join('');
-  return `<div class="colrow"><b>${L.n}</b> — ${L.col}<br>Found ${got} of ${total}<div class="bar"><div style="width:${Math.round((got / total) * 100)}%"></div></div>${act}<div class="fruits">${cards}</div></div>`;
+    : open
+      ? inFlight
+        ? `<p class="chgoal ok">✓ ${L.game} is open. Play it from Games after this flight.</p>`
+        : `<p class="chgoal ok">✓ ${L.game} is open.</p><button class="g chplay" type="button" onclick="openMinis()">🎯 Go to Games</button>`
+      : `<p class="chgoal">Find ${p.need - p.have} more to open <b>${L.game}</b>.</p>`;
+  const cards = !L.catalog
+    ? ''
+    : `<div class="fruits">${L.catalog.items
+        .map((it) => {
+          const n = ((G.items && G.items[L.key]) || {})[it.id] || 0;
+          return n
+            ? `<button type="button" class="fruitcard" onclick="itemNote('${L.key}','${it.id}')"><img alt="" src="${itemIcon(it.id)}">${starOf(it)}${it.name}<b>×${n}</b></button>`
+            : `<span class="fruitcard lock" aria-label="Not found yet">?</span>`;
+        })
+        .join('')}</div>`;
+  return (
+    `<section class="chnow" style="--ink:${L.ink}"><img class="chpic" alt="" src="art/map/${L.key}.webp">` +
+    `<div class="chinfo"><h3>${L.n}</h3><p class="chwhat">${L.col}</p>` +
+    `<div class="chmeter"><div class="bar"><div style="width:${pct}%"></div></div><b>${Math.min(p.have, p.need)} / ${p.need}</b></div>${goal}</div>${cards}</section>`
+  );
 }
 
-export function openCol(back) {
-  if (back === 'play' && (game.st === 'fly' || game.st === 'aim' || game.st === 'bump')) {
+// One small tile per story; tapping it shows that story at the top.
+function storyTile(L, i, sel) {
+  const p = unlockProgress(i),
+    open = gameUnlocked(i),
+    pct = Math.min(100, Math.round((p.have / p.need) * 100));
+  return (
+    `<button type="button" class="chtile${i === sel ? ' sel' : ''}" onclick="openCol(colBack,${i})">` +
+    `<img alt="" loading="lazy" src="art/map/${L.key}.webp"><span class="chtname">${L.n}</span>` +
+    `<span class="bar"><span style="width:${pct}%"></span></span>` +
+    `<span class="chtstate${open ? ' ok' : ''}">${open ? '✓' : '🔒'} ${L.game || ''}</span></button>`
+  );
+}
+
+export function openCol(back, pick) {
+  const inFlight = back === 'play';
+  if (inFlight && (game.st === 'fly' || game.st === 'aim' || game.st === 'bump')) {
     game.pausedFrom = game.st;
     game.st = 'pause';
     game.touch = null;
   }
-  const rows = LEVELS.map((L, i) => {
-    if (L.catalog) return catalogRow(L, i);
-    const n = G.col[L.key] || 0,
-      pct = Math.min(100, Math.round((n / COL_NEED) * 100)),
-      ready = n >= COL_NEED && !!L.game;
-    const act = ready
-      ? `<button class="g" type="button" onclick="playGame(${i})">Play ${L.game}</button>`
-      : `<p>Collect ${Math.max(0, COL_NEED - n)} more to unlock ${L.game || 'a game'}.</p>`;
-    return `<div class="colrow"><b>${L.n}</b> — ${L.col}<br>${n} / ${COL_NEED}<div class="bar"><div style="width:${pct}%"></div></div>${act}</div>`;
-  }).join('');
   colBack = back || 'map';
   game.miniFrom = 'col';
+  const last = LEVELS.length - 1;
+  const sel = Math.max(0, Math.min(last, pick ?? (inFlight ? game.cur : G.open) ?? 0)) | 0;
   $('colc').innerHTML =
-    `<div class="chesthead">${CHEST_SVG}</div><h2>Treasure Chest</h2><p>Find glowing treasures. Eden's Memory Match opens when you know 10 different ones.</p>${rows}<button class="g" type="button" onclick="closeCol('${back || 'map'}')">Back</button>`;
+    `<header class="chtop">${CHEST_SVG}<h2>Treasure Chest</h2>` +
+    `<button class="chclose${inFlight ? ' g' : ''}" type="button" onclick="closeCol('${colBack}')">${inFlight ? '▶ Keep flying' : '✕ Close'}</button></header>` +
+    `<div class="chbody">${storyPanel(LEVELS[sel], sel, inFlight)}` +
+    `<h3 class="chall">All stories</h3><div class="chgrid">${LEVELS.map((L, i) => storyTile(L, i, sel)).join('')}</div></div>`;
   show('collect');
 }
 
