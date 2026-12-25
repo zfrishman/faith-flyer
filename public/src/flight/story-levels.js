@@ -3,7 +3,7 @@ import { X, bandY, flightTop } from '../core/view.js';
 import { GY, LEVEL_M, M } from '../data/constants.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
 import { makeCol } from './collectibles.js';
-import { IMG, loadArt } from '../core/assets.js';
+import { IMG, loadArt, ready } from '../core/assets.js';
 import { metersOf } from './world.js';
 import { drawBackdrop } from '../render/backdrop.js';
 import { SHAPES, drawTreasure, hookInk } from '../render/treasure.js';
@@ -35,7 +35,7 @@ function bootStory() {
 function sceneKey(sc) {
   if (!sc) return '';
   const im = IMG[sc.key];
-  if (im && im.complete && im.naturalWidth > 0) return sc.key;
+  if (ready(im)) return sc.key;
   return sc.fall || sc.key;
 }
 export function storyMeters() {

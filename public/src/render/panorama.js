@@ -2,19 +2,12 @@ import { game } from '../core/state.js';
 import { H, W, X, worldW } from '../core/view.js';
 import { LEVELS, panOf, sceneAt } from '../data/levels.js';
 import { areaId } from '../flight/world.js';
+import { wantPanorama } from '../core/assets.js';
 import { drawBackdrop } from './backdrop.js';
 import { finishX } from '../flight/finish.js';
 import { paintStoryScene, storyMeters } from '../flight/story-levels.js';
 
 const PAN_H = 540;
-
-function panTouch(t) {
-  if (!t.im) {
-    t.im = new Image();
-    t.im.decoding = 'async';
-    t.im.src = t.src;
-  }
-}
 
 function panProgress() {
   const span = Math.max(1, finishX());
@@ -31,7 +24,8 @@ function drawPanorama(id) {
   g.addColorStop(1, cols[2]);
   X.fillStyle = g;
   X.fillRect(0, 0, W, H);
-  tiles.forEach(panTouch);
+  // The strips are asked for when the flight starts (useLevelArt); this covers any other way in.
+  if (!tiles[0].im) wantPanorama(id);
   const scale = H / PAN_H;
   let total = 0;
   tiles.forEach((t, i) => {
@@ -39,16 +33,14 @@ function drawPanorama(id) {
   });
   const scroll = panProgress() * Math.max(0, total * scale - W);
   X.save();
-  X.filter = 'saturate(1.08) contrast(1.02)';
   let srcX = 0;
   tiles.forEach((t) => {
     const left = srcX * scale - scroll,
       dw = t.w * scale;
-    if (t.im && t.im.complete && t.im.naturalWidth && left < W + 2 && left + dw > -2)
-      X.drawImage(t.im, left, 0, dw + 1, H);
+    // t.pic is the strip with its colour grade already applied, made when it was decoded.
+    if (t.pic && left < W + 2 && left + dw > -2) X.drawImage(t.pic, left, 0, dw + 1, H);
     srcX += t.step;
   });
-  X.filter = 'none';
   X.fillStyle = 'rgba(28,22,12,.1)';
   X.fillRect(0, 0, W, H);
   X.restore();
