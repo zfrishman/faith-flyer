@@ -16,14 +16,14 @@ change, and update it when the structure changes.
 
 ## Folders in `public/src/`
 
-| Folder | Purpose | May import from |
-| --- | --- | --- |
-| `data/` | Facts about the game: levels, planes, items, stories, constants. No state, no DOM. | `data/`; `render/` only to name an item's icon-drawing function |
-| `core/` | The engine: canvas and sizing (`view`), shared state (`state`), saving (`save`), art loading (`assets`), sound (`audio`), touch (`input`), the frame loop (`loop`), scenes (`scenes`). | `data/`, `core/` |
-| `flight/` | The main game: building the level, flying, hazards, finishing, the 3-D bonus flights. | anything |
-| `minigames/` | One file per mini-game, plus `feel.js` (the shared picker, scoring and juice). | anything |
-| `render/` | Drawing only: backgrounds, the plane, hazards, icons. | `data/`, `core/`, `render/` |
-| `ui/` | The HTML screens: HUD, shop, map, books, menus. | anything |
+| Folder       | Purpose                                                                                                                                                                                | May import from                                                 |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `data/`      | Facts about the game: levels, planes, items, stories, constants. No state, no DOM.                                                                                                     | `data/`; `render/` only to name an item's icon-drawing function |
+| `core/`      | The engine: canvas and sizing (`view`), shared state (`state`), saving (`save`), art loading (`assets`), sound (`audio`), touch (`input`), the frame loop (`loop`), scenes (`scenes`). | `data/`, `core/`                                                |
+| `flight/`    | The main game: building the level, flying, hazards, finishing, the 3-D bonus flights.                                                                                                  | anything                                                        |
+| `minigames/` | One file per mini-game, plus `feel.js` (the shared picker, scoring and juice).                                                                                                         | anything                                                        |
+| `render/`    | Drawing only: backgrounds, the plane, hazards, icons.                                                                                                                                  | `data/`, `core/`, `render/`                                     |
+| `ui/`        | The HTML screens: HUD, shop, map, books, menus.                                                                                                                                        | anything                                                        |
 
 ## Rules
 
@@ -88,10 +88,10 @@ the title screen is showing. Never edit `sw.js` by hand.
 
 ## Known debts
 
-- Plane-specific drawing in `render/flight.js` still switches on the plane's number
+- Plane-specific drawing in `render/plane.js` still switches on the plane's number
   (`flyN === 12`); it should move onto the plane records like the flight numbers did.
-- `render/flight.js` (about 1,600 lines) and `flight/world.js` are large and should be
-  split by subject when next worked on.
+- `render/hazards.js` and `flight/world.js` are large. Each hazard's placement, behaviour
+  and drawing live in three files; they should become one record per hazard.
 - Flying and the menus are not scenes yet; `flight/scene.js` still branches on `game.st`.
 - Many HTML screens are built as strings with inline `onclick`. New screens should attach
   listeners in code instead.

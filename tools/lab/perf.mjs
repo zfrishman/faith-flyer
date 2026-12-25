@@ -16,7 +16,7 @@ const page = await browser.newPage({ viewport: { width: 844, height: 390 }, devi
 await page.addInitScript(() =>
   localStorage.setItem('ff', JSON.stringify({ open: 9, muted: true, hint: true, lb: Array(10).fill(5000) })),
 );
-await page.goto('http://localhost:4517/?nosw&playtest');
+await page.goto(`http://localhost:${process.env.PORT || 4517}/?nosw&playtest`);
 await page.waitForFunction(() => window.FF);
 const cdp = await page.context().newCDPSession(page);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });

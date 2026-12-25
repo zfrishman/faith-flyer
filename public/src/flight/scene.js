@@ -12,40 +12,26 @@ import { hud, toast } from '../ui/hud.js';
 import { moveHazards, pickup, skid, step, stepBump } from './run.js';
 import {
   BADK,
-  GOODK,
   badSpot,
-  drawArc,
-  drawBanner,
   drawBee,
   drawBurst,
-  drawCan,
-  drawCol,
-  drawCrash,
   drawCurl,
-  drawDepth,
   drawDevil,
   drawEdgeWarns,
   drawFall,
-  drawFinMark,
-  drawFlag,
   drawFlyer,
-  drawForeground,
-  drawGoodGlow,
   drawGust,
-  drawHeal,
   drawHeat,
   drawPillar,
-  drawPlane,
-  drawPlaneShadow,
-  drawSling,
   drawSnake,
-  drawSpeed,
   drawStorm,
   drawThistle,
-  drawTrail,
   drawVine,
-  heart,
-} from '../render/flight.js';
+} from '../render/hazards.js';
+import { GOODK, drawBanner, drawCan, drawCol, drawGoodGlow, drawHeal, heart } from '../render/pickups.js';
+import { drawArc, drawFinMark, drawFlag, drawSling, drawSpeed } from '../render/launch.js';
+import { drawCrash, drawPlane, drawPlaneShadow, drawTrail } from '../render/plane.js';
+import { drawDepth, drawForeground } from '../render/backdrop.js';
 import { drawCourseGate, startCut, stepCut } from './finish.js';
 export function draw() {
   const sw = worldW();

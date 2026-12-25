@@ -10,7 +10,7 @@ import { buyPlane, buyUp, openShop, pickPlane } from './ui/shop.js';
 import { openBook, openStory, openTrophies, trophyNote } from './ui/book.js';
 import { closePhoto, takePhoto } from './ui/photo.js';
 import { listenForTouch } from './core/input.js';
-import { hideGrab } from './render/flight.js';
+import { hideGrab } from './render/launch.js';
 import {
   chooseWildPlane,
   leaveWild,

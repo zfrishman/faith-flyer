@@ -2,7 +2,7 @@ import { game } from '../core/state.js';
 import { H, W, X, worldW } from '../core/view.js';
 import { LEVELS, panOf, sceneAt } from '../data/levels.js';
 import { areaId } from '../flight/world.js';
-import { drawBackdrop } from './flight.js';
+import { drawBackdrop } from './backdrop.js';
 import { finishX } from '../flight/finish.js';
 import { paintStoryScene, storyMeters } from '../flight/story-levels.js';
 

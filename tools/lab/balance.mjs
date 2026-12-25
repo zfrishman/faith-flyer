@@ -22,7 +22,7 @@ page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
 await page.addInitScript(() => {
   if (!localStorage.getItem('ff')) localStorage.setItem('ff', JSON.stringify({ muted: true, hint: true }));
 });
-await page.goto('http://localhost:4517/?playtest&nosw');
+await page.goto(`http://localhost:${process.env.PORT || 4517}/?playtest&nosw`);
 await page.waitForFunction(() => window.FF);
 
 const flyOnce = (level, aimBand) =>

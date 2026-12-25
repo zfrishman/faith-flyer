@@ -14,7 +14,9 @@ import { ensureWorld, metersOf } from './world.js';
 import { collectR, fuelR, hitFraction, hpSize, speed, tankSize } from './plane-stats.js';
 import { planeBase } from '../data/planes.js';
 import { hud, show, toast } from '../ui/hud.js';
-import { burstAt, maybeGrabTip, vineAt } from '../render/flight.js';
+import { burstAt } from '../render/pickups.js';
+import { maybeGrabTip } from '../render/launch.js';
+import { vineAt } from '../render/hazards.js';
 import { openFlightMenu } from '../ui/flight-menu.js';
 export function startLevel(i) {
   if (i > G.open || i > LAST_LEVEL) return;

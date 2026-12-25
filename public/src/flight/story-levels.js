@@ -5,7 +5,7 @@ import { LEVELS, sceneAt } from '../data/levels.js';
 import { makeCol } from './collectibles.js';
 import { IMG, loadArt } from '../core/assets.js';
 import { metersOf } from './world.js';
-import { drawBackdrop } from '../render/flight.js';
+import { drawBackdrop } from '../render/backdrop.js';
 import { SHAPES, drawTreasure, hookInk } from '../render/treasure.js';
 /** Builds each story level's treasure list and starts loading its scene paintings. */
 function bootStory() {

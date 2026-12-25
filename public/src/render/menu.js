@@ -1,6 +1,6 @@
 import { game } from '../core/state.js';
 import { worldW } from '../core/view.js';
-import { heart } from './flight.js';
+import { heart } from './pickups.js';
 
 export function drawMenu() {
   game.cam = 0;

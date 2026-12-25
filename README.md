@@ -25,14 +25,14 @@ automatically by `npm test` and before every deploy.
 
 ## Where things are
 
-| Folder | What it holds |
-| --- | --- |
-| `public/` | Everything that is published. `index.html` is the page and its styles. |
-| `public/src/` | The game code, as ES modules. Start at `main.js`. |
-| `public/art/` | The pictures the game ships (WebP). Generated from `art-src/masters`. |
-| `art-src/` | Original art. `masters/` are full-quality sources; never published. |
-| `tools/` | Small scripts: local server, art converter, offline-worker generator. |
-| `tests/` | Play-tests that drive the real game in a browser. |
+| Folder        | What it holds                                                          |
+| ------------- | ---------------------------------------------------------------------- |
+| `public/`     | Everything that is published. `index.html` is the page and its styles. |
+| `public/src/` | The game code, as ES modules. Start at `main.js`.                      |
+| `public/art/` | The pictures the game ships (WebP). Generated from `art-src/masters`.  |
+| `art-src/`    | Original art. `masters/` are full-quality sources; never published.    |
+| `tools/`      | Small scripts: local server, art converter, offline-worker generator.  |
+| `tests/`      | Play-tests that drive the real game in a browser.                      |
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for how the code is organised and the rules for
 changing it.
