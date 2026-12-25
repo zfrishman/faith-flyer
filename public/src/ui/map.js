@@ -1,13 +1,15 @@
-// The Level Map: a winding path of ten picture stops, one per story, in play order.
+// The journey map, which is also the home screen: a winding path of ten picture stops, one per
+// story, in play order, under a small banner and above three doors (Workshop, Collection, Games).
 // Each stop is built from its level record; the layout (two rows on a tablet, one sideways-
 // scrolling row on a phone) is all in css/map.css. This file only builds the stops, draws the
-// trail through wherever the CSS put them, and brings the stop to play next into view.
+// trail through wherever the CSS put them, brings the stop to play next into view, and flies
+// the plane along the trail to a story that has just been opened.
 import { game } from '../core/state.js';
 import { $ } from '../core/view.js';
 import { LEVELS } from '../data/levels.js';
 import { LEVEL_M } from '../data/constants.js';
 import { PLANES } from '../data/planes.js';
-import { paintIco } from '../render/item-icons.js';
+import { CHEST_SVG, GAMES_SVG, TOOL_SVG } from './svg.js';
 import { G } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { show, toast } from './hud.js';
@@ -15,7 +17,7 @@ import { openCol } from './collection.js';
 import { openShop } from './shop.js';
 import { startLevel } from '../flight/run.js';
 import { foundCount } from '../flight/collectibles.js';
-import { WILD3, openWildPick, wildSave, wildUnlocked } from '../flight/wild-bridge.js';
+import { openMinis } from '../minigames/feel.js';
 
 const STAR =
   '<svg class="mapstar" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7-6.3-3.4-6.3 3.4 1.3-7L1.8 9.2l7.1-.9z"/></svg>';
@@ -46,21 +48,6 @@ function treasureLine(i) {
   return have >= total ? `All ${total} treasures!` : `${have} of ${total} treasures`;
 }
 
-/** The 3-D bonus flight that belongs to a story, shown under its stop. */
-function bonusHtml(L, locked) {
-  const meta = WILD3.find((w) => w.id === L.key);
-  // A place still to come keeps its bonus flight as a surprise: one lock per stop is enough.
-  if (!meta || locked) return '';
-  if (wildUnlocked(meta.id)) {
-    const flown = wildSave(meta.id).done ? STAR : '';
-    return `<button type="button" class="mapbonus" data-wild="${meta.id}" aria-label="${esc(meta.title)}">${flown}3-D flight</button>`;
-  }
-  // Most bonus flights open with their own story; one (the garden) waits for a later story.
-  const need = LEVELS.find((x) => x.key === meta.need);
-  const why = need && need !== L ? `<i>Finish ${esc(need.n)}</i>` : '';
-  return `<span class="mapbonus lock" title="${esc(meta.lock)}">${LOCK}<span>3-D flight${why}</span></span>`;
-}
-
 function stopHtml(L, i, next, cols) {
   const done = storyDone(i);
   const locked = i > G.open;
@@ -84,17 +71,19 @@ function stopHtml(L, i, next, cols) {
     `<div class="mapstop ${state}" style="--i:${i + 1};--r:${row + 1};--c:${col};--z:${col % 2}">` +
     `<button type="button" class="mapnode" data-level="${i}" ${locked ? 'aria-disabled="true"' : ''} aria-label="${esc(label)}">` +
     `<span class="stoppic" style="--ink:${L.ink}"><img alt="" loading="lazy" decoding="async" src="art/map/${L.key}.webp">` +
-    `<b class="stopnum">${i + 1}</b>${done ? `<span class="stopbadge">${STAR}</span>` : ''}${locked ? `<span class="stopbadge">${LOCK}</span>` : ''}${plane}</span>` +
-    `<span class="stopname">${esc(L.n)}</span>${info}</button>${bonusHtml(L, locked)}</div>`
+    `<b class="stopnum">${i + 1}</b>${done ? `<span class="stopbadge">${STAR}</span>` : ''}${locked ? `<span class="stopbadge">${LOCK}</span>` : ''}` +
+    // The lock a stop wears while the plane is still on its way there (see flyTo).
+    `${i === next && !done ? `<span class="stopbadge stopkey">${LOCK}</span>` : ''}${plane}</span>` +
+    `<span class="stopname">${esc(L.n)}</span>${info}</button></div>`
   );
 }
 
 // ---- the trail ----
 
-/** A smooth line through `pts` (Catmull-Rom), as SVG path data, stopping after point `last`. */
-function smoothPath(pts, last) {
-  let d = `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-  for (let i = 0; i < Math.min(last, pts.length - 1); i++) {
+/** A smooth line through `pts` (Catmull-Rom), as SVG path data, from point `first` to point `last`. */
+function smoothPath(pts, last, first = 0) {
+  let d = `M${pts[first].x.toFixed(1)} ${pts[first].y.toFixed(1)}`;
+  for (let i = first; i < Math.min(last, pts.length - 1); i++) {
     const a = pts[Math.max(0, i - 1)],
       b = pts[i],
       c = pts[i + 1],
@@ -104,15 +93,17 @@ function smoothPath(pts, last) {
   return d;
 }
 
-/** Draws the trail through the middle of every stop's picture, wherever the layout put it. */
-function drawTrail() {
+/**
+ * The points the trail runs through: the middle of every stop's picture, wherever the layout
+ * put it. `at[i]` is the index in `pts` of stop `i`. Null while the map is not laid out.
+ */
+function trailPoints() {
   const way = document.querySelector('#mapc .mapway');
-  const svg = way && way.querySelector('.maptrail');
-  if (!svg || !way.offsetWidth) return;
+  if (!way || !way.offsetWidth) return null;
   const box = way.getBoundingClientRect();
-  const pts = [];
-  let reach = 0; // index in `pts` of the newest open stop: the trail is bright up to there
-  way.querySelectorAll('.stoppic').forEach((pic, i) => {
+  const pts = [],
+    at = [];
+  way.querySelectorAll('.stoppic').forEach((pic) => {
     const r = pic.getBoundingClientRect();
     const p = { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top };
     const q = pts[pts.length - 1];
@@ -123,15 +114,78 @@ function drawTrail() {
       pts.push({ x: p.x + out * Math.max(0, Math.min(room - 14, r.width * 0.62)), y: (p.y + q.y) / 2 });
     }
     pts.push(p);
-    if (i <= G.open) reach = pts.length - 1;
+    at.push(pts.length - 1);
   });
-  if (pts.length < 2) return;
-  svg.setAttribute('width', box.width);
-  svg.setAttribute('height', box.height);
-  const all = smoothPath(pts, pts.length - 1);
+  return { way, box, pts, at };
+}
+
+/** Draws the trail, bright as far as the newest open stop. */
+function drawTrail() {
+  const t = trailPoints();
+  const svg = t && t.way.querySelector('.maptrail');
+  if (!svg || t.pts.length < 2) return;
+  const reach = t.at[Math.min(t.at.length - 1, G.open | 0)] || 0;
+  svg.setAttribute('width', t.box.width);
+  svg.setAttribute('height', t.box.height);
+  const all = smoothPath(t.pts, t.pts.length - 1);
   svg.innerHTML =
     `<path class="trailbed" d="${all}"/><path class="traildots" d="${all}"/>` +
-    (reach > 0 ? `<path class="traildone" d="${smoothPath(pts, reach)}"/>` : '');
+    (reach > 0 ? `<path class="traildone" d="${smoothPath(t.pts, reach)}"/>` : '');
+}
+
+const TRAVEL_MS = 1100;
+
+/**
+ * A story has just been finished: the plane flies along the trail from stop `from` to the stop
+ * it now waits at, which stays locked until the plane lands and then pops open. With
+ * "reduce motion" switched on the plane is simply there.
+ */
+function flyTo(from, to) {
+  const stops = document.querySelectorAll('#mapc .mapstop');
+  const stop = stops[to],
+    plane = stop && stop.querySelector('.stopplane');
+  const t = trailPoints();
+  if (!plane || !plane.animate || !t || !stops[from] || from === to) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // Measure the trail between the two stops, and step the plane along it.
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  const a = Math.min(t.at[from], t.at[to]),
+    b = Math.max(t.at[from], t.at[to]);
+  path.setAttribute('d', smoothPath(t.pts, b, a));
+  const len = path.getTotalLength(),
+    back = t.at[from] > t.at[to],
+    end = t.pts[t.at[to]],
+    flip = end.x < t.pts[t.at[from]].x - 40 ? ' scaleX(-1)' : '';
+  // The plane rests beside its stop, not on the middle of it. In flight its own middle follows
+  // the trail, and it eases over to its resting place as it comes in.
+  const r = plane.getBoundingClientRect();
+  const rest = { x: r.left + r.width / 2 - t.box.left - end.x, y: r.top + r.height / 2 - t.box.top - end.y };
+  const frames = [];
+  for (let i = 0; i <= 24; i++) {
+    const p = path.getPointAtLength(((back ? 24 - i : i) / 24) * len),
+      off = 1 - (i / 24) ** 2;
+    // Where the trail swings out wide at the turn, keep the whole plane on the map.
+    const x = Math.max(r.width / 2, Math.min(t.box.width - r.width / 2, p.x));
+    frames.push({
+      transform: `translate(${(x - end.x - rest.x * off).toFixed(1)}px,${(p.y - end.y - rest.y * off).toFixed(1)}px)${flip}`,
+    });
+  }
+  stop.classList.add('arriving');
+  plane.classList.add('travel');
+  const land = () => {
+    plane.classList.remove('travel');
+    stop.classList.remove('arriving');
+    stop.classList.add('arrived');
+    if (stop.isConnected && $('map').classList.contains('on')) SFX.pair();
+  };
+  const fly = plane.animate(frames, {
+    duration: TRAVEL_MS,
+    delay: 250,
+    easing: 'ease-in-out',
+    fill: 'backwards',
+  });
+  fly.onfinish = land;
+  fly.oncancel = land;
 }
 
 /** Scrolls a sideways map so that stop `i` sits in the middle of the screen. */
@@ -157,13 +211,11 @@ function onMapTap(e) {
     stop.classList.add('nope');
     return;
   }
-  const wild = e.target.closest('[data-wild]');
-  if (wild) return openWildPick(wild.dataset.wild);
-  const go = e.target.closest('[data-go]');
-  if (!go) return;
-  if (go.dataset.go === 'col') openCol('map');
-  else if (go.dataset.go === 'shop') openShop();
-  else show('title');
+  const room = e.target.closest('[data-room]');
+  if (!room) return;
+  if (room.dataset.room === 'col') openCol('map');
+  else if (room.dataset.room === 'shop') openShop();
+  else openMinis();
 }
 
 let wired = false;
@@ -178,32 +230,49 @@ function wireMap() {
   else addEventListener('resize', drawTrail);
 }
 
-export function openMap() {
-  game.st = 'menu';
-  if (window.Wild) Wild.stop();
-  SFX.click();
+/** A door to one of the three rooms: a big picture and one word. */
+function roomHtml(room, word, cls, pic) {
+  return `<button type="button" class="maproom ${cls}" data-room="${room}">${pic}<span>${word}</span></button>`;
+}
+
+// The stop the plane is to fly in from the next time the map is drawn (see openMap), or -1.
+let cameFrom = -1;
+
+/**
+ * Draws the map into the page: the banner's numbers, the ten stops and the three doors.
+ * `show('map')` calls this, so the map is fresh every time it comes up.
+ */
+export function paintMap() {
   const next = nextLevel();
   const cols = Math.ceil(LEVELS.length / 2);
   const finished = LEVELS.filter((L, i) => storyDone(i)).length;
-  $('mapc').innerHTML =
+  const plane = (PLANES[G.fly | 0] || PLANES[0]).src;
+  if (!$('homeplane').src.endsWith(plane)) $('homeplane').src = plane;
+  $('homebless').textContent = G.b | 0;
+  $('homestories').innerHTML = `${STAR}<b>${finished}</b> of ${LEVELS.length}<span> stories</span>`;
+  $('mapbody').innerHTML =
     `<div class="maptrack"><div class="mapway" style="--cols:${cols};--n:${LEVELS.length}"><svg class="maptrail" aria-hidden="true"></svg>` +
     LEVELS.map((L, i) => stopHtml(L, i, next, cols)).join('') +
-    `</div></div><div class="mapbar"><button type="button" class="maphome" data-go="home">Home</button>` +
-    `<span class="mapprog">${STAR}<b>${finished}</b> of ${LEVELS.length} stories</span>` +
-    `<button type="button" data-ico="chest" data-go="col">Collection</button><button class="b" type="button" data-ico="tool" data-go="shop">Workshop</button></div>`;
+    `</div></div><div class="mapbar">` +
+    roomHtml('shop', 'Workshop', 'b', TOOL_SVG) +
+    roomHtml('col', 'Collection', '', CHEST_SVG) +
+    roomHtml('games', 'Games', 'v', GAMES_SVG) +
+    `</div>`;
   wireMap();
-  show('map');
-  paintIco();
   centreOn(next);
   drawTrail();
+  if (cameFrom >= 0 && cameFrom !== next) flyTo(cameFrom, next);
+  cameFrom = -1;
 }
 
-export function playNext() {
-  startLevel(nextLevel());
-}
-
-/** Keeps the Play button's label in step with the player's progress. */
-export function syncTitle() {
-  const b = $('playnext');
-  if (b) b.textContent = '▶ Play: ' + LEVELS[nextLevel()].n;
+/**
+ * Goes home, to the map. Give `from` (a story's number) when that story has just been finished
+ * and has opened the next one: the plane then flies in from that stop.
+ */
+export function openMap(from) {
+  game.st = 'menu';
+  if (window.Wild) Wild.stop();
+  SFX.click();
+  cameFrom = Number.isInteger(from) && from === nextLevel() - 1 ? from : -1;
+  show('map');
 }

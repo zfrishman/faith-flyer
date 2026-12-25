@@ -4,7 +4,7 @@
 .diffsw {
   display: inline-flex;
   align-items: stretch;
-  gap: 4px;
+  gap: 8px;
   box-sizing: border-box;
   width: 252px;
   max-width: 100%;

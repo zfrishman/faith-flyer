@@ -1,7 +1,8 @@
-// The Level Map: a journey of ten picture stops. These tests hold the promises the map makes
-// to a child holding a tablet or a phone sideways: the stop to play next is in view and starts
-// the story, nothing needs up-and-down scrolling, the bar is always there, every button is big
-// enough for a finger, and locked places say what opens them.
+// The journey map is the home screen: a banner, ten picture stops, and three doors (Workshop,
+// Collection, Games). These tests hold the promises it makes to a child holding a tablet or a
+// phone sideways: the game opens on it, the stop to play next is in view and starts the story,
+// nothing needs up-and-down scrolling, the doors are always there, every button is big enough
+// for a finger, locked places say what opens them, and after a finish the plane flies on.
 import { test, expect } from '@playwright/test';
 
 const BASE = { hint: true, fuelTip: true, grabTip: true, holdTip: true, muted: true };
@@ -27,7 +28,7 @@ const SIZES = [
   ['small phone', 667, 375],
 ];
 
-/** Opens the game with a save, then the map. Returns the list of things that went wrong. */
+/** Opens the game with a save: it starts on the map. Returns the list of things that went wrong. */
 async function openMapWith(page, save) {
   const problems = [];
   page.on('pageerror', (e) => problems.push('page error: ' + e.message));
@@ -40,7 +41,6 @@ async function openMapWith(page, save) {
   await page.addInitScript((s) => localStorage.setItem('ff', JSON.stringify(s)), save);
   await page.goto('/?playtest&nosw');
   await page.waitForFunction(() => window.FF && window.FF.st);
-  await page.evaluate(() => window.openMap());
   await expect(page.locator('#map')).toHaveClass(/on/);
   return problems;
 }
@@ -104,6 +104,12 @@ for (const [sizeName, width, height] of SIZES) {
             b.textContent.trim(),
             inView(b),
           ]),
+          doorHeight: Math.min(
+            ...[...document.querySelectorAll('#map .mapbar button')].map(
+              (b) => b.getBoundingClientRect().height,
+            ),
+          ),
+          banner: [...document.querySelectorAll('#map .maphead > *')].every(inView),
           small: taps.filter((b) => Math.min(b.w, b.h) < 44).map((b) => b.t),
           gap,
           minText: Math.min(...texts),
@@ -114,10 +120,12 @@ for (const [sizeName, width, height] of SIZES) {
       expect(m.cut).toBe(0);
       expect(m.hereInView).toBe(true);
       expect(m.bar).toEqual([
-        ['Home', true],
-        ['Collection', true],
         ['Workshop', true],
+        ['Collection', true],
+        ['Games', true],
       ]);
+      expect(m.doorHeight).toBeGreaterThanOrEqual(width >= 1000 ? 56 : 44);
+      expect(m.banner).toBe(true);
       expect(m.small).toEqual([]);
       expect(m.gap).toBeGreaterThanOrEqual(8);
       expect(m.minText).toBeGreaterThanOrEqual(width >= 1000 ? 15 : 13);
@@ -166,29 +174,170 @@ test('a locked stop says what opens it and does not start', async ({ page }) => 
   await expect(page.locator('#toast')).toHaveText('Finish Red Sea to open Jericho');
 });
 
-test('each 3-D bonus flight sits at its own story stop', async ({ page }) => {
-  await page.setViewportSize({ width: 1180, height: 820 });
-  const problems = await openMapWith(page, SAVES['mid-game']);
-  // Open for the finished stories that have one; the garden flight waits for Bethlehem.
-  await expect(page.locator('#map button.mapbonus')).toHaveCount(3);
-  await expect(page.locator('#map .mapstop').first().locator('.mapbonus.lock')).toContainText(
-    'Finish Bethlehem',
-  );
-  await page.locator('#map .mapstop').nth(1).locator('button.mapbonus').click();
-  await expect(page.locator('#note')).toHaveClass(/on/);
-  await expect(page.locator('#notec h2')).toHaveText("3-D Noah's Ark");
+test('the game opens straight on the map, with its banner', async ({ page }) => {
+  const problems = await openMapWith(page, { ...SAVES['mid-game'], b: 180, fly: 1, owned: 1 });
+  await expect(page.locator('#title')).toHaveCount(0);
+  await expect(page.locator('#map .maphead h1')).toHaveText('Faith Flyer');
+  await expect(page.locator('#homeplane')).toHaveAttribute('src', 'art/plane-eden-2.webp');
+  await expect(page.locator('#homebless')).toHaveText('180');
+  await expect(page.locator('#homestories')).toHaveText('4 of 10 stories');
+  // One Play on the whole screen, at the plane.
+  await expect(page.locator('#map .stopgo')).toHaveCount(1);
+  await expect(page.locator('#map .mapstop.next .stopplane')).toHaveCount(1);
+  expect(await page.evaluate(() => window.FF.st())).toBe('menu');
   expect(problems).toEqual([]);
 });
 
-test('the bar leads to the collection, the workshop and home', async ({ page }) => {
-  await openMapWith(page, SAVES['mid-game']);
-  await page.locator('#map .mapbar button', { hasText: 'Collection' }).click();
+for (const [sizeName, width, height] of SIZES) {
+  test(`the banner keeps room for the difficulty switch on a ${sizeName}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openMapWith(page, SAVES['everything finished']);
+    const slot = page.locator('#diffslot');
+    // The real switch is mounted at start-up; empty the slot to measure the room kept for it.
+    await slot.evaluate((n) => (n.innerHTML = ''));
+    const tall = width >= 1000 ? 52 : 44;
+    const before = await slot.boundingBox();
+    expect(before.width).toBeGreaterThanOrEqual(240);
+    expect(before.height).toBeGreaterThanOrEqual(tall);
+    // Mount a stand-in switch of the promised size: nothing moves, overlaps or leaves the screen.
+    const m = await page.evaluate((h) => {
+      const top = document.querySelector('#map .maptrack').getBoundingClientRect().top;
+      document.getElementById('diffslot').innerHTML =
+        `<div style="width:240px;height:${h}px;background:#ccc"></div>`;
+      const boxes = [...document.querySelectorAll('#map .maphead > *')].map((e) => e.getBoundingClientRect());
+      const card = document.querySelector('#mapc').getBoundingClientRect();
+      const track = document.querySelector('#map .maptrack');
+      return {
+        inside: boxes.every((r) => r.left >= card.left && r.right <= card.right && r.width > 0),
+        apart: boxes.every((r, i) => i === 0 || r.left >= boxes[i - 1].right + 4),
+        moved: track.getBoundingClientRect().top - top,
+        upDown: track.scrollHeight - track.clientHeight,
+      };
+    }, tall);
+    expect(m).toEqual({ inside: true, apart: true, moved: 0, upDown: 0 });
+  });
+}
+
+test('the map carries story flights only: no 3-D flights at its stops', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  const problems = await openMapWith(page, SAVES['everything finished']);
+  await expect(page.locator('#map [data-wild], #map .mapbonus')).toHaveCount(0);
+  await expect(page.locator('#map')).not.toContainText('3-D');
+  // Ten stops and three doors: nothing else can be tapped.
+  await expect(page.locator('#map button:not(#diffslot button)')).toHaveCount(13);
+  expect(problems).toEqual([]);
+});
+
+test('the three doors lead to the Workshop, the Collection and Games, and each leads home', async ({
+  page,
+}) => {
+  const problems = await openMapWith(page, SAVES['mid-game']);
+  const door = (word) => page.locator('#map .mapbar button', { hasText: word });
+  await door('Workshop').click();
+  await expect(page.locator('#shop')).toHaveClass(/on/);
+  await expect(page.locator('#shop [data-go]')).toHaveCount(1); // one way out, not Home and Map
+  await page.locator('#shop [data-go=home]').click();
+  await expect(page.locator('#map')).toHaveClass(/on/);
+  await door('Collection').click();
   await expect(page.locator('#colc h2')).toHaveText('Collection');
   await expect(page.locator('#map')).not.toHaveClass(/on/);
-  await page.evaluate(() => window.openMap());
-  await page.locator('#map .mapbar button', { hasText: 'Workshop' }).click();
-  await expect(page.locator('#shop')).toHaveClass(/on/);
-  await page.evaluate(() => window.openMap());
-  await page.locator('#map .mapbar button', { hasText: 'Home' }).click();
-  await expect(page.locator('#title')).toHaveClass(/on/);
+  await page.locator('#colc .chclose').click();
+  await expect(page.locator('#map')).toHaveClass(/on/);
+  await door('Games').click();
+  await expect(page.locator('#notec .mbar h2')).toHaveText('Games');
+  await page.locator('#notec [data-go=home]').click();
+  await expect(page.locator('#map')).toHaveClass(/on/);
+  await expect(page.locator('#map .mapstop')).toHaveCount(10);
+  expect(problems).toEqual([]);
+});
+
+test('anything that still asks for the old title card gets the map', async ({ page }) => {
+  await openMapWith(page, SAVES['mid-game']);
+  await page.evaluate(() => window.openShop());
+  await page.evaluate(() => window.show('title'));
+  await expect(page.locator('#map')).toHaveClass(/on/);
+  await expect(page.locator('#map .mapstop.next .stopname')).toHaveText('Red Sea');
+});
+
+/** Flies level `n` straight to its gate and waits for the finish story card. */
+async function finishLevel(page, n) {
+  await page.evaluate((i) => {
+    window.startLevel(i);
+    window.FF.launch(-120, 80);
+    window.FF.tick(30);
+    window.FF.jump(39000, 300);
+  }, n);
+  await page.waitForFunction(() => window.FF.st() === 'win', null, { timeout: 30_000 });
+}
+const planeX = (page) =>
+  page.locator('#map .stopplane').evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return r.left + r.width / 2;
+  });
+
+test('after a first finish the plane flies along the trail to the story it opened', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  const problems = await openMapWith(page, SAVES['a new player']);
+  await finishLevel(page, 0);
+  await expect(page.locator('#storyc button', { hasText: 'Fly Again' })).toBeVisible();
+  // Stretch the journey so that a busy test machine cannot miss it.
+  await page.evaluate(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, o) {
+      return animate.call(this, frames, { ...o, duration: 3000, delay: 1000 });
+    };
+  });
+  const onward = page.locator('#storyc button.xl');
+  await expect(onward).toHaveText("Next stop: Noah's Ark");
+  await onward.click();
+  await expect(page.locator('#map')).toHaveClass(/on/);
+  const next = page.locator('#map .mapstop.next');
+  await expect(next.locator('.stopname')).toHaveText("Noah's Ark");
+  await expect(next.locator('.stopplane')).toHaveCount(1);
+  // It sets off from the stop just finished, while the new stop still wears its lock...
+  await expect(next).toHaveClass(/arriving/);
+  await expect(next.locator('.stopkey')).toBeVisible();
+  const startX = await planeX(page);
+  const from = await page.locator('#map .mapstop >> nth=0').boundingBox();
+  expect(startX).toBeLessThan(from.x + from.width + 40);
+  // ...and lands on the new one, which opens and says Play.
+  await expect(next).toHaveClass(/arrived/);
+  await expect(next).not.toHaveClass(/arriving/);
+  await expect(next.locator('.stopkey')).toBeHidden();
+  await expect(next.locator('.stopgo')).toBeVisible();
+  const to = await next.locator('.stoppic').boundingBox();
+  const endX = await planeX(page);
+  expect(endX).toBeGreaterThan(to.x + to.width / 2);
+  expect(endX).toBeLessThan(to.x + to.width * 1.3);
+  await expect(page.locator('#map .mapstop.done')).toHaveCount(1);
+  await next.locator('.mapnode').click();
+  expect(await page.evaluate(() => window.FF.view().level)).toBe(1);
+  expect(problems).toEqual([]);
+});
+
+test('with reduced motion the plane is simply at the next stop', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openMapWith(page, SAVES['a new player']);
+  await finishLevel(page, 0);
+  await page.locator('#storyc button.xl').click();
+  const next = page.locator('#map .mapstop.next');
+  await expect(next.locator('.stopname')).toHaveText("Noah's Ark");
+  await expect(next.locator('.stopplane')).toHaveCount(1);
+  await expect(page.locator('#map .arriving, #map .arrived')).toHaveCount(0);
+  await expect(next.locator('.stopgo')).toBeVisible();
+});
+
+test('finishing a story again leads back to the map with no journey, and Fly Again replays it', async ({
+  page,
+}) => {
+  await openMapWith(page, SAVES['mid-game']);
+  await finishLevel(page, 1);
+  await expect(page.locator('#storyc button.xl')).toHaveText('Back to the map');
+  await page.locator('#storyc button', { hasText: 'Fly Again' }).click();
+  expect(await page.evaluate(() => window.FF.st())).toBe('aim');
+  expect(await page.evaluate(() => window.FF.view().level)).toBe(1);
+  await finishLevel(page, 1);
+  await page.locator('#storyc button.xl').click();
+  await expect(page.locator('#map .mapstop.next .stopname')).toHaveText('Red Sea');
+  await expect(page.locator('#map .arriving, #map .arrived')).toHaveCount(0);
 });

@@ -45,7 +45,7 @@ async function openGame(page, save = FULL_SAVE) {
   page.on('requestfailed', (r) => problems.push('request failed: ' + r.url()));
   if (save) await page.addInitScript((s) => localStorage.setItem('ff', JSON.stringify(s)), save);
   await page.goto('/?playtest&nosw');
-  await expect(page.locator('#title')).toHaveClass(/on/);
+  await expect(page.locator('#map')).toHaveClass(/on/); // the journey map is the home screen
   await page.waitForFunction(() => window.FF && window.FF.st);
   return {
     problems,
@@ -84,15 +84,15 @@ async function fidget(page, ms) {
   }
 }
 
-test('the game boots to the title screen', async ({ page }) => {
+test('the game boots to the map, its home screen', async ({ page }) => {
   const game = await openGame(page, null);
   await page.waitForTimeout(1500);
   await game.expectHealthy();
 });
 
-test('a brand-new player can start the first flight from the title screen', async ({ page }) => {
+test('a brand-new player can start the first flight from the home screen', async ({ page }) => {
   const game = await openGame(page, null);
-  await page.evaluate(() => window.startLevel(0));
+  await page.locator('#map .mapstop.next .mapnode').click();
   expect(await state(page)).toBe('aim');
   await launch(page);
   expect(await state(page)).toBe('fly');
@@ -207,8 +207,10 @@ test('the shop sells an upgrade and the pause menu opens during a flight', async
 
 test('the Play button continues with the newest story the player has opened', async ({ page }) => {
   const game = await openGame(page, { open: 3, muted: true, hint: true });
-  await expect(page.locator('#playnext')).toHaveText('▶ Play: Joseph');
-  await page.locator('#playnext').click();
+  const next = page.locator('#map .mapstop.next');
+  await expect(next.locator('.stopname')).toHaveText('Joseph');
+  await expect(next.locator('.stopinfo')).toHaveText('Play');
+  await next.locator('.mapnode').click();
   expect(await state(page)).toBe('aim');
   expect(await page.evaluate(() => window.FF.view().level)).toBe(3);
   await game.expectHealthy();
@@ -258,14 +260,39 @@ test('finishing pays at least as much as crashing at the gate, and shows the tot
   await game.expectHealthy();
 });
 
-test("the finish card's Next button starts the next story", async ({ page }) => {
+test("the finish card's big button leads to the map, where the next story is ready to play", async ({
+  page,
+}) => {
   const game = await openGame(page, { muted: true, hint: true });
   await finishLevel(page, 0);
   const next = page.locator('#storyc button.xl');
-  await expect(next).toHaveText("Next story: Noah's Ark");
+  await expect(next).toHaveText("Next stop: Noah's Ark");
   await next.click();
+  await expect(page.locator('#map')).toHaveClass(/on/);
+  expect(await state(page)).toBe('menu');
+  const stop = page.locator('#map .mapstop.next');
+  await expect(stop.locator('.stopname')).toHaveText("Noah's Ark");
+  await stop.locator('.mapnode').click();
   expect(await state(page)).toBe('aim');
   expect(await page.evaluate(() => window.FF.view().level)).toBe(1);
+  await game.expectHealthy();
+});
+
+test('leaving a 3-D flight, or its plane picker, returns to Games', async ({ page }) => {
+  const game = await openGame(page);
+  await page.evaluate(() => window.openMinis());
+  await page.locator('#mgwild .mgtile[data-wild="noah"]').click();
+  await expect(page.locator('#notec h2')).toHaveText("3-D Noah's Ark");
+  await page.locator('#notec button', { hasText: 'Back' }).click();
+  await expect(page.locator('#notec .mbar h2')).toHaveText('Games');
+  await page.locator('#mgwild .mgtile[data-wild="noah"]').click();
+  await page.locator('#notec .planepick button >> nth=0').click();
+  await page.waitForFunction(() => window.FF.st() === 'wild');
+  await page.evaluate(() => window.Wild.pause());
+  await expect(page.locator('#wildpause')).toHaveClass(/on/);
+  await page.locator('#wildpause button', { hasText: 'Games' }).click();
+  await expect(page.locator('#notec .mbar h2')).toHaveText('Games');
+  expect(await state(page)).toBe('menu');
   await game.expectHealthy();
 });
 
@@ -358,7 +385,7 @@ test('the mini-game list shows unlock progress, and Back returns to the list', a
   ).toBe('40%');
   await tile(2).click();
   await page.locator('#notec [data-leave]').dispatchEvent('click');
-  await expect(page.locator('#notec h2')).toHaveText('Mini-Games');
+  await expect(page.locator('#notec .mbar h2')).toHaveText('Games');
   await game.expectHealthy();
 });
 

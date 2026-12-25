@@ -27,6 +27,7 @@ export function startCut() {
   game.winB = game.runB + pay(8 + game.cur * 5 + distanceBonus(m));
   G.b += game.winB;
   game.runB = 0;
+  game.opened = game.cur < LAST_LEVEL && (G.open | 0) <= game.cur ? game.cur + 1 : -1;
   if (game.cur < LAST_LEVEL) G.open = Math.max(G.open || 0, Math.min(LAST_LEVEL, game.cur + 1));
   const key = LEVELS[game.cur].key;
   if (!G.stories.includes(key)) G.stories.push(key);
@@ -125,9 +126,16 @@ function openFinishStory() {
   const title = L.scenes && L.scenes[3] ? L.scenes[3].title : 'The ending';
   const art = end ? `<img class="storyart" src="${end}" alt="${title}">` : '';
   const after = LEVELS[game.cur + 1];
+  const again = `<button type="button" onclick="startLevel(${game.cur})">Fly Again</button>`;
+  // The big button leads to the map. After a first finish the plane flies on to the story it
+  // has just opened, and Play is waiting there.
+  const onward =
+    game.opened === game.cur + 1
+      ? `<button class="g xl" type="button" onclick="openMap(${game.cur})">Next stop: ${after.n}</button>`
+      : `<button class="g xl" type="button" onclick="openMap()">Back to the map</button>`;
   const next = after
-    ? `<button class="g xl" type="button" onclick="startLevel(${game.cur + 1})">Next story: ${after.n}</button><div class="minirow"><button class="b" type="button" onclick="openMap()">Map</button><button type="button" data-ico="tool" onclick="openShop()">Workshop</button></div>`
-    : `<p class="bigstat"><b>You finished every story!</b></p><button class="g xl" type="button" onclick="openTrophies()">Trophy Case</button><div class="minirow"><button class="b" type="button" onclick="openMap()">Map</button></div>`;
+    ? `${onward}<div class="minirow">${again}<button class="b" type="button" data-ico="tool" onclick="openShop()">Workshop</button></div>`
+    : `<p class="bigstat"><b>You finished every story!</b></p><button class="g xl" type="button" onclick="openTrophies()">Trophy Case</button><div class="minirow"><button class="b" type="button" onclick="openMap()">🏠 Home</button>${again}</div>`;
   $('storyc').innerHTML =
     `${art}<h2>You finished ${L.n}!</h2><p><b>${title}</b></p>${extra}${tale}<p class="verse">"${L.verse}"<br><b>— ${L.ref}</b></p><p class="bigstat">Blessings earned: <b>${game.winB}</b> ✨</p>${next}`;
   show('story');

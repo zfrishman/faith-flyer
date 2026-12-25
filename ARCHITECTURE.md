@@ -139,7 +139,7 @@ The player picks Gentle, Steady or Brave on the home screen, at any time between
 A small core is stored at install; everything else is stored the first time it is used and
 topped up in the background, so the game ends up fully playable offline. When files change,
 only the changed ones are downloaded again, and the new version is switched in only while
-the title screen is showing. Never edit `sw.js` by hand.
+the home screen (the map) is showing. Never edit `sw.js` by hand.
 
 ## Publishing
 
@@ -212,14 +212,36 @@ of four paintings joined edge to edge, was removed because the joins stayed on s
 time. A single continuous painting per level would be better still; it needs new artwork, and the
 strip-scrolling code is in the history (commit before this section was added) if that art arrives.
 
+## Home: the journey map
+
+- **The game opens on the map (`#map`, `ui/map.js`, `css/map.css`); there is no title card.**
+  Everything that leaves a screen "for home" lands here: `openMap()`, `goHome()`, and
+  `show('title')`, which `show` in `ui/hud.js` still accepts and turns into `show('map')`.
+  `show('map')` redraws the map (`paintMap`), so it is always up to date.
+- **Three parts.** A banner (`.maphead`, markup in `index.html` so that it is never rebuilt): the
+  player's plane, "Faith Flyer", `#diffslot` (an empty 240 px slot where the difficulty switch is
+  mounted by its own module), the story count and the blessings. The journey: ten stops built
+  from the level records, the plane parked at the newest open story with the one Play button.
+  The bar: three doors and nothing else, Workshop, Collection and Games (`data-room`).
+- **The map carries story flights only.** Mini-games and the 3-D flights live on the Games screen
+  (`openMinis` in `minigames/feel.js`), in two headed sections; every tile shows its story's map
+  picture (`art/map/<level key>.webp`) and name. A 3-D flight, its plane picker and its pause
+  menu all lead back to Games.
+- **After a first finish the plane travels.** `startCut` records the story a finish has just
+  opened in `game.opened`; the finish card's big button then calls `openMap(game.cur)`, and
+  `flyTo` in `ui/map.js` moves the plane along the trail from the finished stop to the new one
+  (about a second, one Web Animation), which stays locked until the plane lands and then pops
+  open. With "reduce motion" on, the plane is simply there. "Fly Again" stays on the card.
+
 ## Menus
 
-- **Styles for the title, Workshop, mini-game list, Flight Report and the turn-your-tablet card
-  are in `public/css/menus.css`.** Its base sizes are for a tablet held sideways; a phone held
+- **Styles for the Workshop, Games, Flight Report and the turn-your-tablet card are in
+  `public/css/menus.css`.** Its base sizes are for a tablet held sideways; a phone held
   sideways is short rather than narrow, so the phone rules sit under `(max-height:520px)`.
-- **Every menu has Home in its top-left corner and Map in its top-right.** Build the bar with
-  `menuBar(middle)` from `ui/menu-nav.js`; the buttons carry `data-go="home"` or `"map"` and one
-  listener there handles them. Do not add another "Done"/"Back to title" button at the bottom.
+- **Every menu has one way out, Home, in its top-left corner; it leads to the map.** Build the
+  bar with `menuBar(middle)` from `ui/menu-nav.js`; the button carries `data-go="home"` and one
+  listener there handles it. Do not add another "Done"/"Map"/"Back" button at the bottom. On
+  Games the bar stays put while the tiles scroll under it.
 - **A tappable thing is at least 44 px each way and 8 px from its neighbours; no text under
   13 px.** `tests/ux-menus.spec.mjs` measures this on a phone and a tablet; `npm run ux <folder>`
   screenshots every screen at five sizes (add `new` for a brand-new player's save).
@@ -263,3 +285,5 @@ content scrolls, and the card keeps one height so the bar does not move between 
   `back` (`'play'`, `'map'`, `'title'` or `'end'`) is where `closeCol` returns to. The module
   remembers the tab, `back` and the story picked, so a detail note's OK comes back to the same place.
 - The old `#book` and `#case` elements in `index.html` are no longer used.
+The Animal Book and the Trophy Case are the Animals and Trophies tabs here, reached through the
+home screen's Collection door.

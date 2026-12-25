@@ -3,7 +3,7 @@
 /* The sizes below are for a tablet held sideways. A phone held sideways is short, not
    narrow, so the phone rules are all under (max-height:520px), at the end of each part. */
 
-/* ---------- Shared pieces: chips, and the bar with Home and Map in its corners ---------- */
+/* ---------- Shared pieces: chips, and the bar with Home in its corner ---------- */
 .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,250,240,.92);border:3px solid #ead3a0;border-radius:999px;padding:4px 14px;font-size:clamp(17px,2vw,22px);color:#5a3b16;white-space:nowrap;line-height:1.2}
 .chip.gold{background:#fff3c4;border-color:#e6b422}
 .mbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -11,43 +11,6 @@
 .mbar .mb{flex:none;display:flex;align-items:center;gap:6px;margin:0;min-width:0;min-height:56px;padding:6px 16px;border-radius:18px;font-size:19px;background:#fff8e8;color:#5a3b16;box-shadow:0 4px 0 #d7c093}
 .mbar .mb:active{box-shadow:0 1px 0 #d7c093}
 .mbar .mb i{font-style:normal;font-size:1.3em;line-height:1}
-
-/* ---------- Title: one big Play, the Level Map second, the rest small ---------- */
-#title .card{width:min(760px,94vw);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);display:flex;flex-direction:column;justify-content:center;gap:14px;padding:20px 24px;overflow:hidden}
-#title .thead{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#title h1{display:flex;align-items:center;gap:10px;margin:0;font-size:clamp(26px,4vw,46px);white-space:nowrap}
-#title h1 .shopplane{height:clamp(40px,7vh,64px);max-width:110px;object-fit:contain;margin:0}
-#title .tstats{display:flex;align-items:center;gap:8px}
-#title #tprog{flex-direction:column;gap:3px;border-radius:18px;padding:5px 14px}
-.dots{display:flex;gap:4px}
-.dots i{width:9px;height:9px;border-radius:50%;background:#e6d5b0}
-.dots i.done{background:#7eae72}
-.dots i.now{background:#e6b422;box-shadow:0 0 0 2px #fff3c4,0 0 0 3px #e6b422}
-#title #playnext{margin:0;width:100%;min-width:0;min-height:clamp(96px,17vh,150px);padding:10px 20px;font-size:clamp(30px,5vw,54px);border-radius:40px;box-shadow:0 8px 0 #5c8a52}
-#title #playnext:active{box-shadow:0 3px 0 #5c8a52}
-#title #fly{margin:0;width:100%;min-width:0;min-height:68px;padding:8px 20px;font-size:clamp(22px,3vw,30px);box-shadow:0 6px 0 #c4842c}
-#title .tmore{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-#title .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;margin:0;min-width:0;min-height:84px;padding:6px 4px;border-radius:20px;font-size:clamp(15px,1.8vw,19px);background:rgba(255,250,240,.92);color:#5a3b16;box-shadow:0 4px 0 #e0c48a}
-#title .tile:active{box-shadow:0 1px 0 #e0c48a}
-#title .tile i{font-style:normal;font-size:1.7em;line-height:1.1}
-#title .tile .chestsvg,#title .tile .toolsvg{display:block;width:2em;height:2em;margin:0}
-@media (max-height:520px){
- #title .card{gap:10px;padding:10px 14px;border-width:3px;border-radius:22px;max-height:calc(100dvh - 10px)}
- #title h1{font-size:24px}
- #title h1 .shopplane{height:38px}
- #title .chip{font-size:15px;padding:3px 12px;border-width:2px}
- #title #tprog{padding:3px 12px;border-radius:14px}
- .dots i{width:7px;height:7px}
- #title #playnext{min-height:92px;font-size:34px;border-radius:30px;box-shadow:0 6px 0 #5c8a52}
- #title #fly{min-height:50px;font-size:20px;padding:4px 16px;box-shadow:0 4px 0 #c4842c}
- #title .tile{flex-direction:row;gap:6px;min-height:50px;font-size:15px;border-radius:16px;box-shadow:0 3px 0 #e0c48a}
- #title .tile i{font-size:1.4em}
- #title .tile .chestsvg,#title .tile .toolsvg{width:1.6em;height:1.6em}
-}
-@media (max-height:520px) and (max-width:720px){
- #title .tile{font-size:14px;gap:4px}
- #title h1{font-size:21px}
-}
 
 /* ---------- Workshop: upgrades first, the next plane beside them, Fly! always in view ---------- */
 #shop .card{width:min(1060px,96vw);max-width:none;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:16px 20px;overflow:hidden;text-align:left}
@@ -143,32 +106,48 @@
  .mbar .mb{padding:2px 10px}
 }
 
-/* ---------- Mini-Games list: ten tiles on one screen, open games first ---------- */
-#notec:has(>.mglist){width:min(1000px,96vw);max-width:none;box-sizing:border-box;padding:16px 20px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
-.mglist{display:flex;flex-direction:column;gap:12px}
-.mglist .mbar{position:sticky;top:0;z-index:1}
-.mglist .mbar h2{font-size:clamp(22px,3.2vw,36px)}
+/* ---------- Games: mini-games and 3-D flights, every tile under its story's picture.
+   The bar with Home stays put at the top; only the tiles scroll (a phone needs to). ---------- */
+#notec:has(>.mglist){display:flex;flex-direction:column;width:min(1060px,96vw);max-width:none;box-sizing:border-box;padding:14px 18px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow:hidden}
+.mglist{flex:1 1 auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+.mglist .mbar{flex:none}
+.mglist .mbar h2{flex:1;font-size:clamp(22px,3.2vw,36px)}
+.mgscroll{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;padding:0 3px 6px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.mghead{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px;margin:2px 0 0;font-size:22px;line-height:1.2;color:#a85b24;text-align:left}
+.mghead small{font-size:15px;font-weight:normal;color:#7a5a2c}
 .mgtiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-.mgtile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;margin:0;min-width:0;min-height:138px;padding:8px 6px;border-radius:20px;border:3px solid #7eae72;font-size:18px;font-weight:normal;text-align:center;background:#fbfff2;color:#5a3b16;box-shadow:0 4px 0 #5c8a52}
+.mgtile{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:center;column-gap:8px;row-gap:2px;box-sizing:border-box;margin:0;min-width:0;min-height:126px;padding:8px;border-radius:20px;border:3px solid #7eae72;font-size:17px;font-weight:normal;text-align:left;background:#fbfff2;color:#5a3b16;box-shadow:0 4px 0 #5c8a52}
 .mgtile:active{box-shadow:0 1px 0 #5c8a52}
-.mgtile>b{font-size:1em;line-height:1.15}
-.mgstars{color:#e6b422;font-size:1.4em;line-height:1;letter-spacing:.1em}
-.mgplay{background:#7eae72;color:#fffaf0;font-weight:bold;border-radius:999px;padding:5px 18px;line-height:1.2}
-.mgtile.lock{background:#efe6d4;color:#6f604c;border:3px dashed #cdbb97;box-shadow:none}
-.mgtile .mgneed{font-size:16px}
-.mgtile .mgwhere{font-size:15px;font-style:italic}
-.mgtile .slimbar{width:82%;height:12px;margin:1px auto;border-width:2px}
-.mglist .mgtip{margin:0;font-size:17px;line-height:1.3}
+.mgpic{grid-row:1/3;width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #fff6e0;box-shadow:0 0 0 2px #e0bd7c;background:#e6c98a}
+.mgname{grid-column:2;align-self:end;font-size:1em;line-height:1.1}
+.mgstory{grid-column:2;align-self:start;font-size:14px;line-height:1.15;color:#7a5a2c}
+.mgfoot{grid-column:1/-1;align-self:end;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px}
+.mgstars{color:#e6b422;font-size:1.3em;line-height:1;letter-spacing:.06em}
+.mgplay{background:#7eae72;color:#fffaf0;font-weight:bold;border-radius:999px;padding:5px 14px;line-height:1.2;white-space:nowrap}
+.mgtile.w3{border-color:#6aa4c4;background:#f3fafd;box-shadow:0 4px 0 #4d84a4}
+.mgtile.w3:active{box-shadow:0 1px 0 #4d84a4}
+.mgtile.w3 .mgplay{background:#6aa4c4}
+.mgtile.lock,.mgtile.w3.lock{background:#efe6d4;color:#6f604c;border:3px dashed #cdbb97;box-shadow:none}
+.mgtile.lock .mgpic{filter:grayscale(.6) sepia(.2);opacity:.65;box-shadow:0 0 0 2px #d9cbb0}
+.mgtile.lock .mgstory{color:#6f604c}
+.mgtile.lock .mgfoot{flex-direction:column;align-items:stretch;justify-content:flex-end;gap:3px}
+.mgtile .mgneed{font-size:15px;line-height:1.2}
+.mgtile .slimbar{width:100%;max-width:none;height:12px;margin:0;border-width:2px;box-sizing:border-box}
 @media (max-height:520px){
  #notec:has(>.mglist){padding:8px 10px;border-width:3px;border-radius:22px;max-height:calc(100dvh - 8px)}
- .mglist{gap:8px}
+ .mglist{gap:6px}
  .mglist .mbar h2{font-size:20px}
- .mgtiles{gap:8px}
- .mgtile{min-height:100px;gap:3px;padding:4px;border-width:2px;border-radius:16px;font-size:14px;box-shadow:0 3px 0 #5c8a52}
- .mgtile.lock{border-width:2px}
- .mgtile .mgneed,.mgtile .mgwhere{font-size:13px}
+ .mgscroll{gap:6px}
+ .mghead{font-size:17px}
+ .mghead small{font-size:13px}
+ .mgtiles{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+ .mgtile{min-height:96px;padding:5px 6px;column-gap:6px;border-width:2px;border-radius:16px;font-size:14px;box-shadow:0 3px 0 #5c8a52}
+ .mgtile.w3{box-shadow:0 3px 0 #4d84a4}
+ .mgtile.lock,.mgtile.w3.lock{border-width:2px;box-shadow:none}
+ .mgpic{width:46px;height:46px;border-width:2px}
+ .mgstory,.mgtile .mgneed{font-size:13px}
+ .mgplay{padding:4px 10px}
  .mgtile .slimbar{height:9px}
- .mglist .mgtip{font-size:13px}
 }
 
 /* ---------- Flight Report: every button a full finger wide, Fly Again always in view ---------- */
@@ -195,6 +174,13 @@
  #end .minirow{gap:8px;margin-top:4px}
  #end .minirow button{min-height:44px;font-size:14px;padding:4px 14px;box-shadow:0 3px 0 #c4842c}
  #end .minirow button.b{box-shadow:0 3px 0 #4d84a4}
+}
+
+/* ---------- Story finished: the big button leads to the map; Fly Again and the rest sit under it ---------- */
+#story .minirow{gap:10px;margin-top:8px}
+#story .minirow button{min-height:56px;padding:8px 22px;font-size:20px}
+@media (max-height:520px){
+ #story .minirow button{min-height:44px;padding:4px 16px;font-size:15px}
 }
 
 /* ---------- Held upright: ask for the screen to be turned ---------- */

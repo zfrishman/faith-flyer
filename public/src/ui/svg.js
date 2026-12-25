@@ -6,6 +6,9 @@ export const CHEST_SVG =
 export const TOOL_SVG =
   '<svg class="toolsvg" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="38" width="6" height="18" rx="2" fill="#a86a32"/><rect x="3" y="30" width="16" height="9" rx="2" fill="#dfe6ea" stroke="#5a3b16" stroke-width="1.6"/><path d="M44 52 L44 30" stroke="#8a5a2a" stroke-width="5" stroke-linecap="round"/><path d="M36 16 h16 v7 h-5 l-3 7 h-5 l-3-7 h-5 z" fill="#eef3f6" stroke="#5a3b16" stroke-width="1.6"/><path d="M38 16 a8 8 0 0 1 16 0" fill="none" stroke="#dfe6ea" stroke-width="4"/></svg>';
 
+export const GAMES_SVG =
+  '<svg class="gamessvg" viewBox="0 0 64 64" aria-hidden="true"><circle cx="29" cy="35" r="24" fill="#fff6e0" stroke="#5a3b16" stroke-width="2"/><circle cx="29" cy="35" r="17" fill="#e2556a"/><circle cx="29" cy="35" r="10.5" fill="#fff6e0"/><circle cx="29" cy="35" r="4.5" fill="#e2556a"/><path d="M29 35 L51 13" stroke="#5a3b16" stroke-width="3.4" stroke-linecap="round"/><path d="M47 9 l10 -3 -3 10 -9 2 z" fill="#f2c53d" stroke="#5a3b16" stroke-width="2" stroke-linejoin="round"/></svg>';
+
 export function paintButtonIcons() {
   paintIco();
 }

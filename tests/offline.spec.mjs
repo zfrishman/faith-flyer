@@ -27,7 +27,7 @@ test('after one online visit the game starts and flies offline', async ({ page, 
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('requestfailed', (r) => problems.push('request failed: ' + r.url()));
   await page.reload();
-  await expect(page.locator('#title')).toHaveClass(/on/);
+  await expect(page.locator('#map')).toHaveClass(/on/);
   await page.waitForFunction(() => window.FF);
   await page.evaluate(() => window.startLevel(3));
   await page.waitForTimeout(1500);

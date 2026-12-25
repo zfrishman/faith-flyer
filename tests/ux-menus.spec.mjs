@@ -1,4 +1,4 @@
-// The menus a child meets between flights: the title, the Workshop, the mini-game list,
+// The menus a child meets between flights: the home screen (the map), the Workshop, Games,
 // the Flight Report and the "turn your tablet sideways" card. These check what a finger and
 // an eye need (big enough, far enough apart, on the screen), not only that nothing broke.
 import { test, expect } from '@playwright/test';
@@ -97,23 +97,26 @@ for (const [device, viewport] of [
   test.describe(`on a ${device}`, () => {
     test.use({ viewport });
 
-    test('the title says where the player is, and Play is the biggest thing on it', async ({ page }) => {
+    test('the home screen says where the player is, and has one Play and three doors', async ({ page }) => {
       const game = await openGame(page);
-      await expect(page.locator('#tprogtxt')).toHaveText('Story 5 of 10');
-      await expect(page.locator('#tbless')).toHaveText('180');
-      await expect(page.locator('#tdots i.done')).toHaveCount(4);
-      await expect(page.locator('#playnext')).toHaveText('▶ Play: Red Sea');
-      const area = async (sel) => {
-        const b = await page.locator(sel).boundingBox();
-        return b.width * b.height;
-      };
-      const play = await area('#playnext'),
-        map = await area('#fly'),
-        tile = await area('#title .tile >> nth=0');
-      expect(play).toBeGreaterThan(map * 1.5);
-      expect(map).toBeGreaterThan(tile * 2);
-      expect(await fingerProblems(page, '#title')).toEqual([]);
-      expect(await tinyText(page, '#title')).toEqual([]);
+      await expect(page.locator('#map')).toHaveClass(/on/);
+      await expect(page.locator('#homestories')).toHaveText('4 of 10 stories');
+      await expect(page.locator('#homebless')).toHaveText('180');
+      const play = page.locator('#map .stopgo');
+      await expect(play).toHaveCount(1);
+      await expect(play).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('#map .mapstop.next .stopname')).toHaveText('Red Sea');
+      const doors = page.locator('#map .mapbar button');
+      await expect(doors).toHaveText(['Workshop', 'Collection', 'Games']);
+      for (let i = 0; i < 3; i++) {
+        await expect(doors.nth(i)).toBeInViewport({ ratio: 1 });
+        // Each door has a picture as well as its word.
+        await expect(doors.nth(i).locator('svg')).toBeVisible();
+        expect((await doors.nth(i).boundingBox()).height).toBeGreaterThanOrEqual(
+          viewport.height > 520 ? 56 : 44,
+        );
+      }
+      expect(await tinyText(page, '#map')).toEqual([]);
       await game.expectHealthy();
     });
 
@@ -130,13 +133,32 @@ for (const [device, viewport] of [
       await game.expectHealthy();
     });
 
-    test('the mini-game list fits on one screen with its way out in view', async ({ page }) => {
+    test('Games has two headed sections, and its way out stays at the top', async ({ page }) => {
       const game = await openGame(page);
       await page.evaluate(() => window.openMinis());
-      await expect(page.locator('#notec .mgtile')).toHaveCount(10);
-      await expect(page.locator('#notec [data-go=home]')).toBeInViewport({ ratio: 1 });
-      await expect(page.locator('#notec .mgtile >> nth=9')).toBeInViewport({ ratio: 1 });
-      expect(await fingerProblems(page, '#note')).toEqual([]);
+      await expect(page.locator('#notec .mghead')).toHaveText([/^Mini-games/, /^3-D flights/]);
+      await expect(page.locator('#mgminis .mgtile')).toHaveCount(10);
+      await expect(page.locator('#mgwild .mgtile')).toHaveCount(5);
+      const home = page.locator('#notec [data-go=home]');
+      await expect(home).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('#notec [data-go]')).toHaveCount(1);
+      const box = await home.boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.y).toBeLessThan(viewport.height * 0.2);
+      const last = page.locator('#mgwild .mgtile >> nth=4');
+      const problems = await fingerProblems(page, '#note');
+      if (device === 'tablet') {
+        // A tablet shows all fifteen tiles at once.
+        await expect(last).toBeInViewport({ ratio: 1 });
+        expect(problems).toEqual([]);
+      } else {
+        // A phone scrolls the tiles (a row may be cut by the edge) under a bar that stays put.
+        expect(problems.filter((p) => !p.includes('off the screen'))).toEqual([]);
+        await last.scrollIntoViewIfNeeded();
+        await expect(last).toBeInViewport({ ratio: 1 });
+        expect((await home.boundingBox()).y).toBe(box.y);
+        await expect(home).toBeInViewport({ ratio: 1 });
+      }
       expect(await tinyText(page, '#note')).toEqual([]);
       await game.expectHealthy();
     });
@@ -156,8 +178,9 @@ for (const [device, viewport] of [
       await expect(page.locator('#endbuy')).toBeInViewport({ ratio: 1 });
       expect(await fingerProblems(page, '#end')).toEqual([]);
       expect(await tinyText(page, '#end')).toEqual([]);
+      await expect(page.locator('#end [data-go]')).toHaveCount(1); // one way out: Home, to the map
       await page.locator('#end [data-go=home]').click();
-      await expect(page.locator('#title')).toHaveClass(/on/);
+      await expect(page.locator('#map')).toHaveClass(/on/);
       expect(await page.evaluate(() => window.FF.st())).toBe('menu');
       await game.expectHealthy();
     });
@@ -213,7 +236,7 @@ test('the planes live behind their own tab, and buying the next one is on the fi
   expect(await page.evaluate(() => window.FF.g().fly)).toBe(0);
   await page.locator('#tabups').click();
   await expect(page.locator('#ups')).toBeVisible();
-  await page.locator('#shop [data-go=map]').click();
+  await page.locator('#shop [data-go=home]').click();
   await expect(page.locator('#map')).toHaveClass(/on/);
   await game.expectHealthy();
 });
@@ -222,11 +245,11 @@ test('open mini-games come first in the list and one tap reaches the game', asyn
   const found = (key, n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [key + i, 1]));
   const game = await openGame(page, { ...MID_GAME, items: { abr: found('abr', 10) }, starz: { darts: 2 } });
   await page.evaluate(() => window.openMinis());
-  const first = page.locator('#notec .mgtile >> nth=0');
+  const first = page.locator('#mgminis .mgtile >> nth=0');
   await expect(first).toContainText('Darts');
   await expect(first).toContainText('★★☆');
-  await expect(page.locator('#notec .mgtile.lock')).toHaveCount(9);
-  await expect(page.locator('#notec .mgtile >> nth=1')).toContainText('Memory Match');
+  await expect(page.locator('#mgminis .mgtile.lock')).toHaveCount(9);
+  await expect(page.locator('#mgminis .mgtile >> nth=1')).toContainText('Memory Match');
   await first.click();
   await expect(page.locator('#notec h2')).toHaveText('Darts');
   await game.expectHealthy();
@@ -241,13 +264,13 @@ test.describe('held upright', () => {
     await expect(page.locator('#turn h2')).toHaveText('Turn your tablet sideways');
     // Nothing underneath can be tapped.
     const hit = await page.evaluate(() => {
-      const r = document.getElementById('playnext').getBoundingClientRect();
+      const r = document.querySelector('#map .mapstop.next .mapnode').getBoundingClientRect();
       return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('#turn');
     });
     expect(hit).toBe(true);
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(page.locator('#turn')).toBeHidden();
-    await page.locator('#playnext').click();
+    await page.locator('#map .mapstop.next .mapnode').click();
     expect(await page.evaluate(() => window.FF.st())).toBe('aim');
     await game.expectHealthy();
   });
@@ -273,5 +296,41 @@ test('turning the screen upright during a flight pauses it', async ({ page }) =>
   await expect(page.locator('#flightmenu')).toHaveClass(/on/);
   await page.locator('#fmresume').click();
   expect(await page.evaluate(() => window.FF.st())).toBe('fly');
+  await game.expectHealthy();
+});
+
+test('every Games tile shows the picture and name of its story', async ({ page }) => {
+  const game = await openGame(page, {
+    ...MID_GAME,
+    lb: [5000, 5000, 5000, 5000, 1200],
+    wild3: { abr: { best: 900, done: 1 } },
+  });
+  await page.setViewportSize(TABLET);
+  await page.evaluate(() => window.openMinis());
+  await expect(page.locator('#notec .mgtile')).toHaveCount(15);
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('#notec .mgpic')].every((im) => im.complete && im.naturalWidth > 0),
+  );
+  const tiles = await page.locator('#notec .mgtile').evaluateAll((els) =>
+    els.map((el) => ({
+      pic: (el.querySelector('.mgpic') || {}).getAttribute?.('src'),
+      story: el.querySelector('.mgstory').textContent,
+      shown: el.querySelector('.mgpic').getBoundingClientRect().width >= 40,
+    })),
+  );
+  expect(tiles.every((t) => /^art\/map\/\w+\.webp$/.test(t.pic) && t.story && t.shown)).toBe(true);
+  const names = await page.locator('#mgwild .mgstory').allTextContents();
+  expect(names).toEqual(['Garden of Eden', "Noah's Ark", 'Abraham', 'Joseph', 'Red Sea']);
+  // Open for the finished stories; the garden waits for Bethlehem, and says so beside a lock.
+  await expect(page.locator('#mgwild button.mgtile')).toHaveCount(3);
+  const garden = page.locator('#mgwild .mgtile[data-wild="eden"]');
+  await expect(garden).toHaveClass(/lock/);
+  await expect(garden).toContainText('🔒 Finish Bethlehem to open this garden');
+  await expect(page.locator('#mgwild .mgtile[data-wild="redsea"]')).toContainText('Finish Red Sea');
+  await expect(page.locator('#mgwild .mgtile[data-wild="abr"] .mgstars')).toHaveText('★');
+  // An open one goes to its plane picker.
+  await page.locator('#mgwild .mgtile[data-wild="noah"]').click();
+  await expect(page.locator('#notec h2')).toHaveText("3-D Noah's Ark");
+  await expect(page.locator('#notec .planepick button')).not.toHaveCount(0);
   await game.expectHealthy();
 });

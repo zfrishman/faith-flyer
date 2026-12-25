@@ -1,17 +1,20 @@
 /* map styles. Loaded after the main styles in index.html, so rules here win. */
 
-/* The Level Map: a journey of ten picture stops along a winding trail (built in ui/map.js).
-   Phone (and anything short or narrow): one row that scrolls sideways.
+/* The journey map, which is the home screen: a small banner, ten picture stops along a winding
+   trail, and three doors along the bottom (built in ui/map.js; the banner is in index.html).
+   Phone (and anything short or narrow): one row of stops that scrolls sideways.
    Tablet in landscape: two rows, the trail turning back on the right, all on one screen. */
 
 #map .card {
-  --d: clamp(96px, 32vh, 170px); /* width of a stop's picture */
+  --d: clamp(88px, 28vh, 170px); /* width of a stop's picture */
   --big: 1.15; /* how much larger the stop to play next is */
   --cell: calc(var(--d) * var(--big) + 26px);
   --name: 15px;
   --info: 13px;
-  --barh: 46px;
-  --pad: 8px;
+  --barh: 48px; /* height of a door in the bar */
+  --roompic: 32px; /* the picture on a door */
+  --pad: 6px;
+  --wind: 16px; /* how far every second stop sits lower */
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -25,6 +28,58 @@
   border-width: 4px;
   border-radius: 26px;
   touch-action: auto;
+}
+
+/* ---- the banner: the game's name, the player's plane, and how far they have come ---- */
+
+#map .maphead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 12px;
+  border-bottom: 3px dashed #e6c98a;
+  background: rgba(255, 248, 228, 0.7);
+}
+#map .maphead h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: 22px;
+  white-space: nowrap;
+}
+#map #homeplane {
+  flex: none;
+  width: auto;
+  height: 36px;
+  max-width: 72px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 0 rgba(120, 80, 30, 0.12));
+}
+/* Room kept for the difficulty switch, which is mounted here by its own module. */
+#diffslot {
+  flex: 0 0 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+#map .mapstats {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#map .maphead .chip {
+  padding: 3px 12px;
+  border-width: 2px;
+  font-size: 15px;
+}
+#map #mapbody {
+  display: contents;
 }
 
 /* ---- the journey ---- */
@@ -96,7 +151,7 @@
 }
 /* the path winds: every second stop sits lower */
 #map .mapstop:nth-child(odd) {
-  margin-top: 22px;
+  margin-top: var(--wind);
 }
 
 /* a stop: picture, name, and what it has to say */
@@ -304,90 +359,95 @@
   }
 }
 
-/* the 3-D bonus flight that belongs to a stop */
-#map .mapbonus {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  box-sizing: border-box;
-  width: auto;
-  min-width: 0;
-  min-height: 44px;
-  margin: 0;
-  padding: 4px 16px;
-  border-radius: 999px;
-  font-size: var(--name);
-  font-weight: bold;
-  line-height: 1.1;
-  background: #6aa4c4;
-  box-shadow: 0 4px 0 #4d84a4;
-  color: #fffaf0;
-  white-space: nowrap;
+/* a story just opened: its stop waits, still locked, while the plane flies in along the trail
+   (flyTo in ui/map.js), then pops open */
+#map .stopkey {
+  display: none;
 }
-#map .mapbonus.lock {
-  min-height: 0;
-  padding: 3px 10px;
-  background: rgba(255, 250, 236, 0.6);
-  border: 2px dashed #d9cbb0;
-  box-shadow: none;
-  color: #84705a;
-  font-size: var(--info);
-  font-weight: normal;
-  text-align: left;
+#map .arriving .stopkey {
+  display: grid;
 }
-#map .mapbonus.lock i {
-  display: block;
+#map .arriving .stoppic {
+  animation: none;
+  background: #e9dfc8;
+  box-shadow:
+    0 0 0 3px #d9cbb0,
+    0 6px 0 1px rgba(150, 130, 100, 0.35);
 }
-#map .mapbonus.lock .maplock {
-  width: 16px;
-  height: 16px;
+#map .arriving .stoppic > img:first-child {
+  filter: grayscale(0.55) sepia(0.25) brightness(1.08) contrast(0.8);
+  opacity: 0.6;
+}
+#map .arriving .stopgo {
+  visibility: hidden;
+}
+#map .stopplane.travel {
+  animation: none;
+}
+#map .arrived .stoppic {
+  animation:
+    mappop 0.5s ease-out,
+    mapglow 1.8s ease-in-out 0.5s infinite;
+}
+#map .arrived .stopgo {
+  animation: mappop 0.5s ease-out;
+}
+@keyframes mappop {
+  0% {
+    transform: scale(0.84);
+  }
+  55% {
+    transform: scale(1.12);
+  }
 }
 
-/* ---- the bar: always on screen ---- */
+/* ---- the bar: three doors, always on screen ---- */
 
 #map .mapbar {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: var(--pad) 12px calc(var(--pad) + 2px);
+  justify-content: center;
+  gap: 12px;
+  padding: var(--pad) 12px calc(var(--pad) + 4px);
   border-top: 3px dashed #e6c98a;
   background: rgba(255, 248, 228, 0.7);
 }
-#map .mapbar button {
-  flex: none;
+#map .maproom {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-width: 0;
+  max-width: 330px;
   min-height: var(--barh);
   margin: 0;
-  padding: 0 18px;
-  font-size: calc(var(--name) + 1px);
+  padding: 0 12px;
+  font-size: calc(var(--name) + 3px);
   box-shadow: 0 4px 0 #c4842c;
   white-space: nowrap;
 }
-#map .mapbar button.b {
+#map .maproom.b {
   box-shadow: 0 4px 0 #4d84a4;
 }
-#map .mapbar button:active {
+#map .maproom.v {
+  background: #a888c8;
+  box-shadow: 0 4px 0 #8364a4;
+}
+#map .maproom:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 #c4842c;
+  box-shadow: 0 1px 0 rgba(90, 59, 22, 0.4);
 }
-#map .mapbar .chestsvg {
-  width: 26px;
-  height: 26px;
-  margin-right: 5px;
-}
-#map .mapprog {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: calc(var(--name) + 1px);
-  color: #7a5a2c;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+#map .maproom svg {
+  flex: none;
+  display: block;
+  width: var(--roompic);
+  height: var(--roompic);
+  margin: 0;
 }
 #map .mapprog .mapstar {
-  margin-right: 5px;
+  margin-right: 2px;
 }
 #map .mapprog b {
   color: #a85b24;
@@ -397,16 +457,38 @@
 
 @media (min-width: 900px) and (min-height: 600px) {
   #map .card {
-    --d: min(15.5vw, 22vh);
+    --d: min(15.5vw, 20.5vh);
     --name: 18px;
     --info: 15px;
-    --barh: 56px;
-    --pad: 10px;
+    --barh: 72px;
+    --roompic: 50px;
+    --pad: 8px;
+    --wind: 22px;
     width: calc(100vw - 20px);
     height: calc(100vh - 20px);
     height: calc(100dvh - 20px);
     border-width: 5px;
     border-radius: 32px;
+  }
+  #map .maphead {
+    gap: 14px;
+    padding: 6px 20px;
+  }
+  #map .maphead h1 {
+    gap: 10px;
+    font-size: 32px;
+  }
+  #map #homeplane {
+    height: 52px;
+    max-width: 104px;
+  }
+  #diffslot {
+    min-height: 52px;
+  }
+  #map .maphead .chip {
+    padding: 4px 14px;
+    border-width: 3px;
+    font-size: 20px;
   }
   #map .maptrack {
     overflow: hidden;
@@ -429,7 +511,7 @@
   }
   /* the winding, per column so both rows wave the same way */
   #map .mapstop {
-    margin-top: calc(22px * var(--z));
+    margin-top: calc(var(--wind) * var(--z));
   }
   #map .stoppic {
     border-width: 6px;
@@ -453,10 +535,6 @@
     width: 22px;
     height: 22px;
   }
-  #map .mapbonus {
-    min-height: 48px;
-    padding: 4px 20px;
-  }
   #map .trailbed {
     stroke-width: 24px;
   }
@@ -469,17 +547,40 @@
     stroke-dasharray: 18 14;
   }
   #map .mapbar {
-    gap: 14px;
+    gap: 18px;
     padding-left: 20px;
     padding-right: 20px;
   }
-  #map .mapbar button {
-    padding: 0 26px;
+  #map .maproom {
+    gap: 12px;
+    font-size: 26px;
+    box-shadow: 0 5px 0 #c4842c;
+  }
+  #map .maproom.b {
+    box-shadow: 0 5px 0 #4d84a4;
+  }
+  #map .maproom.v {
+    box-shadow: 0 5px 0 #8364a4;
+  }
+}
+
+/* a narrow phone: the banner keeps room for the difficulty switch by saying less */
+@media (max-width: 720px) {
+  #map .maphead {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  #map .maphead h1 {
+    font-size: 19px;
+  }
+  #map .mapprog span {
+    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   #map .next .stoppic,
+  #map .arrived .stopgo,
   #map .stopplane {
     animation: none;
   }
@@ -487,20 +588,20 @@
 
 /* a phone held upright (not the game's way round, but the bar must still fit) */
 @media (max-width: 520px) {
-  #map .mapprog {
-    visibility: hidden;
-  }
   #map .mapbar {
     gap: 8px;
     padding-left: 8px;
     padding-right: 8px;
   }
-  #map .mapbar button {
-    padding: 0 12px;
+  #map .maproom {
+    padding: 0 6px;
     font-size: 15px;
   }
-  #map .mapbar .chestsvg {
-    width: 22px;
-    height: 22px;
+  #map .maproom svg {
+    display: none;
+  }
+  #map .maphead h1,
+  #map .mapprog {
+    display: none;
   }
 }

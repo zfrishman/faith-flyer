@@ -49,6 +49,7 @@ export const game = {
   MG: null, // the mini-game in progress
   deck: [], // Memory Match: the cards
   flips: [], // Memory Match: the cards currently face up
+  opened: -1, // the story the last finish opened for the first time, or -1 (the map flies the plane there)
   miniFrom: 'col', // the screen a mini-game was picked from: 'minis' (the list) or 'col' (the chest)
 
   // --- drawing flags ---

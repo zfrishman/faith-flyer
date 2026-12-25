@@ -133,12 +133,12 @@ test('the old ways in land on the right tab and close where they were opened', a
   await expect(selected(page)).toContainText('Animals');
   await expect(page.locator('#colc .colcard', { hasText: 'Lion' })).toBeVisible();
   await page.locator('#colc .chclose').click();
-  await expect(page.locator('#title')).toBeVisible();
+  await expect(page.locator('#map')).toBeVisible();
 
   await page.evaluate(() => window.openTrophies());
   await expect(selected(page)).toContainText('Trophies');
   await page.locator('#colc .chclose').click();
-  await expect(page.locator('#title')).toBeVisible();
+  await expect(page.locator('#map')).toBeVisible();
 
   await page.evaluate(() => window.openCol('map'));
   await expect(selected(page)).toContainText('Treasures');

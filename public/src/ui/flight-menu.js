@@ -35,13 +35,6 @@ function restartLevel() {
   startLevel(i);
 }
 
-function planesHome() {
-  game.pausedFrom = null;
-  game.st = 'menu';
-  show('title');
-  hud();
-}
-
 export function syncFlyMenu() {
   const b = $('flymenu');
   if (b) b.style.display = 'none';
@@ -58,10 +51,7 @@ export function wireFlightMenu() {
   };
   $('fmmap').onclick = (e) => {
     e.stopPropagation();
+    game.pausedFrom = null;
     openMap();
-  };
-  $('fmhome').onclick = (e) => {
-    e.stopPropagation();
-    planesHome();
   };
 }
