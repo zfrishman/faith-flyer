@@ -15,7 +15,9 @@ let bytes = 0;
 page.on('response', async (r) => {
   try {
     bytes += (await r.body()).length;
-  } catch {}
+  } catch {
+    // a redirect or an aborted request has no body to count
+  }
 });
 await page.addInitScript(() => {
   if (!localStorage.getItem('ff'))
