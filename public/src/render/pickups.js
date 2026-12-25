@@ -35,6 +35,32 @@ export function drawCan(x, y) {
   X.fill();
 }
 
+/**
+ * A lamp in a bubble that blinks above the plane while the tank is low (level 1) or nearly
+ * empty (level 2): the warning sits where the player is already looking.
+ */
+export function drawFuelCue(level) {
+  if (!level || game.st !== 'fly' || game.P.fuel <= 0) return;
+  // About 30 screen pixels across the middle on a tablet, and not lost on a phone.
+  const beat = 0.5 + 0.5 * Math.sin(game.t * (level === 2 ? 0.34 : 0.17)),
+    R = Math.min(60, 30 / vScale()),
+    x = game.P.x - game.cam + 10,
+    y = game.P.y - 70 - R - beat * 8;
+  X.save();
+  X.globalAlpha = 0.65 + 0.35 * beat;
+  X.fillStyle = '#fffaf0';
+  X.strokeStyle = level === 2 ? '#e2334a' : '#e07818';
+  X.lineWidth = R * 0.2;
+  X.beginPath();
+  X.arc(x, y, R, 0, 7);
+  X.fill();
+  X.stroke();
+  X.translate(x, y + R * 0.12);
+  X.scale(R / 46, R / 46);
+  drawCan(0, 0);
+  X.restore();
+}
+
 function heartPath(g, x, y, r) {
   g.beginPath();
   g.moveTo(x, y + r * 0.9);

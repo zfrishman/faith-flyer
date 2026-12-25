@@ -99,6 +99,28 @@ body.compact #slim .cluster {
 #hfill {
   background: linear-gradient(#ff9aa8, #e2334a);
 }
+/* A low tank beats slowly and a nearly empty one quickly, so the bar is noticed from the corner
+   of the eye. Only the size changes, which the browser can animate without repainting. */
+#fuelhud.low,
+#fuelhud.crit {
+  transform-origin: left center;
+  animation: fuelbeat 1s ease-in-out infinite;
+}
+#fuelhud.crit {
+  border-color: #c22a22;
+  animation-duration: 0.45s;
+}
+@keyframes fuelbeat {
+  50% {
+    transform: scale(1.12, 1.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #fuelhud.low,
+  #fuelhud.crit {
+    animation: none;
+  }
+}
 
 /* Blessings collected on this flight. */
 .blesspill {

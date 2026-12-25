@@ -263,3 +263,43 @@ for (const [name, w, h] of [SIZES[0], SIZES[2]]) {
     await game.expectHealthy();
   });
 }
+
+test('a low tank is announced: a message, a beating bar, and again when nearly empty', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  const game = await openGame(page);
+  await fly(page);
+  const state = () =>
+    page.evaluate(() => ({
+      toast: +document.getElementById('toast').style.opacity ? document.getElementById('toast').textContent : '',
+      cls: document.getElementById('fuelhud').className,
+    }));
+  const setFuel = (share) =>
+    page.evaluate((share) => {
+      const p = window.FF.p();
+      p.y = 300;
+      p.fuel = p.fuelMax * share;
+      window.FF.tick(2);
+    }, share);
+
+  await setFuel(0.6);
+  expect((await state()).toast).not.toMatch(/fuel/i);
+
+  await setFuel(0.3);
+  await page.waitForTimeout(120);
+  let s = await state();
+  expect(s.toast).toMatch(/Fuel is low/);
+  expect(s.cls).toContain('low');
+
+  await setFuel(0.1);
+  await page.waitForTimeout(120);
+  s = await state();
+  expect(s.toast).toMatch(/Almost out of fuel/);
+  expect(s.cls).toContain('crit');
+
+  // A lamp that refills the tank re-arms the warning.
+  await setFuel(0.8);
+  await setFuel(0.3);
+  await page.waitForTimeout(120);
+  expect((await state()).toast).toMatch(/Fuel is low/);
+  await game.expectHealthy();
+});

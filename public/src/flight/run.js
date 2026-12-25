@@ -183,6 +183,7 @@ export function step(k, dt) {
         (climbing ? 8 : 1.45) * dt * fuelUse() -
         (game.P.inHeat ? HEAT_FUEL_DRAIN * dt * fuelUse() : 0),
     );
+  warnLowFuel();
   if (game.P.wobT > 0) {
     game.P.wobT -= dt;
     game.P.vy += Math.sin(game.t * 0.9) * 0.55;
@@ -237,6 +238,29 @@ export function step(k, dt) {
     } else startBump();
   }
 }
+/** The share of the tank at which the fuel bar turns amber, and then red. The HUD uses the same. */
+export const FUEL_LOW = 0.34,
+  FUEL_CRIT = 0.16;
+
+/** 0 while there is plenty of fuel, 1 when it is low, 2 when it is nearly gone. */
+export function fuelAlarm() {
+  const P = game.P;
+  if (!P || !P.fuelMax) return 0;
+  const f = P.fuel / P.fuelMax;
+  return f <= FUEL_CRIT ? 2 : f <= FUEL_LOW ? 1 : 0;
+}
+
+// Says so, once, each time the tank drops to low and again when it is nearly empty. A lamp
+// that lifts the tank back above the line re-arms the warning.
+function warnLowFuel() {
+  const lvl = fuelAlarm(),
+    was = game.P.fuelWarn || 0;
+  game.P.fuelWarn = lvl;
+  if (lvl <= was || game.P.fuel <= 0) return;
+  toast(lvl === 2 ? 'Almost out of fuel! Find a lamp!' : 'Fuel is low. Grab a lamp!', 2400);
+  SFX.lowFuel(lvl);
+}
+
 // Smoke, dust and sparks left behind the plane fade and float away.
 function driftPuffs(dt) {
   if (!game.P.puffs) return;

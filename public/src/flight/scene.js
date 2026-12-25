@@ -7,9 +7,9 @@ import { G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { FINISH_M, areaIndex, ensureWorld, metersOf } from './world.js';
 import { NEAR_M, hud, messageRows, toast, toastShowing } from '../ui/hud.js';
-import { moveHazards, pickup, skid, step, stepBump } from './run.js';
+import { fuelAlarm, moveHazards, pickup, skid, step, stepBump } from './run.js';
 import { drawEdgeWarns } from '../render/hazards.js';
-import { drawGoodGlow, drawPlus } from '../render/pickups.js';
+import { drawFuelCue, drawGoodGlow, drawPlus } from '../render/pickups.js';
 import { THINGS, spotOf } from './things.js';
 import {
   bottomBanner,
@@ -108,6 +108,7 @@ export function draw() {
   drawTrail();
   drawPlaneShadow();
   drawPlane();
+  drawFuelCue(fuelAlarm());
   drawForeground();
   drawCrash();
   if (game.P.flash > 0) {

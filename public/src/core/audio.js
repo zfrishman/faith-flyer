@@ -50,6 +50,10 @@ export const SFX = {
     tone(420, 0.08, 'triangle', 0.1);
     tone(640, 0.12, 'sine', 0.08, 0, 0.05);
   },
+  // Two soft falling notes for low fuel, three for nearly empty: a nudge, not an alarm.
+  lowFuel(level) {
+    for (let i = 0; i <= level; i++) tone(520 - i * 70, 0.12, 'triangle', 0.09, 0, i * 0.16);
+  },
   pair() {
     [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.12, 'triangle', 0.1, 0, i * 0.07));
   },

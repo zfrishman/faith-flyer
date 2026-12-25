@@ -6,7 +6,7 @@ import { openCol } from './collection.js';
 import { G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { FINISH_M, metersOf } from '../flight/world.js';
-import { doBoost, pauseGame } from '../flight/run.js';
+import { FUEL_CRIT, FUEL_LOW, doBoost, pauseGame } from '../flight/run.js';
 import { takePhoto } from './photo.js';
 import { syncFlyMenu } from './flight-menu.js';
 import { maybeGrabTip } from '../render/launch.js';
@@ -139,8 +139,8 @@ function fuelHud() {
   }
   const frac = Math.max(0, Math.min(1, game.P.fuel / game.P.fuelMax));
   $('ffill').style.width = frac * 100 + '%';
-  el.classList.toggle('low', frac <= 0.34 && frac > 0.16);
-  el.classList.toggle('crit', frac <= 0.16);
+  el.classList.toggle('low', frac <= FUEL_LOW && frac > FUEL_CRIT);
+  el.classList.toggle('crit', frac <= FUEL_CRIT);
   const hf = game.P.hpMax ? Math.max(0, Math.min(1, game.P.hp / game.P.hpMax)) : 1;
   $('hfill').style.width = hf * 100 + '%';
   hh.classList.toggle('low', hf <= 0.45 && hf > 0.22);
