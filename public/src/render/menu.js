@@ -1,6 +1,6 @@
 import { game } from '../core/state.js';
 import { worldW } from '../core/view.js';
-import { heart } from './pickups.js';
+import { sparkle } from './pickups.js';
 
 export function drawMenu() {
   game.cam = 0;
@@ -15,5 +15,5 @@ export function drawMenu() {
       vx: 4,
     };
   const sw = worldW();
-  for (let i = 0; i < 4; i++) heart((i * 260 + 40) % sw, 160 + i * 70, 12);
+  for (let i = 0; i < 4; i++) sparkle((i * 260 + 40) % sw, 160 + i * 70, 12);
 }

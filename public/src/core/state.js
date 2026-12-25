@@ -22,7 +22,6 @@ export const game = {
   nextSeg: 0, // next stretch of the level still to be generated
   trail: [], // recent plane positions, for the smoke trail
   t: 0, // animation clock, in 60ths of a second
-  boostCd: 0, // seconds until the boost button works again
   banner: null, // short message shown across the top
   sceneNote: { i: -1, t: 0 }, // which scene title is on screen and for how long
 

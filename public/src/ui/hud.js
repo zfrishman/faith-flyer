@@ -6,7 +6,7 @@ import { openCol } from './collection.js';
 import { G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { FINISH_M, metersOf } from '../flight/world.js';
-import { FUEL_CRIT, FUEL_LOW, doBoost, pauseGame } from '../flight/run.js';
+import { FUEL_CRIT, FUEL_LOW, pauseGame } from '../flight/run.js';
 import { takePhoto } from './photo.js';
 import { syncFlyMenu } from './flight-menu.js';
 import { maybeGrabTip } from '../render/launch.js';
@@ -117,8 +117,6 @@ export function hud() {
   put('ptogo', 'textContent', (Math.ceil(left / 10) * 10).toLocaleString('en-US') + ' m to go');
   put('prog', 'near', near);
   put('prog', 'aria-valuenow', String(Math.round(into)));
-  const b = $('boost');
-  if (b) b.classList.toggle('off', game.st !== 'fly' || game.boostCd > 0 || game.P.fuel < 12);
   fuelHud();
 }
 
@@ -161,7 +159,7 @@ export function wireHudButtons() {
     e.stopPropagation();
     takePhoto();
   };
-  for (const id of ['cam', 'mute', 'pause', 'boost', 'chest']) {
+  for (const id of ['cam', 'mute', 'pause', 'chest']) {
     const n = $(id);
     if (!n) continue;
     n.addEventListener('touchstart', (e) => e.stopPropagation(), {
@@ -170,7 +168,6 @@ export function wireHudButtons() {
     n.addEventListener('pointerdown', (e) => e.stopPropagation());
   }
   $('pause').onclick = pauseGame;
-  $('boost').onclick = doBoost;
   $('chest').onclick = (e) => {
     e.preventDefault();
     e.stopPropagation();

@@ -58,7 +58,9 @@ export function draw() {
       X.translate(x, it.y || 0);
       X.scale(pop, pop);
       X.translate(-x, -(it.y || 0));
-      game.goldOn = 1;
+      // Treasures are washed gold. Anything with a look of its own (lamp, healing gift,
+      // rainbow) keeps its true colours, so its heart is red and its lamp matches the HUD's.
+      game.goldOn = T.look ? 0 : 1;
     }
     if (bad) {
       X.translate(Math.sin(game.t * 0.9 + (it.x || 0)) * 5, Math.sin(game.t * 1.5 + (it.x || 0)) * 2.5);
@@ -264,7 +266,6 @@ function hudKey() {
     Math.floor(metersOf(p.x) / 5), // the track moves a pixel about every 10 m
     game.runB,
     game.runBest,
-    game.boostCd > 0 || p.fuel < 12 ? 1 : 0,
     p.fuelMax ? Math.round((p.fuel / p.fuelMax) * 500) : 0,
     p.hpMax ? Math.round((p.hp / p.hpMax) * 500) : 0,
   ].join();
@@ -359,7 +360,7 @@ function fuelTip() {
     if (sx > 24 && sx < sw - 8) {
       G.fuelTip = true;
       save();
-      toast('Grab fuel to fly farther!', TIP_MS);
+      toast('Grab the lamps for fuel!', TIP_MS);
       return;
     }
   }
@@ -386,6 +387,12 @@ function areaTips() {
       G.tips.heat = true;
       save();
       toast('Stay away from the hot desert wind!', TIP_MS);
+      return;
+    }
+    if (it.k === 'rain' && !it.got && !G.tips.rain) {
+      G.tips.rain = true;
+      save();
+      toast('A rainbow! Fly through it to zoom!', TIP_MS);
       return;
     }
     if (it.k === 'heal' && !it.got && !G.tips.heal) {

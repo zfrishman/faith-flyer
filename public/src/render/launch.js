@@ -230,7 +230,7 @@ export function drawHoldTip() {
   bottomBanner('Hold to climb!');
 }
 
-/** True while the first-flight card ("Grab the gold hearts") is on screen. */
+/** True while the first-flight card (collect, fuel, fly around) is on screen. */
 export const tipShowing = () => !G.grabTip && (game.st === 'aim' || game.st === 'fly');
 
 export function maybeGrabTip() {

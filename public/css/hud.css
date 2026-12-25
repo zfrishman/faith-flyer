@@ -309,13 +309,6 @@ body.compact #slim .cluster {
   }
 }
 
-#slim #boost {
-  right: max(22px, env(safe-area-inset-right));
-}
-body.compact #slim #boost {
-  right: max(10px, env(safe-area-inset-right));
-}
-
 /* ---- Messages under the HUD ----------------------------------------------------------
    Three things can speak at once: the first-flight card, a toast, and the scene title (drawn
    on the canvas). Each takes the first free row, in that order, so none covers another or the
@@ -325,6 +318,40 @@ body.compact #slim #boost {
   padding: 6px 8px 6px 14px;
   font-size: 18px;
   white-space: nowrap;
+}
+/* The first-flight card is three pictures with a word each: collect, fuel, fly around. */
+#grabtip .tipitem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 10px;
+  padding: 4px 12px 4px 8px;
+  border-radius: 999px;
+  border: 2px solid #e6a82e;
+  background: #fff1c4;
+  vertical-align: middle;
+}
+#grabtip .tipitem.fuel {
+  border-color: #46b45a;
+  background: #e4f7d8;
+}
+#grabtip .tipitem.avoid {
+  border-color: #e2334a;
+  background: #ffe1e1;
+}
+#grabtip .tipitem svg {
+  width: 1.5em;
+  height: 1.5em;
+}
+#grabtip .tipitem i {
+  font-style: normal;
+  font-size: 1.25em;
+  line-height: 1;
+}
+body.compact #grabtip .tipitem {
+  margin-right: 6px;
+  padding: 2px 8px 2px 5px;
+  gap: 4px;
 }
 #grabtip button {
   min-height: 48px;

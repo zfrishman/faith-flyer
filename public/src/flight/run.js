@@ -87,7 +87,6 @@ export function startRun() {
   game.aim = null;
   game.touch = null;
   game.trail = [];
-  game.boostCd = 0;
   ensureWorld(0);
   show(null);
   hud();
@@ -137,6 +136,26 @@ const FEEL = {
   diveSpeed: 0.13, // forward speed gained per unit of descent (and lost per unit of climb)
   tilt: 0.62, // how much of the true flight angle the picture leans
 };
+// The one power-up: flying through a rainbow. For `seconds` the plane is `speed` faster and
+// burns no fuel, and it leaves a trail in the rainbow's colours.
+const RAINBOW = { seconds: 3.2, speed: 2.4, bless: 6 };
+const RAINBOW_COLOURS = ['#e86b6b', '#f0c14a', '#7ec87a', '#6aa4e0', '#b48ad4'];
+let trailIn = 0,
+  trailN = 0;
+function rainbowTrail(dt) {
+  trailIn -= dt;
+  if (trailIn > 0) return;
+  trailIn = 0.05;
+  if (!game.P.puffs) game.P.puffs = [];
+  game.P.puffs.push({
+    x: game.P.x - 50,
+    y: game.P.y + ((trailN % 5) - 2) * 7,
+    a: 0.8,
+    spark: 1,
+    c: RAINBOW_COLOURS[trailN++ % 5],
+  });
+}
+
 // Extra fuel burned per second while flying through desert heat.
 const HEAT_FUEL_DRAIN = 4;
 
@@ -147,7 +166,7 @@ export function step(k, dt) {
   const hpF = game.P.hpMax ? Math.max(0, Math.min(1, game.P.hp / game.P.hpMax)) : 1;
   if (powered) {
     // Diving trades height for speed and climbing gives some back.
-    const spd = speed() + (game.P.boost > 0 ? 1.6 : 0) + game.P.vy * FEEL.diveSpeed;
+    const spd = speed() + (game.P.boost > 0 ? RAINBOW.speed : 0) + game.P.vy * FEEL.diveSpeed;
     game.P.vx += (spd - game.P.vx) * 0.08 * k;
   } else game.P.vx += (3.2 - game.P.vx) * 0.035 * k;
   const climbMul = 0.7 + 0.3 * hpF;
@@ -176,7 +195,8 @@ export function step(k, dt) {
     game.P.y += (top - game.P.y) * 0.4;
     if (game.P.vy < 0) game.P.vy *= 0.5;
   }
-  if (game.P.fuel > 0)
+  // A rainbow carries the plane: no fuel is burned while its boost lasts.
+  if (game.P.fuel > 0 && !(game.P.boost > 0))
     game.P.fuel = Math.max(
       0,
       game.P.fuel -
@@ -189,8 +209,10 @@ export function step(k, dt) {
     game.P.vy += Math.sin(game.t * 0.9) * 0.55;
   }
   if (game.P.assist > 0) game.P.assist -= dt;
-  if (game.P.boost > 0) game.P.boost -= dt;
-  if (game.boostCd > 0) game.boostCd -= dt;
+  if (game.P.boost > 0) {
+    game.P.boost -= dt;
+    rainbowTrail(dt);
+  }
   if (game.P.inv > 0) game.P.inv -= dt;
   if (game.P.flash > 0) game.P.flash = Math.max(0, game.P.flash - dt * 1.5);
   if (game.P.hitFlash > 0) game.P.hitFlash = Math.max(0, game.P.hitFlash - dt * 2.1);
@@ -423,7 +445,9 @@ export function pickup(it) {
   const R =
     it.k === 'heal'
       ? 160
-      : it.k === 'f'
+      : it.k === 'rain'
+        ? 130 // as wide as it is drawn
+        : it.k === 'f'
         ? fuelR()
         : it.k === 'b'
           ? collectR() + (it.big ? 44 : 28)
@@ -504,8 +528,8 @@ export function pickup(it) {
     }
     burstAt(it.x, it.y, it.rare ? 14 : 7, !!it.rare);
   } else if (it.k === 'rain') {
-    game.runB += pay(6);
-    game.P.boost = 2.4;
+    game.runB += pay(RAINBOW.bless);
+    game.P.boost = RAINBOW.seconds;
     game.P.vy -= 1.2;
     SFX.win();
     toast('Rainbow boost!');
@@ -659,16 +683,4 @@ export function resume() {
   show(null);
   hud();
   maybeGrabTip();
-}
-export function doBoost(e) {
-  if (e) {
-    e.preventDefault();
-    e.stopPropagation();
-  }
-  if (game.st !== 'fly' || !game.P || game.boostCd > 0 || game.P.fuel < 12) return;
-  game.P.fuel = Math.max(0, game.P.fuel - 12);
-  game.P.boost = Math.max(game.P.boost || 0, 1.2);
-  game.boostCd = 3.4;
-  SFX.whoosh();
-  hud();
 }

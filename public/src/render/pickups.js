@@ -1,4 +1,4 @@
-// Things worth flying into: blessings, fuel, hearts, treasures.
+// Things worth flying into: blessings, fuel, healing gifts, treasures, the rainbow.
 import { game } from '../core/state.js';
 import { X, vScale } from '../core/view.js';
 import { GY } from '../data/constants.js';
@@ -69,13 +69,27 @@ function heartPath(g, x, y, r) {
   g.closePath();
 }
 
-export function heart(x, y, r) {
-  X.fillStyle = '#e7a52e';
-  X.strokeStyle = '#3a2410';
-  X.lineWidth = Math.max(2.5, r * 0.22);
-  heartPath(X, x, y, r);
-  X.fill();
+/** A four-pointed sparkle: the shape of a blessing, here and on every counter. */
+function sparklePath(g, x, y, r) {
+  const w = r * 0.16; // how far the waist is from the centre: smaller is spikier
+  g.beginPath();
+  g.moveTo(x, y - r);
+  g.quadraticCurveTo(x + w, y - w, x + r, y);
+  g.quadraticCurveTo(x + w, y + w, x, y + r);
+  g.quadraticCurveTo(x - w, y + w, x - r, y);
+  g.quadraticCurveTo(x - w, y - w, x, y - r);
+  g.closePath();
+}
+
+/** A small plain gold sparkle, for decoration. */
+export function sparkle(x, y, r) {
+  X.fillStyle = '#ffc02e';
+  X.strokeStyle = '#6a3508';
+  X.lineJoin = 'round';
+  X.lineWidth = Math.max(2, r * 0.18);
+  sparklePath(X, x, y, r);
   X.stroke();
+  X.fill();
 }
 
 function drawArrow(x, y) {
@@ -347,7 +361,7 @@ export function drawBanner(it) {
 }
 
 // --- Ready-made pictures -------------------------------------------------------------------
-// Glows, rays, the blessing heart and the "+3" numbers are painted once into small canvases
+// Glows, rays, the blessing and the "+3" numbers are painted once into small canvases
 // and drawn as pictures. A gradient built while flying makes the browser build a graphics
 // program the first time it is seen, which froze a flight for 0.2 s when the first rare
 // treasure appeared; a picture is also far cheaper per pickup.
@@ -461,7 +475,7 @@ function raySprite(kind) {
   return sprites[key];
 }
 
-/** The blessing: a fat gold heart with a soft light behind it. */
+/** The blessing: a fat gold sparkle with a little one beside it and a soft light behind. */
 function heartSprite() {
   if (sprites.heart) return sprites.heart;
   const g = blank('heart', HEART_PX * 2),
@@ -473,22 +487,26 @@ function heartSprite() {
   g.fillStyle = halo;
   g.fillRect(0, 0, c * 2, c * 2);
   g.lineJoin = 'round';
-  heartPath(g, c, c, HEART_R);
-  g.strokeStyle = '#fffbe6';
-  g.lineWidth = 15;
-  g.stroke();
-  g.strokeStyle = '#6a3508';
-  g.lineWidth = 8;
-  g.stroke();
   const fill = g.createLinearGradient(0, c - HEART_R, 0, c + HEART_R);
-  fill.addColorStop(0, '#ffe98a');
-  fill.addColorStop(0.55, '#ffc02e');
+  fill.addColorStop(0, '#fff0a0');
+  fill.addColorStop(0.5, '#ffc02e');
   fill.addColorStop(1, '#f08a12');
-  g.fillStyle = fill;
-  g.fill();
-  g.fillStyle = 'rgba(255,255,255,.75)';
+  const one = (x, y, r, thick) => {
+    sparklePath(g, x, y, r);
+    g.strokeStyle = '#fffbe6';
+    g.lineWidth = thick * 1.9;
+    g.stroke();
+    g.strokeStyle = '#6a3508';
+    g.lineWidth = thick;
+    g.stroke();
+    g.fillStyle = fill;
+    g.fill();
+  };
+  one(c - 4, c + 4, HEART_R * 1.12, 8);
+  one(c + HEART_R * 0.78, c - HEART_R * 0.74, HEART_R * 0.4, 5);
+  g.fillStyle = 'rgba(255,255,255,.8)';
   g.beginPath();
-  g.ellipse(c - HEART_R * 0.5, c - HEART_R * 0.3, HEART_R * 0.2, HEART_R * 0.3, -0.5, 0, 7);
+  g.ellipse(c - 4, c + 4, HEART_R * 0.13, HEART_R * 0.34, 0, 0, 7);
   g.fill();
   return sprites.heart;
 }
@@ -588,10 +606,9 @@ export function burstAt(x, y, n, gold) {
   }
 }
 
-/** An animal ('a') or a trophy ('t'): a picture, the trophy with a small heart behind it. */
+/** An animal ('a') or a trophy ('t'): its picture. */
 export function drawTreasure(it, x) {
   const im = IMG[it.id];
-  if (it.k === 't') heart(x, it.y, 8);
   if (ready(im)) {
     const w = it.k === 'a' ? 76 : 54,
       h = (w * im.height) / Math.max(1, im.width);
@@ -607,12 +624,28 @@ export function drawUpdraft(it, x) {
   X.fill();
 }
 
+const RAINBOW_BANDS = ['#e86b6b', '#f0a04a', '#f0c14a', '#7ec87a', '#6aa4e0'];
+
+/** The rainbow: a wide arch of five bands with a cloud at each foot, and turning rays behind. */
 export function drawRainbow(it, x) {
-  X.lineWidth = 6;
-  ['#e86b6b', '#f0c14a', '#7ec87a', '#6aa4e0'].forEach((col, i) => {
+  const y = it.y + 26;
+  drawRays('big', x, it.y, 120);
+  X.lineWidth = 10;
+  RAINBOW_BANDS.forEach((col, i) => {
     X.strokeStyle = col;
     X.beginPath();
-    X.arc(x, it.y + 30, 28 + i * 7, Math.PI, 0);
+    X.arc(x, y, 62 - i * 9.5, Math.PI, 0);
     X.stroke();
   });
+  X.fillStyle = '#fff';
+  X.strokeStyle = 'rgba(90,110,150,.55)';
+  X.lineWidth = 2;
+  for (const sx of [-1, 1]) {
+    X.beginPath();
+    X.arc(x + sx * 42, y + 2, 15, 0, 7);
+    X.arc(x + sx * 60, y + 6, 12, 0, 7);
+    X.arc(x + sx * 26, y + 6, 11, 0, 7);
+    X.stroke();
+    X.fill();
+  }
 }

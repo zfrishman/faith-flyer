@@ -303,3 +303,63 @@ test('a low tank is announced: a message, a beating bar, and again when nearly e
   expect((await state()).toast).toMatch(/Fuel is low/);
   await game.expectHealthy();
 });
+
+test('a rainbow is the one power-up: faster for a few seconds and no fuel burned', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  const game = await openGame(page);
+  await fly(page);
+  expect(await page.locator('#boost').count()).toBe(0); // the old boost button is gone
+  const seen = await page.evaluate(() => {
+    const rains = window.FF.items().filter((it) => it.k === 'rain');
+    const p = window.FF.p();
+    p.inv = 99;
+    window.FF.jump(rains[0].x - 30, rains[0].y);
+    window.FF.tick(1);
+    const fuel = p.fuel,
+      boost = p.boost;
+    window.FF.hold(true);
+    window.FF.tick(60); // one second of climbing, which would burn 8 fuel
+    const burned = fuel - p.fuel,
+      fast = p.vx;
+    // The same climb once the boost has worn off.
+    window.FF.hold(false);
+    window.FF.tick(200);
+    p.y = rains[0].y;
+    window.FF.hold(true);
+    window.FF.tick(60);
+    return { n: rains.length, boost, burned, calm: p.vx, fast, got: rains[0].got, left: p.boost };
+  });
+  expect(seen.n).toBe(2);
+  expect(seen.got).toBe(1);
+  expect(seen.boost).toBeGreaterThan(2.5);
+  expect(seen.burned).toBe(0);
+  expect(seen.left).toBeLessThanOrEqual(0);
+  expect(seen.fast).toBeGreaterThan(seen.calm + 1);
+  await game.expectHealthy();
+});
+
+test('every story has a healing gift half-way as well as near the end, clear of hazards', async ({ page }) => {
+  const game = await openGame(page);
+  for (const level of [0, 3, 6, 9]) {
+    const heals = await page.evaluate((level) => {
+      window.startLevel(level);
+      window.FF.launch(-150, 100);
+      window.FF.tick(1);
+      const p = window.FF.p();
+      p.inv = 999;
+      const all = window.FF.items();
+      return all
+        .filter((it) => it.k === 'heal')
+        .map((h) => ({
+          m: Math.round(h.x / 8),
+          // a hazard whose resting place is within reach of the gift
+          crowded: all.some(
+            (it) => it !== h && 'phase' in it && Math.abs(it.x - h.x) < 120 && Math.abs((it.y || 0) - h.y) < 70,
+          ),
+        }));
+    }, level);
+    expect(heals.map((h) => h.m)).toEqual([2500, 4720]);
+    expect(heals[0].crowded).toBe(false);
+  }
+  await game.expectHealthy();
+});

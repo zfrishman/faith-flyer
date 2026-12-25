@@ -66,6 +66,7 @@ function buildSegment() {
   placeCols(id);
   placeHazards(id, hard);
   placeHeal(id);
+  placeRainbows();
   game.things.push({
     x: FINISH_M * M,
     y: 360,
@@ -393,14 +394,54 @@ function placeHazards(id, hard) {
   else placeStoryHaz(id);
 }
 
+/**
+ * The height, as a share of the sky, that is farthest from every hazard, lamp and treasure
+ * near `m` metres along. Gifts are put there, so that reaching one never means flying into
+ * something and no gift sits on top of another.
+ */
+function clearHeight(m) {
+  const near = game.things.filter(
+    (it) => (THINGS[it.k]?.bad || THINGS[it.k]?.good) && Math.abs((it.x0 ?? it.x) / M - m) < 130,
+  );
+  let best = 0.42,
+    room = -1;
+  for (const p of [0.42, 0.3, 0.55, 0.2, 0.68]) {
+    const y = bandY(p);
+    const r = Math.min(
+      999,
+      ...near.map((it) => {
+        const [a, b] = THINGS[it.k].bad ? dangerSpan(it) : [it.y - 130, it.y + 130];
+        return y < a ? a - y : y > b ? y - b : 0;
+      }),
+    );
+    if (r > room) {
+      room = r;
+      best = p;
+    }
+  }
+  return best;
+}
+
+/** Where the healing gifts are: one half-way, where a hurt plane needs it, and one near the end. */
+export const HEAL_AT = [LEVEL_M * 0.5, LEVEL_M - 280];
+
 function placeHeal(id) {
-  game.things.push({
-    k: 'heal',
-    kind: id === 0 ? 'fruit' : id === 1 ? 'ring' : 'jar',
-    x: (LEVEL_M - 280) * M,
-    y: bandY(0.42),
-    got: 0,
-  });
+  HEAL_AT.forEach((m, n) =>
+    game.things.push({
+      k: 'heal',
+      kind: id === 0 ? 'fruit' : id === 1 ? 'ring' : 'jar',
+      x: m * M,
+      y: bandY(n ? 0.42 : clearHeight(m)),
+      got: 0,
+    }),
+  );
+}
+
+/** Where the rainbows are: the game's one power-up, twice in every story. */
+export const RAINBOW_AT = [1350, 3450];
+
+function placeRainbows() {
+  for (const m of RAINBOW_AT) game.things.push({ k: 'rain', x: m * M, y: bandY(clearHeight(m)), got: 0 });
 }
 
 let pruneIn = 0; // steps until things far behind the plane are next cleared away

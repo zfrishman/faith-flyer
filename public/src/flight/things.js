@@ -2,7 +2,7 @@
 //
 //   good   worth flying into: drawn with a glow and a gentle bob
 //   look   which glow a good thing gets (see LOOKS in render/pickups.js); 'none' for the
-//          blessing, which is its own picture. Left out: gold, or the rare look if it is rare
+//          blessing and the rainbow, which are their own pictures. Left out: gold, or the rare look if it is rare
 //   bad    hurts or pushes: drawn with a wobble, and announced at the screen edge
 //   big    drawn enlarged around its spot so it reads at a glance
 //   spot   where the danger is, for the enlargement and the edge warning
@@ -64,7 +64,8 @@ export const THINGS = {
   col: { good: true, draw: (it, x) => !it.got && drawCol(x, it) },
   a: { good: true, draw: (it, x) => !it.got && drawTreasure(it, x) },
   t: { good: true, draw: (it, x) => !it.got && drawTreasure(it, x) },
-  rain: { good: true, draw: (it, x) => !it.got && drawRainbow(it, x) },
+  // The rainbow is its own picture, rays and all, so it gets no ring of light.
+  rain: { good: true, look: 'none', draw: (it, x) => !it.got && drawRainbow(it, x) },
 
   // ---- scenery and helpers ----
   up: { draw: drawUpdraft },
