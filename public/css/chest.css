@@ -1,4 +1,5 @@
-/* The Treasure Chest: a fixed top bar with the way out, one story in full, then a tile per story. */
+/* The Collection: a fixed top bar with three tabs and the way out; only the tab's content scrolls.
+   Treasures shows one story in full and a tile per story; Animals and Trophies are grids of cards. */
 #colc {
   display: flex;
   flex-direction: column;
@@ -7,8 +8,10 @@
   box-sizing: border-box;
   padding: 0;
   overflow: hidden;
-  max-height: calc(100vh - 16px);
-  max-height: calc(100dvh - 16px);
+  /* One height for every tab, so the top bar does not move when the tab changes. */
+  height: min(800px, calc(100vh - 16px));
+  height: min(800px, calc(100dvh - 16px));
+  max-height: none;
 }
 #colc .chtop {
   flex: none;
@@ -19,19 +22,54 @@
   border-bottom: 3px solid #ead3a0;
   background: rgba(255, 248, 232, 0.7);
 }
-#colc .chtop .chestsvg {
-  width: 44px;
-  height: 44px;
-  flex: none;
-}
-#colc .chtop .lid {
-  transform: translate(-2px, -8px) rotate(-52deg);
-}
 #colc .chtop h2 {
-  flex: 1;
+  flex: none;
   margin: 0;
   text-align: left;
-  font-size: clamp(22px, 3vw, 32px);
+  font-size: clamp(22px, 2.8vw, 30px);
+}
+#colc .chtabs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+#colc .chtab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 16px;
+  border: 3px solid transparent;
+  background: #fff8e8;
+  color: #8a5a22;
+  box-shadow: 0 4px 0 #e0c48a;
+  font-size: clamp(16px, 1.9vw, 21px);
+  white-space: nowrap;
+}
+#colc .chtab.sel {
+  background: #e7a23c;
+  color: #fffaf0;
+  border-color: #a8641a;
+  box-shadow: inset 0 3px 0 rgba(120, 72, 28, 0.25);
+}
+#colc .chtab:active {
+  transform: none;
+}
+#colc .chtab i {
+  font-style: normal;
+  font-size: 1.25em;
+  line-height: 1;
+}
+#colc .chtab .chestsvg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  margin: 0;
 }
 #colc .chclose {
   flex: none;
@@ -193,22 +231,142 @@
   color: #3f7a36;
   font-weight: bold;
 }
+#colc .chlead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 16px;
+  margin: 0 2px 10px;
+  text-align: left;
+}
+#colc .chlead p {
+  margin: 0;
+  font-size: clamp(15px, 1.8vw, 19px);
+  line-height: 1.3;
+  color: #8a6a3a;
+}
+#colc .chlead .chcount {
+  font-size: clamp(18px, 2.3vw, 24px);
+  color: #7a4e0e;
+}
+#colc .colshelves {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px 20px;
+}
+#colc .colshelf .chall {
+  margin-top: 0;
+}
+#colc .colshelf .colgrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#colc .colgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 10px;
+}
+#colc .colcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  margin: 0;
+  min-width: 0;
+  min-height: 124px;
+  padding: 8px 6px;
+  border-radius: 16px;
+  background: #fff8e8;
+  color: #5a3b16;
+  box-shadow: 0 4px 0 #e0c48a;
+  font-size: 16px;
+  font-weight: bold;
+  line-height: 1.2;
+  text-align: center;
+}
+#colc .colcard img {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  display: block;
+}
+#colc .colcard.lock {
+  background: #efe6d4;
+  color: #8a7b68;
+  font-size: 34px;
+  box-shadow: none;
+  border: 2px dashed #d8c7a4;
+}
+/* A tablet has the room for big animal pictures and two shelves of trophies side by side. */
+@media (min-width: 900px) and (min-height: 521px) {
+  #colc .colshelves {
+    grid-template-columns: 1fr 1fr;
+  }
+  #colc .colgrid.big {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #colc .colgrid.big .colcard {
+    min-height: 186px;
+    font-size: 19px;
+  }
+  #colc .colgrid .colcard.lock {
+    font-size: 44px;
+  }
+  #colc .colgrid.big .colcard img {
+    width: 124px;
+    height: 124px;
+  }
+  #colc .colshelf .colcard {
+    min-height: 200px;
+  }
+  #colc .colshelf .colcard img {
+    width: 96px;
+    height: 96px;
+  }
+}
 @media (max-height: 520px) {
   #colc {
-    max-height: calc(100dvh - 8px);
+    height: calc(100dvh - 8px);
     border-width: 3px;
     border-radius: 22px;
   }
   #colc .chtop {
     padding: 5px 8px 5px 12px;
+    gap: 8px;
   }
-  #colc .chtop .chestsvg {
-    width: 34px;
-    height: 34px;
+  #colc .chtop h2 {
+    font-size: 20px;
+  }
+  #colc .chtabs {
+    gap: 6px;
+  }
+  #colc .chtab {
+    min-height: 44px;
+    padding: 3px 10px;
+    gap: 4px;
+    font-size: 15px;
+  }
+  #colc .chtab .chestsvg {
+    width: 24px;
+    height: 24px;
   }
   #colc .chclose {
     min-height: 44px;
-    padding: 4px 18px;
+    padding: 4px 14px;
+    font-size: 17px;
+  }
+  #colc .colgrid {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px;
+  }
+  #colc .colcard {
+    min-height: 104px;
+    font-size: 15px;
+  }
+  #colc .colcard img {
+    width: 60px;
+    height: 60px;
   }
   #colc .chbody {
     padding: 8px 10px 10px;

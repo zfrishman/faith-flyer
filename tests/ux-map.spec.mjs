@@ -183,7 +183,7 @@ test('each 3-D bonus flight sits at its own story stop', async ({ page }) => {
 test('the bar leads to the collection, the workshop and home', async ({ page }) => {
   await openMapWith(page, SAVES['mid-game']);
   await page.locator('#map .mapbar button', { hasText: 'Collection' }).click();
-  await expect(page.locator('#colc h2')).toHaveText('Treasure Chest');
+  await expect(page.locator('#colc h2')).toHaveText('Collection');
   await expect(page.locator('#map')).not.toHaveClass(/on/);
   await page.evaluate(() => window.openMap());
   await page.locator('#map .mapbar button', { hasText: 'Workshop' }).click();
