@@ -4,8 +4,10 @@ import { LEVEL_M, M } from '../data/constants.js';
 import { LAST_LEVEL, LEVELS } from '../data/levels.js';
 import { IMG, ready } from '../core/assets.js';
 import { G, save } from '../core/save.js';
+import { paintIco } from '../render/item-icons.js';
 import { SFX } from '../core/audio.js';
 import { show } from '../ui/hud.js';
+import { distanceBonus } from './run.js';
 
 export function finishX() {
   return (LEVEL_M + 40) * M;
@@ -19,7 +21,10 @@ export function startCut() {
   const m = LEVEL_M;
   if (m > (G.lb[game.cur] || 0)) G.lb[game.cur] = m;
   if (m > G.best) G.best = m;
-  G.b += game.runB + (8 + game.cur * 5);
+  // A finish pays everything a crash at the same spot would (pickups and distance) plus the
+  // level's prize, so reaching the gate is never worth less than falling short of it.
+  game.winB = game.runB + 8 + game.cur * 5 + distanceBonus(m);
+  G.b += game.winB;
   game.runB = 0;
   if (game.cur < LAST_LEVEL) G.open = Math.max(G.open || 0, Math.min(LAST_LEVEL, game.cur + 1));
   const key = LEVELS[game.cur].key;
@@ -30,7 +35,7 @@ export function startCut() {
   game.P.gateY = bandY(0.46);
   game.P.x = game.P.gateX - worldW() * 0.42;
   game.cam = Math.max(0, game.P.gateX - worldW() * 0.5);
-  SFX.win();
+  SFX.fanfare();
 }
 
 export function stepCut(dt) {
@@ -117,7 +122,12 @@ function openFinishStory() {
   const end = L.endSrc || (L.scenes && L.scenes[3] && L.scenes[3].key === 'e4' ? 'art/eden-4.webp' : '');
   const title = L.scenes && L.scenes[3] ? L.scenes[3].title : 'The ending';
   const art = end ? `<img class="storyart" src="${end}" alt="${title}">` : '';
+  const after = LEVELS[game.cur + 1];
+  const next = after
+    ? `<button class="g xl" type="button" onclick="startLevel(${game.cur + 1})">Next story: ${after.n}</button><div class="minirow"><button class="b" type="button" onclick="openMap()">Map</button><button type="button" data-ico="tool" onclick="openShop()">Workshop</button></div>`
+    : `<p class="bigstat"><b>You finished every story!</b></p><button class="g xl" type="button" onclick="openTrophies()">Trophy Case</button><div class="minirow"><button class="b" type="button" onclick="openMap()">Map</button></div>`;
   $('storyc').innerHTML =
-    `${art}<h2>You finished ${L.n}!</h2><p><b>${title}</b></p>${extra}${tale}<p class="verse">"${L.verse}"<br><b>— ${L.ref}</b></p><button class="g xl" type="button" onclick="openMap()">Back to map</button>`;
+    `${art}<h2>You finished ${L.n}!</h2><p><b>${title}</b></p>${extra}${tale}<p class="verse">"${L.verse}"<br><b>— ${L.ref}</b></p><p class="bigstat">Blessings earned: <b>${game.winB}</b> ✨</p>${next}`;
   show('story');
+  paintIco();
 }

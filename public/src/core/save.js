@@ -45,6 +45,7 @@ export function loadSavedGame() {
     if (G.muted == null) G.muted = false;
     if (G.hint == null) G.hint = false;
     if (G.fuelTip == null) G.fuelTip = false;
+    if (G.holdTip == null) G.holdTip = false;
     if (G.owned == null) G.owned = G.plane | 0;
     G.owned = Math.max(0, Math.min(PLANES.length - 1, G.owned | 0));
     if (G.fly == null) G.fly = G.owned;

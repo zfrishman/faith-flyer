@@ -29,7 +29,7 @@ import {
   drawVine,
 } from '../render/hazards.js';
 import { GOODK, drawBanner, drawCan, drawCol, drawGoodGlow, drawHeal, heart } from '../render/pickups.js';
-import { drawArc, drawFinMark, drawFlag, drawSling, drawSpeed } from '../render/launch.js';
+import { drawArc, drawFinMark, drawFlag, drawHoldTip, drawSling, drawSpeed } from '../render/launch.js';
 import { drawCrash, drawPlane, drawPlaneShadow, drawTrail } from '../render/plane.js';
 import { drawDepth, drawForeground } from '../render/backdrop.js';
 import { drawCourseGate, startCut, stepCut } from './finish.js';
@@ -219,6 +219,7 @@ export function draw() {
     X.fillText(msg, sw / 2, by + 46);
     X.textAlign = 'left';
   }
+  drawHoldTip();
   drawEdgeWarns(sw);
   drawFlightNotes(sw);
 }
@@ -352,6 +353,8 @@ export function update(dt) {
     C.dataset.ww = String(Math.round(worldW()));
   }
 }
+// Teaching tips stay up long enough for a new reader.
+const TIP_MS = 3000;
 function noteScene(dt) {
   if (!LEVELS[game.cur] || !LEVELS[game.cur].scenes || !game.P) return;
   const info = sceneAt(game.cur, metersOf(game.P.x));
@@ -371,7 +374,7 @@ function fuelTip() {
     if (sx > 24 && sx < sw - 8) {
       G.fuelTip = true;
       save();
-      toast('Grab fuel to fly farther!');
+      toast('Grab fuel to fly farther!', TIP_MS);
       return;
     }
   }
@@ -385,25 +388,25 @@ function areaTips() {
     if (it.k === 'sn' && !G.tips.snake) {
       G.tips.snake = true;
       save();
-      toast('Watch out for the snakes!');
+      toast('Watch out for the snakes!', TIP_MS);
       return;
     }
     if (it.k === 'storm' && !G.tips.bolt) {
       G.tips.bolt = true;
       save();
-      toast('Dodge the lightning!');
+      toast('Dodge the lightning!', TIP_MS);
       return;
     }
     if (it.k === 'heat' && !G.tips.heat) {
       G.tips.heat = true;
       save();
-      toast('Stay away from the hot desert wind!');
+      toast('Stay away from the hot desert wind!', TIP_MS);
       return;
     }
     if (it.k === 'heal' && !it.got && !G.tips.heal) {
       G.tips.heal = true;
       save();
-      toast('A gift ahead — it fills your health!');
+      toast('A gift ahead — it fills your health!', TIP_MS);
       return;
     }
   }

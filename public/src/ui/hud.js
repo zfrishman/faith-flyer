@@ -18,6 +18,8 @@ export function show(id) {
     if (n) n.classList.add('on');
   }
   if ($('grabtip')) $('grabtip').style.display = 'none';
+  // A message from the flight must not sit on top of a screen that has just opened.
+  if (id) $('toast').style.display = 'none';
   fuelHud();
   if (typeof syncFlyMenu === 'function') syncFlyMenu();
   if (id === 'title') syncTitle();
@@ -25,12 +27,13 @@ export function show(id) {
 
 let toastT;
 
-export function toast(msg) {
+/** Shows a short message below the HUD. Teaching tips pass a longer time, in milliseconds. */
+export function toast(msg, ms = 1800) {
   const el = $('toast');
   el.textContent = msg;
   el.style.display = 'block';
   clearTimeout(toastT);
-  toastT = setTimeout(() => (el.style.display = 'none'), 800);
+  toastT = setTimeout(() => (el.style.display = 'none'), ms);
 }
 
 export function hud() {

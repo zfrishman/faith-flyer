@@ -6,7 +6,7 @@ import { loadCoreArt } from './core/assets.js';
 import { loadSavedGame } from './core/save.js';
 import { show, wireHudButtons } from './ui/hud.js';
 import { resume, startLevel, startRun } from './flight/run.js';
-import { buyPlane, buyUp, openShop, pickPlane } from './ui/shop.js';
+import { buyPlane, buyUp, openShop, pickPlane, shopFly } from './ui/shop.js';
 import { openBook, openStory, openTrophies, trophyNote } from './ui/book.js';
 import { closePhoto, takePhoto } from './ui/photo.js';
 import { listenForTouch } from './core/input.js';
@@ -58,6 +58,7 @@ Object.assign(window, {
   resume,
   resumeMatchTurn,
   retryWild,
+  shopFly,
   show,
   startLevel,
   startMatch,

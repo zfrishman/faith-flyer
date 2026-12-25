@@ -1,6 +1,6 @@
 // The start and end of a flight: sling, aim arc, speed lines, finish marker.
 import { game } from '../core/state.js';
-import { $, X, vOff, vScale, worldH, worldW } from '../core/view.js';
+import { $, H, X, vOff, vScale, worldH, worldW } from '../core/view.js';
 import { GY } from '../data/constants.js';
 import { G, save } from '../core/save.js';
 import { speed } from '../flight/plane-stats.js';
@@ -126,6 +126,54 @@ export function drawFinMark(x) {
   X.lineWidth = 6;
   X.strokeRect(x - 18, 250, 36, 220);
   X.restore();
+}
+
+// "Hold to climb!" is taught while flying, until the player has held for this long in all.
+const HOLD_LEARNED_S = 1.5;
+let heldFor = 0,
+  holdSeen = 0;
+
+/**
+ * A banner in the style of the launch banner, along the bottom of the screen where the HUD
+ * and the toasts never reach. It is never drawn smaller than a child can read on a phone.
+ */
+function bottomBanner(msg) {
+  const sw = worldW(),
+    s = Math.max(1, 22 / (34 * vScale())),
+    bh = 70 * s;
+  X.save();
+  X.fillStyle = 'rgba(255,251,232,.96)';
+  X.strokeStyle = '#e0b040';
+  X.lineWidth = 4 * s;
+  X.font = `bold ${34 * s}px Palatino,Georgia,serif`;
+  X.textAlign = 'center';
+  const tw = Math.min(sw - 40, X.measureText(msg).width + 56 * s),
+    by = (H - 14) / vScale() - vOff() - bh;
+  X.beginPath();
+  if (X.roundRect) X.roundRect(sw / 2 - tw / 2, by, tw, bh, 20 * s);
+  else X.rect(sw / 2 - tw / 2, by, tw, bh);
+  X.fill();
+  X.stroke();
+  X.fillStyle = '#5a3b16';
+  X.fillText(msg, sw / 2, by + 46 * s);
+  X.restore();
+}
+
+/** Shows "Hold to climb!" during a flight and counts, in real time, how long the player has held. */
+export function drawHoldTip() {
+  if (G.holdTip || game.st !== 'fly') {
+    holdSeen = 0;
+    return;
+  }
+  const now = performance.now();
+  if (holdSeen && game.touch) heldFor += Math.min(0.1, (now - holdSeen) / 1000);
+  holdSeen = now;
+  if (heldFor >= HOLD_LEARNED_S) {
+    G.holdTip = true;
+    save();
+    return;
+  }
+  bottomBanner('Hold to climb!');
 }
 
 export function maybeGrabTip() {

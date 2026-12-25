@@ -4,21 +4,37 @@ import { G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { show } from './hud.js';
 import { historyHTML } from './book.js';
+import { game } from '../core/state.js';
+import { startLevel } from '../flight/run.js';
 
-export function buyUp(k) {
+/**
+ * The Workshop's Fly! button. After a flight it flies the same story again; from the title,
+ * the map or a finished story it flies the newest story the player has opened.
+ */
+export function shopFly() {
+  startLevel(game.st === 'done' ? game.cur : G.open);
+}
+
+/**
+ * Buys the next step of an upgrade. Returns true if it was bought. The Workshop is shown
+ * afterwards unless `stay` is set (the Flight Report buys in place).
+ */
+export function buyUp(k, stay) {
   const lv = G.up[k],
     cap = capOf(k);
-  if (lv >= cap) return;
+  if (lv >= cap) return false;
   const c = costOf(k, lv);
-  if (G.b < c) return;
+  if (G.b < c) return false;
   G.b -= c;
   G.up[k]++;
   save();
   SFX.pair();
-  openShop();
+  if (!stay) openShop();
+  return true;
 }
 
-export function buyPlane() {
+/** Buys the next plane and shows it off; `then` says where "Nice!" leads (the Workshop if not given). */
+export function buyPlane(then) {
   if ((G.owned | 0) >= PLANES.length - 1) return;
   const c = PCOST[(G.owned | 0) + 1];
   if (G.b < c) return;
@@ -29,7 +45,7 @@ export function buyPlane() {
   G.plane = G.fly;
   save();
   SFX.win();
-  showReveal(prev);
+  showReveal(prev, typeof then === 'function' ? then : openShop);
 }
 
 function planeStat(i) {
@@ -42,7 +58,7 @@ function planeStat(i) {
   };
 }
 
-function showReveal(prev) {
+function showReveal(prev, then) {
   const A = PLANES[prev],
     B = PLANES[G.fly],
     a = planeStat(prev),
@@ -50,7 +66,8 @@ function showReveal(prev) {
   const bar = (n, x, y, max) =>
     `<p style="margin:.35em 0 .1em;text-align:left">${n} <b>${x}</b> → <b>${y}</b></p><div class="bar"><div style="width:${Math.max(6, Math.min(100, (y / max) * 100))}%"></div></div>`;
   $('notec').innerHTML =
-    `<h2>${B.name}</h2><img alt="" src="${B.src}" style="height:92px"><p style="font-size:18px">Was ${A.name}</p>${bar('Top speed', a.speed, b.speed, Math.max(14, +b.speed + 0.4))}${bar('Glide sink', a.glide, b.glide, 10)}${bar('Fuel', a.fuel, b.fuel, Math.max(180, b.fuel))}${bar('Hearts', a.hearts, b.hearts, Math.max(160, b.hearts))}<button class="g" type="button" onclick="openShop()">Nice!</button>`;
+    `<h2>${B.name}</h2><img alt="" src="${B.src}" style="height:92px"><p style="font-size:18px">Was ${A.name}</p>${bar('Top speed', a.speed, b.speed, Math.max(14, +b.speed + 0.4))}${bar('Glide sink', a.glide, b.glide, 10)}${bar('Fuel', a.fuel, b.fuel, Math.max(180, b.fuel))}${bar('Hearts', a.hearts, b.hearts, Math.max(160, b.hearts))}<button class="g" type="button" id="revealok">Nice!</button>`;
+  $('revealok').onclick = () => then();
   show('note');
 }
 

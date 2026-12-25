@@ -65,6 +65,21 @@ export const SFX = {
   tap() {
     tone(360, 0.08, 'sine', 0.04, 250);
   },
+  // Getting hit. Pitched high enough to be heard on a tablet's small speaker.
+  hit() {
+    tone(520, 0.16, 'triangle', 0.16, 150);
+    tone(300, 0.07, 'square', 0.05, 120);
+  },
+  // Landing after an ordinary flight.
+  land() {
+    tone(440, 0.1, 'sine', 0.08);
+    tone(330, 0.16, 'sine', 0.07, 0, 0.09);
+  },
+  // Landing after a new best distance.
+  best() {
+    [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.14, 'triangle', 0.1, 0, i * 0.09));
+    tone(1319, 0.4, 'sine', 0.05, 0, 0.4);
+  },
   click() {
     tone(600, 0.04, 'square', 0.05);
   },

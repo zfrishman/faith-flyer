@@ -5,12 +5,13 @@ import { openCol } from '../ui/collection.js';
 import { ac } from './audio.js';
 import { launchFrom } from '../flight/run.js';
 import { mTimer } from '../minigames/match.js';
+import { openMinis } from '../minigames/feel.js';
 import { dartThrow } from '../minigames/darts.js';
 import { openFlightMenu } from '../ui/flight-menu.js';
 function isGameUi(el) {
   return !!(el && el.closest && el.closest('#mgback,[data-leave],button,a,.card,.ui,#hint,#cam,#mute'));
 }
-let leftLock = 0;
+let leftLock = -1000; // when a mini-game was last left; guards against a double tap
 export function showMiniBack() {
   const b = $('mgback');
   if (b) b.style.display = 'block';
@@ -36,7 +37,9 @@ function leaveMini(e) {
   game.st = 'menu';
   const b = $('mgback');
   if (b) b.style.display = 'none';
-  openCol('map');
+  // Go back to the screen the game was picked from.
+  if (game.miniFrom === 'minis') openMinis();
+  else openCol('map');
 }
 function arm(x, y) {
   ac();

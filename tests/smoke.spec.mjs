@@ -239,3 +239,151 @@ test('a flight pays blessings for distance even when it ends early', async ({ pa
   expect(await page.evaluate(() => window.FF.g().b)).toBeGreaterThanOrEqual(20); // 1000 m is 20 blessings
   await game.expectHealthy();
 });
+
+/** Flies level `n` straight to its gate and waits for the finish story card. */
+async function finishLevel(page, n) {
+  await page.evaluate((i) => window.startLevel(i), n);
+  await launch(page);
+  await page.evaluate(() => window.FF.jump(39000, 300));
+  await page.waitForFunction(() => window.FF.st() === 'win', null, { timeout: 30_000 });
+}
+
+test('finishing pays at least as much as crashing at the gate, and shows the total', async ({ page }) => {
+  const game = await openGame(page, { muted: true, hint: true });
+  await finishLevel(page, 0);
+  const paid = await page.evaluate(() => window.FF.g().b);
+  // A crash at 5000 m pays 100 for distance; the finish adds the level's prize on top.
+  expect(paid).toBeGreaterThanOrEqual(108);
+  await expect(page.locator('#storyc')).toContainText(`Blessings earned: ${paid} ✨`);
+  await game.expectHealthy();
+});
+
+test("the finish card's Next button starts the next story", async ({ page }) => {
+  const game = await openGame(page, { muted: true, hint: true });
+  await finishLevel(page, 0);
+  const next = page.locator('#storyc button.xl');
+  await expect(next).toHaveText("Next story: Noah's Ark");
+  await next.click();
+  expect(await state(page)).toBe('aim');
+  expect(await page.evaluate(() => window.FF.view().level)).toBe(1);
+  await game.expectHealthy();
+});
+
+test('finishing the last story offers the Trophy Case instead of a next story', async ({ page }) => {
+  const game = await openGame(page);
+  await finishLevel(page, LEVEL_COUNT - 1);
+  await expect(page.locator('#storyc')).toContainText('You finished every story!');
+  await page.locator('#storyc button.xl').click();
+  await expect(page.locator('#case')).toHaveClass(/on/);
+  await game.expectHealthy();
+});
+
+test("a hit costs up to three of the flight's blessings and never goes below zero", async ({ page }) => {
+  const game = await openGame(page);
+  await page.evaluate(() => window.startLevel(0));
+  await launch(page);
+  const seen = await page.evaluate(() => {
+    const FF = window.FF;
+    const bless = () => parseInt(document.getElementById('bless').textContent, 10);
+    const hit = () => {
+      const p = FF.p();
+      p.inv = 0;
+      p.hp = p.hpMax;
+      p.vy = 0;
+      FF.items().push({ k: 'deb', x: p.x + 10, y: p.y, y0: p.y });
+      FF.tick(1);
+      return { bless: bless(), toast: document.getElementById('toast').textContent, hits: p.hits };
+    };
+    const p = FF.p();
+    for (let i = 0; i < 5; i++) FF.items().push({ k: 'b', x: p.x + 10, y: p.y });
+    FF.tick(1);
+    return { start: bless(), a: hit(), b: hit(), c: hit() };
+  });
+  expect(seen.start).toBe(5);
+  expect(seen.a).toEqual({ bless: 2, toast: 'Ouch! −3 ✨', hits: 1 });
+  expect(seen.b).toEqual({ bless: 0, toast: 'Ouch! −2 ✨', hits: 2 });
+  expect(seen.c).toEqual({ bless: 0, toast: 'Ouch!', hits: 3 });
+  await game.expectHealthy();
+});
+
+test('the Flight Report sells the next upgrade and stays on the report', async ({ page }) => {
+  const game = await openGame(page, { muted: true, hint: true, b: 500 });
+  await page.evaluate(() => window.startLevel(0));
+  await launch(page);
+  await page.evaluate(() => (window.FF.p().fuel = 0));
+  await page.waitForFunction(() => window.FF.st() === 'done', null, { timeout: 30_000 });
+  const owned = () =>
+    page.evaluate(() => {
+      const g = window.FF.g();
+      return { b: g.b, levels: Object.values(g.up).reduce((a, n) => a + n, 0) };
+    });
+  const before = await owned();
+  await page.locator('#endbuy').click();
+  const after = await owned();
+  expect(after.levels).toBe(before.levels + 1);
+  expect(after.b).toBeLessThan(before.b);
+  await expect(page.locator('#end')).toHaveClass(/on/);
+  await expect(page.locator('#endc')).toContainText(`You have ${after.b} ✨`);
+  await game.expectHealthy();
+});
+
+test('the Workshop has a Fly! button that starts the newest open story', async ({ page }) => {
+  const game = await openGame(page, { open: 3, muted: true, hint: true });
+  await page.evaluate(() => window.openShop());
+  await page.locator('#shopfly').click();
+  expect(await state(page)).toBe('aim');
+  expect(await page.evaluate(() => window.FF.view().level)).toBe(3);
+  await game.expectHealthy();
+});
+
+/** A save's record of the first `n` different treasures of a story. */
+const found = (key, n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [key + i, 1]));
+
+test('the mini-game list shows unlock progress, and Back returns to the list', async ({ page }) => {
+  const game = await openGame(page, {
+    muted: true,
+    hint: true,
+    items: { noah: found('noah', 4), abr: found('abr', 10) },
+  });
+  await page.evaluate(() => window.openMinis());
+  const rows = page.locator('#notec .colrow');
+  await expect(rows.nth(0)).toContainText('0 / 10 treasures');
+  await expect(rows.nth(1)).toContainText('4 / 10 treasures');
+  expect(
+    await rows
+      .nth(1)
+      .locator('.bar > div')
+      .evaluate((el) => el.style.width),
+  ).toBe('40%');
+  await rows.nth(2).getByRole('button', { name: 'Play' }).click();
+  await page.locator('#notec [data-leave]').dispatchEvent('click');
+  await expect(page.locator('#notec h2')).toHaveText('Mini-Games');
+  await game.expectHealthy();
+});
+
+test('the treasure that opens a mini-game says so', async ({ page }) => {
+  const game = await openGame(page, { ...FULL_SAVE, items: { noah: found('noah', 9) } });
+  await page.evaluate(() => window.startLevel(1));
+  await launch(page);
+  const said = await page.evaluate(() => {
+    const FF = window.FF,
+      p = FF.p();
+    FF.items().push({ k: 'col', kind: 'noah9', x: p.x + 10, y: p.y });
+    FF.tick(1);
+    return document.getElementById('toast').textContent;
+  });
+  expect(said).toBe('Mini-game unlocked!');
+  await game.expectHealthy();
+});
+
+test('holding to climb for a moment is remembered as learned', async ({ page }) => {
+  const game = await openGame(page, { muted: true, hint: true });
+  await page.evaluate(() => window.startLevel(0));
+  await launch(page);
+  expect(await page.evaluate(() => window.FF.g().holdTip)).toBe(false);
+  await page.mouse.move(450, 220);
+  await page.mouse.down();
+  await page.waitForFunction(() => window.FF.g().holdTip === true, null, { timeout: 10_000 });
+  await page.mouse.up();
+  await game.expectHealthy();
+});

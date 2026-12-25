@@ -65,6 +65,7 @@ export function openCol(back) {
     return `<div class="colrow"><b>${L.n}</b> — ${L.col}<br>${n} / ${COL_NEED}<div class="bar"><div style="width:${pct}%"></div></div>${act}</div>`;
   }).join('');
   colBack = back || 'map';
+  game.miniFrom = 'col';
   $('colc').innerHTML =
     `<div class="chesthead">${CHEST_SVG}</div><h2>Treasure Chest</h2><p>Find glowing treasures. Eden's Memory Match opens when you know 10 different ones.</p>${rows}<button class="g" type="button" onclick="closeCol('${back || 'map'}')">Back</button>`;
   show('collect');

@@ -15,7 +15,7 @@ export function openMap() {
   const nodes = LEVELS.map((L, i) => {
     const locked = i > G.open;
     const best = G.lb[i] || 0;
-    return `<button type="button" class="mapnode ${locked ? 'lock' : i === game.cur ? 'on' : ''}" ${locked ? 'disabled' : `onclick="startLevel(${i})"`}><b>${i + 1}</b><br>${L.n}<br>${locked ? 'Locked' : best ? best + ' m' : 'Ready'}</button>`;
+    return `<button type="button" class="mapnode ${locked ? 'lock' : i === G.open ? 'on' : ''}" ${locked ? 'disabled' : `onclick="startLevel(${i})"`}><b>${i + 1}</b><br>${L.n}<br>${locked ? 'Locked' : best ? best + ' m' : 'Ready'}</button>`;
   }).join('');
   const bonus = WILD3.map((meta) => {
     const open = wildUnlocked(meta.id);

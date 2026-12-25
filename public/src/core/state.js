@@ -25,6 +25,7 @@ export const game = {
 
   // --- this flight's tally ---
   runB: 0, // blessings (coins) picked up
+  winB: 0, // everything the last finished level paid, shown on the finish card
   runCol: 0, // collectibles picked up
   runBest: 0, // best distance before this flight started
   passed: 0, // set once the finish line has been crossed
@@ -41,6 +42,7 @@ export const game = {
   MG: null, // the mini-game in progress
   deck: [], // Memory Match: the cards
   flips: [], // Memory Match: the cards currently face up
+  miniFrom: 'col', // the screen a mini-game was picked from: 'minis' (the list) or 'col' (the chest)
 
   // --- drawing flags ---
   hazOn: 0, // while set, shapes are tinted with the level's hazard colour

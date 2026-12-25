@@ -7,10 +7,12 @@ import { paintIco } from '../render/item-icons.js';
 import { itemById } from '../data/items.js';
 import { ALL_T, AREAS } from '../data/collections.js';
 import { PCOST, PLANES, TRACKS, capOf, costOf } from '../data/planes.js';
+import { buyPlane, buyUp } from '../ui/shop.js';
 import { STORIES } from '../data/stories.js';
 import { G, save } from '../core/save.js';
 import { SFX, ac, tone } from '../core/audio.js';
 import { ensureWorld, metersOf } from './world.js';
+import { gameUnlocked } from './collectibles.js';
 import { collectR, fuelR, hitFraction, hpSize, speed, tankSize } from './plane-stats.js';
 import { planeBase } from '../data/planes.js';
 import { hud, show, toast } from '../ui/hud.js';
@@ -228,6 +230,9 @@ export function stormMode(it) {
   if (cyc >= warnAt) return 'warn';
   return 'calm';
 }
+// Blessings dropped when the plane is hit.
+const HIT_COST = 3;
+
 function hurt(kind) {
   if (!game.P || game.P.inv > 0 || game.P.hp <= 0 || game.st !== 'fly') return;
   const frac = hitFraction();
@@ -247,7 +252,15 @@ function hurt(kind) {
     a: 0.85,
     c: '#f6e2a8',
   });
-  SFX.tap();
+  // A hit knocks a few of this flight's blessings loose: enough to notice, never a debt.
+  const lost = Math.min(HIT_COST, game.runB);
+  game.runB -= lost;
+  if (lost) burstAt(game.P.x, game.P.y, 5, 1);
+  toast(lost ? `Ouch! −${lost} ✨` : 'Ouch!');
+  SFX.hit();
+  try {
+    navigator.vibrate?.(60);
+  } catch (e) {}
 }
 function checkHazards() {
   if (!game.P || game.P.hp <= 0) return;
@@ -500,6 +513,7 @@ export function pickup(it) {
     const meta = itemById(it.kind);
     const tier = it.rare === 'gold' ? 'rare' : it.tier || (meta && meta.tier) || 'common';
     const w = tier === 'rare' || tier === 'super' ? 5 : 1;
+    const wasOpen = gameUnlocked(game.cur);
     G.col[key] = (G.col[key] || 0) + w;
     game.runCol += w;
     if (!G.items) G.items = {};
@@ -521,7 +535,10 @@ export function pickup(it) {
       tier === 'super' ? 18 : tier === 'rare' ? 14 : 7,
       tier !== 'common' && tier !== 'uncommon',
     );
-    if (meta && first) toast('NEW!');
+    if (!wasOpen && gameUnlocked(game.cur)) {
+      SFX.fanfare();
+      toast('Mini-game unlocked!', 3000);
+    } else if (meta && first) toast('NEW!');
     else if (tier === 'rare' || tier === 'super') toast('⭐ Rare!');
     else if (meta) toast(meta.name + '!');
     else
@@ -541,6 +558,9 @@ export function distanceBonus(meters) {
   return Math.floor(meters / 50);
 }
 
+// What the Flight Report shows; kept so the report can be redrawn after a purchase.
+let report = null;
+
 function endRun() {
   if (game.st === 'done') return;
   game.st = 'done';
@@ -558,18 +578,42 @@ function endRun() {
   if (rec) G.lb[game.cur] = m;
   if (m > G.best) G.best = m;
   save();
+  report = { m, distB, rec, earned: game.runB, glided: game.P.fuel > 0 && game.P.hp > 0 };
+  if (rec) SFX.best();
+  else SFX.land();
+  showReport();
+}
+
+function showReport() {
+  const { m, distB, rec, earned, glided } = report;
   const place = LEVELS[game.cur].n;
   const tired = game.P.hp <= 0 ? '<p>Your plane needs a rest! Upgrade Plane Armor to fly farther.</p>' : '';
   const dry = game.P.fuel <= 0 ? '<p>The tank ran dry. Grab the glowing lamps next time.</p>' : '';
+  const climb = glided ? '<p>Hold your finger down to climb!</p>' : '';
   const nxt = nextGoal();
   const pct = nxt ? Math.min(100, Math.round((G.b / nxt.cost) * 100)) : 100;
+  const goal = !nxt
+    ? ''
+    : G.b >= nxt.cost
+      ? `<button class="g" type="button" id="endbuy">Get ${nxt.label} · ${nxt.cost} ✨</button>`
+      : `<p>Next: ${nxt.label}</p><div class="bar"><div style="width:${pct}%"></div></div>`;
   const stories = game.runStories
     .map((id) => `<button class="b" type="button" onclick="openStory('${id}')">📖 ${STORIES[id].t}</button>`)
     .join('');
   $('endc').innerHTML =
-    `<h2>Flight Report</h2>${rec ? '<div class="ribbon">NEW BEST!</div>' : ''}<p class="bigstat">Distance<br><b>${m.toLocaleString('en-US')} m</b></p><p>Blessings earned: <b>${game.runB}</b> ✨${distB ? ` <small>(${distB} for distance)</small>` : ''}</p><p>You have <b>${G.b}</b> ✨</p><p>Furthest place: <b>${place}</b></p>${tired}${dry}${nxt ? `<p>Next: ${nxt.label}</p><div class="bar"><div style="width:${pct}%"></div></div>` : ''}<button class="g xl" type="button" onclick="startRun()">Fly Again</button><button class="b xl" type="button" onclick="openMap()">Level Map</button><button class="xl" type="button" data-ico="tool" onclick="openShop()">Workshop</button>${stories}<button type="button" onclick="takePhoto()">Save picture</button><button type="button" onclick="openBook('end')">Animal Book</button><button type="button" onclick="show('title')">Home</button>`;
+    `<h2>Flight Report</h2>${rec ? '<div class="ribbon">NEW BEST!</div>' : ''}<p class="bigstat">Distance<br><b>${m.toLocaleString('en-US')} m</b></p><p>Blessings earned: <b>${earned}</b> ✨${distB ? ` <small>(${distB} for distance)</small>` : ''}</p><p>You have <b>${G.b}</b> ✨</p><p>Furthest place: <b>${place}</b></p>${tired}${dry}${climb}${goal}<div class="duo"><button class="g xl" type="button" onclick="startRun()">Fly Again</button><button class="xl" type="button" data-ico="tool" onclick="openShop()">Workshop</button></div><div class="minirow"><button class="b" type="button" onclick="openMap()">Map</button>${stories}<button type="button" onclick="takePhoto()">Picture</button><button type="button" onclick="openBook('end')">Animals</button><button type="button" onclick="show('title')">Home</button></div>`;
+  const buy = $('endbuy');
+  if (buy) buy.onclick = buyFromReport;
   show('end');
   paintIco();
+}
+
+/** Buys the upgrade the Flight Report is offering and shows the report again. */
+function buyFromReport() {
+  const nxt = nextGoal();
+  if (!nxt || G.b < nxt.cost) return;
+  if (nxt.kind === 'plane') buyPlane(showReport);
+  else if (buyUp(nxt.key, true)) showReport();
 }
 function nextGoal() {
   let best = null;

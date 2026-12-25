@@ -1,9 +1,7 @@
 import { activeScene } from '../core/scenes.js';
 import { game } from '../core/state.js';
 import { $, C, H, W, X } from '../core/view.js';
-import { COL_NEED } from '../data/constants.js';
-import { LEVELS } from '../data/levels.js';
-import { foundCount } from '../flight/collectibles.js';
+import { gameUnlocked, unlockProgress } from '../flight/collectibles.js';
 import { G, save } from '../core/save.js';
 import { SFX, tone } from '../core/audio.js';
 import { show } from '../ui/hud.js';
@@ -12,13 +10,6 @@ import { startWave } from './wave.js';
 import { startDarts } from './darts.js';
 import { startPit } from './pit.js';
 import { MINI, startMini } from './mini.js';
-
-function unlocked(i) {
-  const L = LEVELS[i];
-  if (!L || !L.game) return false;
-  if (L.catalog) return foundCount(i) >= (L.catalog.need || 10);
-  return (G.col[L.key] || 0) >= COL_NEED;
-}
 
 export let FEEL = {
   hard: 0,
@@ -265,7 +256,7 @@ export function drawFeelScreen() {
 }
 
 export function playGame(i) {
-  if (!unlocked(i)) return;
+  if (!gameUnlocked(i)) return;
   const info = FEELGAMES[i];
   if (!info) return;
   SFX.click();
@@ -274,15 +265,19 @@ export function playGame(i) {
 
 export function openMinis() {
   SFX.click();
+  game.miniFrom = 'minis';
   if (!G.starz) G.starz = {};
   const rows = FEELGAMES.map((g) => {
     const n = G.starz[g.id] || 0;
     const stars = '★'.repeat(n) + '☆'.repeat(3 - n);
-    const ok = unlocked(g.i);
-    return `<div class="colrow"><b>${g.title}</b> <span class="starsbig">${stars}</span><br>${ok ? `<button class="g" type="button" onclick="playGame(${g.i})">Play</button>` : '<p>Find 10 different treasures to unlock this game.</p>'}</div>`;
+    const ok = gameUnlocked(g.i);
+    const p = unlockProgress(g.i),
+      have = Math.min(p.have, p.need);
+    const locked = `<p class="unlockp">🔒 <b>${have} / ${p.need}</b> treasures</p><div class="bar slimbar"><div style="width:${Math.round((have / p.need) * 100)}%"></div></div>`;
+    return `<div class="colrow"><b>${g.title}</b> <span class="starsbig">${stars}</span><br>${ok ? `<button class="g" type="button" onclick="playGame(${g.i})">Play</button>` : locked}</div>`;
   }).join('');
   $('notec').innerHTML =
-    `<h2>Mini-Games</h2><p>Find 10 different treasures in a story. That opens its game. Easy is the gentle start.</p>${rows}<button type="button" onclick="show('title')">Done</button>`;
+    `<h2>Mini-Games</h2><p>Find treasures in a story to open its game. Easy is the gentle start.</p>${rows}<button type="button" onclick="show('title')">Done</button>`;
   show('note');
 }
 
