@@ -5,7 +5,7 @@
 <title>Faith Flyer</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#d5ebf6;font-family:"Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh}
+canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh}
 .ui{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(40,30,10,.35)}
  .ui.on{display:flex}
 #note.dock{align-items:flex-end;background:linear-gradient(to top,rgba(40,30,10,.5),rgba(40,30,10,0) 58%)}
@@ -211,8 +211,9 @@ body.compact #grabtip{top:44px;font-size:12px;padding:4px 8px}
 body.compact #grabtip button{min-height:28px;font-size:12px;padding:2px 8px}
 body.compact .chestsvg{width:26px;height:26px}
 .homegrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:6px}
+#playnext{grid-column:1/-1;font-size:clamp(18px,2.6vw,28px)}
 .homegrid button{min-width:0;width:100%;margin:0;min-height:68px;padding:8px 6px;font-size:clamp(15px,2vw,22px)}
-#title .card{width:min(860px,96vw);max-height:calc(100vh - 12px);overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:12px 16px}
+#title .card{width:min(860px,96vw);max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:12px 16px}
 #title h1{font-size:clamp(22px,4.2vw,48px);margin:0}
 #title .shopplane{height:clamp(34px,9vh,84px);margin:2px auto}
 #title .blurb{font-size:clamp(13px,1.8vh,20px);line-height:1.25;margin:2px 0 6px}
@@ -223,7 +224,7 @@ body.compact .chestsvg{width:26px;height:26px}
 <canvas id="wildc"></canvas>
 <div id="wildhud" hidden><button id="wildmenu" type="button" onclick="Wild.pause()">Menu</button><div id="wilddist">0 m</div><div id="wildsub">3-D Garden of Eden</div><div id="wildbless">0 ✨</div><div id="wildjust" hidden>Just right!</div><div id="wildchips"><button type="button" onclick="wildChip('sling')">Sling</button><button type="button" onclick="wildChip('wings')">Wings</button><button type="button" onclick="wildChip('bless')">Blessings</button></div><div id="wildhint">Pull back and let go</div></div>
 <div id="slim"><div class="cluster"><div class="speedo" id="speedo" aria-label="Speed"><div class="face"><b id="kph">0</b><em>km/h</em></div></div><button id="pause" type="button" aria-label="Menu">Menu</button><div class="meters"><div class="barrow"><svg class="miniicon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="4" rx="1" fill="#e07a18"/><rect x="6" y="7" width="12" height="14" rx="2" fill="#f0b429" stroke="#a86a20" stroke-width="1.5"/><rect x="9" y="11" width="6" height="6" rx="1" fill="#ffe9a0"/></svg><div class="thin fuel" id="fuelhud" hidden aria-label="Fuel"><i id="ffill"></i></div></div><div class="barrow"><svg class="miniicon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e2556a" d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.5-7 10-7 10z"/></svg><div class="thin hp" id="healthhud" hidden aria-label="Health"><i id="hfill"></i></div></div><div class="nums"><b id="dist">0 m</b><span id="bless">0 ✨</span></div><div class="area" id="info">Ready</div></div><span class="hudbtns"><button id="chest" type="button" aria-label="Collection"></button><button id="cam" type="button" aria-label="Take a picture">📷</button><button id="mute" type="button">🔊</button></span></div><div id="strip" aria-hidden="true"><div class="flag"></div><i id="pplane">✈</i></div><button id="boost" class="off" type="button" aria-label="Boost">🚀</button></div>
-<div class="ui on" id="title"><div class="card"><h1>Faith Flyer</h1><img class="shopplane" src="art/plane-1.webp" alt=""><p class="blurb">Pull back and let go to launch. Hold to climb. Reach the finish to open the next story.</p><div class="homegrid"><button class="g" type="button" id="fly" onclick="openMap()">Level Map</button><button class="b" type="button" data-ico="tool" onclick="openShop()">Workshop</button><button type="button" data-ico="chest" onclick="openCol('title')">Collection</button><button type="button" onclick="openBook('title')">Animal Book</button><button type="button" onclick="openTrophies()">Trophy Case</button><button class="lockbtn" type="button" onclick="openMinis()">Mini-Games</button></div></div></div>
+<div class="ui on" id="title"><div class="card"><h1>Faith Flyer</h1><img class="shopplane" src="art/plane-1.webp" alt=""><p class="blurb">Pull back and let go to launch. Hold to climb. Reach the finish to open the next story.</p><div class="homegrid"><button class="g" type="button" id="playnext" onclick="playNext()">▶ Play</button><button type="button" id="fly" onclick="openMap()">Level Map</button><button class="b" type="button" data-ico="tool" onclick="openShop()">Workshop</button><button type="button" data-ico="chest" onclick="openCol('title')">Collection</button><button type="button" onclick="openBook('title')">Animal Book</button><button type="button" onclick="openTrophies()">Trophy Case</button><button class="lockbtn" type="button" onclick="openMinis()">Mini-Games</button></div></div></div>
 <div class="ui" id="shop"><div class="card"><h2 data-ico="tool">Workshop</h2><img id="shopplane" class="shopplane" alt="Your plane"><p>Blessings: <b id="sbl"></b> ✨</p><h2 style="font-size:22px">Plane History</h2><div class="hist" id="history"></div><div class="up" id="ups"></div><button class="g" type="button" onclick="openMap()">Level Map</button></div></div>
 <div class="ui" id="story"><div class="card" id="storyc"></div></div>
 <div class="ui" id="end"><div class="card" id="endc"></div></div>
@@ -240,7 +241,7 @@ body.compact .chestsvg{width:26px;height:26px}
 <div class="ui" id="flightmenu"><div class="card"><h2>Menu</h2><p>The sky will wait.</p><button class="g xl" type="button" id="fmresume">Resume</button><button class="xl" type="button" id="fmrestart">Restart level</button><button class="b xl" type="button" id="fmmap">Level map</button><button class="xl" type="button" id="fmhome">Planes / Home</button></div></div>
 <button id="mgback" type="button" data-leave="1" aria-label="Back to the chest">Back</button>
 <div id="toast"></div><div id="flash"></div>
-<div id="grabtip">Grab the glowing things ✨ &nbsp; Dodge the bright ones ⚠️ <button type="button" onclick="hideGrab()">OK</button></div>
+<div id="grabtip">Grab the gold ✨ &nbsp; Steer around the rest ⚠️ <button type="button" onclick="hideGrab()">OK</button></div>
 <div id="hint">📱 Tip: tap <b>Share</b> <span style="font-size:24px">⬆️</span> then <b>Add to Home Screen</b> to play full-screen! <button onclick="hideHint()">OK</button></div>
 <script type="module" src="src/main.js"></script><script>
 // Offline support. A new version is switched in only while the title screen is showing,

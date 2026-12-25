@@ -11,6 +11,7 @@ import { FEELGAMES, drawFeelScreen, feelGo, showFeelPick } from '../minigames/fe
 import { draw, update } from '../flight/scene.js';
 import { drawMenu } from '../render/menu.js';
 import { paintScene } from '../render/panorama.js';
+import { openFlightMenu } from '../ui/flight-menu.js';
 
 // Main loop. One frame = frame(dt). An error inside a frame is recorded and the next
 // frame still runs, so a single bad draw can never freeze the game for good.
@@ -145,6 +146,12 @@ const isIOS =
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 export function startGame() {
+  // When the player switches away mid-flight, pause, so they do not come back to a crash.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    if (game.st === 'fly') openFlightMenu();
+    else if (game.st === 'wild' && window.Wild) Wild.pause();
+  });
   hud();
   show('title');
   requestAnimationFrame(loop);

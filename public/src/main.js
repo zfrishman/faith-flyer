@@ -19,7 +19,7 @@ import {
   startWild,
   wildChip,
 } from './flight/wild-bridge.js';
-import { openMap } from './ui/map.js';
+import { openMap, playNext } from './ui/map.js';
 import { FEEL, feelGo, openMinis, playGame } from './minigames/feel.js';
 import { flipCard, paintMatchCards, resumeMatchTurn, startMatch } from './minigames/match.js';
 import { startPit } from './minigames/pit.js';
@@ -47,6 +47,7 @@ Object.assign(window, {
   openBook,
   openCol,
   openMap,
+  playNext,
   openMinis,
   openShop,
   openStory,

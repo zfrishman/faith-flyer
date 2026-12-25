@@ -11,7 +11,8 @@ import { STORIES } from '../data/stories.js';
 import { G, save } from '../core/save.js';
 import { SFX, ac, tone } from '../core/audio.js';
 import { ensureWorld, metersOf } from './world.js';
-import { collectR, fuelR, hitFraction, hpSize, planeBase, speed, tankSize } from './plane-stats.js';
+import { collectR, fuelR, hitFraction, hpSize, speed, tankSize } from './plane-stats.js';
+import { planeBase } from '../data/planes.js';
 import { hud, show, toast } from '../ui/hud.js';
 import { burstAt, maybeGrabTip, vineAt } from '../render/flight.js';
 import { openFlightMenu } from '../ui/flight-menu.js';
@@ -123,14 +124,13 @@ export function step(k, dt) {
     game.P.vx += (spd - game.P.vx) * 0.08 * k;
   } else game.P.vx += (3.2 - game.P.vx) * 0.035 * k;
   const climbMul = 0.7 + 0.3 * hpF;
-  const flyN = G.fly | 0,
-    base = planeBase(flyN),
+  const base = planeBase(G.fly),
     wingN = G.up.wings || 0;
   const target = climbing
     ? -10.4 * climbMul
     : powered
-      ? Math.max(flyN === 11 ? 4.4 : 5.2, base.glide - wingN * 0.4)
-      : Math.max(1.2, (flyN === 11 ? 1.55 : 2.35) - wingN * 0.08);
+      ? Math.max(base.glideFloor || 5.2, base.glide - wingN * 0.4)
+      : Math.max(1.2, (base.deadGlide || 2.35) - wingN * 0.08);
   const steer = game.P.wobT > 0 ? 0.42 : 1;
   game.P.vy += (target - game.P.vy) * (climbing ? 0.22 : powered ? 0.2 : 0.1) * k * steer;
   const vmax = powered ? 11.4 : 2.6;
@@ -150,7 +150,10 @@ export function step(k, dt) {
     if (game.P.vy < 0) game.P.vy *= 0.5;
   }
   if (game.P.fuel > 0)
-    game.P.fuel = Math.max(0, game.P.fuel - (climbing ? 8 : 1.45) * dt - (game.P.inHeat ? HEAT_FUEL_DRAIN * dt : 0));
+    game.P.fuel = Math.max(
+      0,
+      game.P.fuel - (climbing ? 8 : 1.45) * dt - (game.P.inHeat ? HEAT_FUEL_DRAIN * dt : 0),
+    );
   if (game.P.wobT > 0) {
     game.P.wobT -= dt;
     game.P.vy += Math.sin(game.t * 0.9) * 0.55;

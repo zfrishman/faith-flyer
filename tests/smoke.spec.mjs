@@ -204,3 +204,38 @@ test('the shop sells an upgrade and the pause menu opens during a flight', async
   await expect(page.locator('#flightmenu')).toHaveClass(/on/);
   await game.expectHealthy();
 });
+
+test('the Play button continues with the newest story the player has opened', async ({ page }) => {
+  const game = await openGame(page, { open: 3, muted: true, hint: true });
+  await expect(page.locator('#playnext')).toHaveText('▶ Play: Joseph');
+  await page.locator('#playnext').click();
+  expect(await state(page)).toBe('aim');
+  expect(await page.evaluate(() => window.FF.view().level)).toBe(3);
+  await game.expectHealthy();
+});
+
+test('switching away during a flight pauses it', async ({ page }) => {
+  const game = await openGame(page);
+  await page.evaluate(() => window.startLevel(0));
+  await launch(page);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(await state(page)).toBe('pause');
+  await expect(page.locator('#flightmenu')).toHaveClass(/on/);
+  await game.expectHealthy();
+});
+
+test('a flight pays blessings for distance even when it ends early', async ({ page }) => {
+  const game = await openGame(page, { muted: true, hint: true });
+  await page.evaluate(() => window.startLevel(0));
+  await launch(page);
+  await page.evaluate(() => {
+    window.FF.jump(8 * 1000, 300);
+    window.FF.p().fuel = 0;
+  });
+  await page.waitForFunction(() => window.FF.st() === 'done', null, { timeout: 30_000 });
+  expect(await page.evaluate(() => window.FF.g().b)).toBeGreaterThanOrEqual(20); // 1000 m is 20 blessings
+  await game.expectHealthy();
+});

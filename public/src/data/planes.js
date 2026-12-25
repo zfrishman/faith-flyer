@@ -1,3 +1,8 @@
+// Every plane, in the order they are unlocked.
+//   stats   how it flies. Planes without stats follow the gentle formula in planeBase():
+//           each one a little faster, with a little more fuel and health than the last.
+//           speed: cruising speed   glide: how fast it sinks when not climbing
+//           fuel, hearts: tank and health   glideFloor, deadGlide: optional sink limits
 export const PLANES = [
   {
     src: 'art/plane-eden-1.webp',
@@ -70,12 +75,14 @@ export const PLANES = [
     name: 'Stealth Jet',
     year: 'Today',
     trail: '#7d6cff',
+    stats: { speed: 14.4, glide: 5.4, fuel: 176, hearts: 152, glideFloor: 4.4, deadGlide: 1.55 },
   },
   {
     src: 'art/plane-747.webp',
     name: '747 Jumbo',
     year: 'Today',
     trail: '#ffd24a',
+    stats: { speed: 12.2, glide: 7.1, fuel: 230, hearts: 200 },
   },
   {
     src: 'art/plane-david.webp',
@@ -84,6 +91,7 @@ export const PLANES = [
     trail: '#c8b8a4',
     verse: "The battle is the Lord's.",
     ref: '1 Samuel 17:47',
+    stats: { speed: 15.2, glide: 5.0, fuel: 188, hearts: 168 },
   },
   {
     src: 'art/plane-noah.webp',
@@ -92,6 +100,7 @@ export const PLANES = [
     trail: '#7ec8ea',
     verse: 'I set My rainbow in the cloud.',
     ref: 'Genesis 9:13',
+    stats: { speed: 11.6, glide: 8.0, fuel: 260, hearts: 220 },
   },
   {
     src: 'art/plane-jonah.webp',
@@ -100,6 +109,7 @@ export const PLANES = [
     trail: '#3ec6e4',
     verse: 'You are a gracious and merciful God.',
     ref: 'Jonah 4:2',
+    stats: { speed: 13.2, glide: 6.2, fuel: 210, hearts: 184 },
   },
   {
     src: 'art/plane-elijah.webp',
@@ -108,6 +118,7 @@ export const PLANES = [
     trail: '#f0a030',
     verse: 'A chariot of fire appeared.',
     ref: '2 Kings 2:11',
+    stats: { speed: 15.6, glide: 4.8, fuel: 200, hearts: 190 },
   },
   {
     src: 'art/plane-joseph.webp',
@@ -116,6 +127,7 @@ export const PLANES = [
     trail: '#e24b40',
     verse: 'God meant it for good.',
     ref: 'Genesis 50:20',
+    stats: { speed: 12.6, glide: 7.4, fuel: 240, hearts: 210 },
   },
   {
     src: 'art/plane-manger.webp',
@@ -124,6 +136,7 @@ export const PLANES = [
     trail: '#ffe14a',
     verse: 'For unto you is born this day a Saviour, which is Christ the Lord.',
     ref: 'Luke 2:11',
+    stats: { speed: 13.6, glide: 6.4, fuel: 250, hearts: 230 },
   },
 ];
 
@@ -179,4 +192,12 @@ export function capOf(k) {
 
 export function costOf(k, lv) {
   return (k === 'fuel' ? FUEL_COST : k === 'armor' ? ARMOR_COST : UCOST)[lv];
+}
+
+/** How plane number `i` flies. */
+export function planeBase(i) {
+  i = i | 0;
+  const p = PLANES[i];
+  if (p && p.stats) return p.stats;
+  return { speed: 6.1 + i * 0.55, glide: 9.8 - i * 0.22, fuel: 100 + i * 6, hearts: 100 + i * 4 };
 }

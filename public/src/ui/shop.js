@@ -1,8 +1,7 @@
 import { $ } from '../core/view.js';
-import { PCOST, PLANES, TANK_MAX, TRACKS, capOf, costOf } from '../data/planes.js';
+import { PCOST, PLANES, TANK_MAX, TRACKS, capOf, costOf, planeBase } from '../data/planes.js';
 import { G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
-import { planeBase } from '../flight/plane-stats.js';
 import { show } from './hud.js';
 import { historyHTML } from './book.js';
 

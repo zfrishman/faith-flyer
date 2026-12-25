@@ -5,6 +5,7 @@ import { paintIco } from '../render/item-icons.js';
 import { G } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { show } from './hud.js';
+import { startLevel } from '../flight/run.js';
 import { WILD3, wildSave, wildUnlocked } from '../flight/wild-bridge.js';
 
 export function openMap() {
@@ -27,4 +28,19 @@ export function openMap() {
     `<h2>Level Map</h2><p>Fly a story. Reach the finish to open the next one.</p><div class="mapgrid">${nodes}</div><div class="bonusblock"><p>Bonus / 3-D</p><div class="bonusgrid">${bonus}</div></div><div class="rowbtns"><button type="button" data-ico="chest" onclick="openCol('map')">Collection</button><button class="b" type="button" data-ico="tool" onclick="openShop()">Workshop</button><button type="button" onclick="show('title')">Home</button></div>`;
   show('map');
   paintIco();
+}
+
+/** The level the big Play button starts: the newest story the player has opened. */
+function nextLevel() {
+  return Math.max(0, Math.min(LEVELS.length - 1, G.open | 0));
+}
+
+export function playNext() {
+  startLevel(nextLevel());
+}
+
+/** Keeps the Play button's label in step with the player's progress. */
+export function syncTitle() {
+  const b = $('playnext');
+  if (b) b.textContent = '▶ Play: ' + LEVELS[nextLevel()].n;
 }

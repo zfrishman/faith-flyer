@@ -1,3 +1,4 @@
+import { syncTitle } from './map.js';
 import { game } from '../core/state.js';
 import { $ } from '../core/view.js';
 import { LEVEL_M } from '../data/constants.js';
@@ -19,6 +20,7 @@ export function show(id) {
   if ($('grabtip')) $('grabtip').style.display = 'none';
   fuelHud();
   if (typeof syncFlyMenu === 'function') syncFlyMenu();
+  if (id === 'title') syncTitle();
 }
 
 let toastT;
