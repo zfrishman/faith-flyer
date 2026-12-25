@@ -12,6 +12,8 @@ npm install          # once
 npm start            # play at http://localhost:4517/
 npm run check        # lint + automated play-tests (do this before every deploy)
 npm run deploy       # check, then publish to Firebase Hosting
+npm run check:live   # exercise the published site, including offline play
+npm run balance      # a bot plays every story and reports how hard each one is
 ```
 
 Always deploy with `npm run deploy`. It names the Firebase project (`faith-flyer-game`)

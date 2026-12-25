@@ -10,76 +10,118 @@
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 
-const LEVELS = Number(process.argv[2] || 4), SKILL = process.argv[3] || 'drifter', MAX_TRIES = 40;
+const LEVELS = Number(process.argv[2] || 4),
+  SKILL = process.argv[3] || 'drifter',
+  MAX_TRIES = 40;
 console.log(`bot: ${SKILL}`);
 const srv = spawn('node', ['tools/serve.mjs'], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 700));
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 900, height: 420 } });
 page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
-await page.addInitScript(() => { if (!localStorage.getItem('ff')) localStorage.setItem('ff', JSON.stringify({ muted: true, hint: true })); });
+await page.addInitScript(() => {
+  if (!localStorage.getItem('ff')) localStorage.setItem('ff', JSON.stringify({ muted: true, hint: true }));
+});
 await page.goto('http://localhost:4517/?playtest&nosw');
 await page.waitForFunction(() => window.FF);
 
-const flyOnce = (level, aimBand) => page.evaluate(([level, aimBand, skill]) => {
-  const FF = window.FF;
-  window.startLevel(level);
-  if (FF.st() !== 'aim') return { locked: true };
-  FF.launch(-150, 100);
-  let frames = 0, climbFrames = 0;
-  const hits0 = FF.p().hits || 0;
-  while (FF.st() !== 'done' && FF.st() !== 'cut' && FF.st() !== 'win' && frames < 60 * 600) {
-    if (FF.st() === 'fly') {
-      const p = FF.p(), v = FF.view();
-      let want = v.top + (v.ground - v.top) * aimBand;
-      if (skill === 'chaser') {
-        // steer for the next fuel lamp ahead, like a child who has learned the lamps matter
-        const lamp = FF.items().find((it) => it.k === 'f' && !it.got && it.x > p.x + 20 && it.x < p.x + 1300);
-        if (lamp) want = lamp.y;
+const flyOnce = (level, aimBand) =>
+  page.evaluate(
+    ([level, aimBand, skill]) => {
+      const FF = window.FF;
+      window.startLevel(level);
+      if (FF.st() !== 'aim') return { locked: true };
+      FF.launch(-150, 100);
+      let frames = 0,
+        climbFrames = 0;
+      const hits0 = FF.p().hits || 0;
+      while (FF.st() !== 'done' && FF.st() !== 'cut' && FF.st() !== 'win' && frames < 60 * 600) {
+        if (FF.st() === 'fly') {
+          const p = FF.p(),
+            v = FF.view();
+          let want = v.top + (v.ground - v.top) * aimBand;
+          if (skill === 'chaser') {
+            // steer for the next fuel lamp ahead, like a child who has learned the lamps matter
+            const lamp = FF.items().find(
+              (it) => it.k === 'f' && !it.got && it.x > p.x + 20 && it.x < p.x + 1300,
+            );
+            if (lamp) want = lamp.y;
+          }
+          const hold = p.y > want + 12;
+          FF.hold(hold);
+          if (hold) climbFrames++;
+        }
+        FF.tick(1);
+        frames++;
       }
-      const hold = p.y > want + 12;
-      FF.hold(hold);
-      if (hold) climbFrames++;
+      const p = FF.p(),
+        finished = FF.st() !== 'done';
+      const meters = Math.round(p.x / 8);
+      // let the finish cutscene or the crash settle so rewards are banked
+      for (let i = 0; i < 60 * 12 && FF.st() === 'cut'; i++) FF.tick(1);
+      const g = FF.g();
+      return {
+        finished,
+        meters: Math.min(5000, meters),
+        seconds: Math.round(frames / 60),
+        climbPct: Math.round((100 * climbFrames) / frames),
+        fuel: Math.round(p.fuel),
+        hp: Math.round(p.hp),
+        hits: (p.hits || 0) - hits0,
+        coins: g.b,
+        open: g.open,
+        up: { ...g.up },
+      };
+    },
+    [level, aimBand, SKILL],
+  );
+
+const shop = () =>
+  page.evaluate(() => {
+    const g = window.FF.g();
+    const bought = [];
+    for (let guard = 0; guard < 30; guard++) {
+      const before = JSON.stringify(g.up) + g.owned;
+      for (const k of ['fuel', 'engine', 'wings', 'launch', 'armor', 'magnet']) {
+        const lv = g.up[k];
+        window.buyUp(k);
+        if (g.up[k] > lv) {
+          bought.push(k);
+          break;
+        }
+      }
+      if (JSON.stringify(g.up) + g.owned === before) break;
     }
-    FF.tick(1);
-    frames++;
-  }
-  const p = FF.p(), finished = FF.st() !== 'done';
-  const meters = Math.round(p.x / 8);
-  // let the finish cutscene or the crash settle so rewards are banked
-  for (let i = 0; i < 60 * 12 && FF.st() === 'cut'; i++) FF.tick(1);
-  const g = FF.g();
-  return { finished, meters: Math.min(5000, meters), seconds: Math.round(frames / 60), climbPct: Math.round(100 * climbFrames / frames),
-    fuel: Math.round(p.fuel), hp: Math.round(p.hp), hits: (p.hits || 0) - hits0, coins: g.b, open: g.open, up: { ...g.up } };
-}, [level, aimBand, SKILL]);
+    window.show('title');
+    return bought;
+  });
 
-const shop = () => page.evaluate(() => {
-  const g = window.FF.g();
-  const bought = [];
-  for (let guard = 0; guard < 30; guard++) {
-    const before = JSON.stringify(g.up) + g.owned;
-    for (const k of ['fuel', 'engine', 'wings', 'launch', 'armor', 'magnet']) { const lv = g.up[k]; window.buyUp(k); if (g.up[k] > lv) { bought.push(k); break; } }
-    if (JSON.stringify(g.up) + g.owned === before) break;
-  }
-  window.show('title');
-  return bought;
-});
-
-let totalSeconds = 0, totalTries = 0;
+let totalSeconds = 0,
+  totalTries = 0;
 for (let level = 0; level < LEVELS; level++) {
   const tries = [];
   for (let n = 1; n <= MAX_TRIES; n++) {
     const r = await flyOnce(level, 0.45);
-    if (r.locked) { console.log(`level ${level + 1}: locked`); break; }
+    if (r.locked) {
+      console.log(`level ${level + 1}: locked`);
+      break;
+    }
     const bought = r.finished ? [] : await shop();
-    tries.push(r); totalSeconds += r.seconds; totalTries++;
-    console.log(`  L${level + 1} try ${String(n).padStart(2)}: ${String(r.meters).padStart(4)} m in ${String(r.seconds).padStart(3)} s  fuel ${String(r.fuel).padStart(3)}  hp ${String(r.hp).padStart(3)}  hits ${r.hits}  coins ${String(r.coins).padStart(4)}${r.finished ? '  FINISHED' : ''}${bought.length ? '  bought ' + bought.join(',') : ''}`);
+    tries.push(r);
+    totalSeconds += r.seconds;
+    totalTries++;
+    console.log(
+      `  L${level + 1} try ${String(n).padStart(2)}: ${String(r.meters).padStart(4)} m in ${String(r.seconds).padStart(3)} s  fuel ${String(r.fuel).padStart(3)}  hp ${String(r.hp).padStart(3)}  hits ${r.hits}  coins ${String(r.coins).padStart(4)}${r.finished ? '  FINISHED' : ''}${bought.length ? '  bought ' + bought.join(',') : ''}`,
+    );
     if (r.finished) break;
   }
   const done = tries.some((t) => t.finished);
-  console.log(`level ${level + 1}: ${done ? 'finished on try ' + tries.length : 'NOT finished in ' + tries.length + ' tries'}; ${Math.round(tries.reduce((a, t) => a + t.seconds, 0) / 60)} min of flying; upgrades ${JSON.stringify(tries[tries.length - 1].up)}`);
+  console.log(
+    `level ${level + 1}: ${done ? 'finished on try ' + tries.length : 'NOT finished in ' + tries.length + ' tries'}; ${Math.round(tries.reduce((a, t) => a + t.seconds, 0) / 60)} min of flying; upgrades ${JSON.stringify(tries[tries.length - 1].up)}`,
+  );
   if (!done) break;
   await page.evaluate(() => window.show('title'));
 }
 console.log(`total: ${totalTries} flights, ${Math.round(totalSeconds / 60)} minutes of flying`);
-await browser.close(); srv.kill();
+await browser.close();
+srv.kill();

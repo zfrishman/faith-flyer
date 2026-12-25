@@ -63,6 +63,21 @@ feature, add a test that reaches it.
 `?playtest` in the address exposes `window.FF` (used by the tests) for poking at the game
 from the browser console: `FF.st()`, `FF.p()`, `FF.jump(x, y)`, `FF.play(i, hard)`.
 
+## Tuning difficulty
+
+Difficulty is data, not code: fuel lamp spacing and spread sit on each level record (with a
+gentle ramp filled in at the bottom of `data/levels.js`), plane numbers on each plane record,
+prices in `data/planes.js`. After changing any of them, run the balance lab:
+
+```
+npm run balance            # a casual bot plays all ten stories; prints flights needed per level
+node tools/lab/balance.mjs 10 chaser   # the same with a skilful bot
+```
+
+The casual bot should finish the first story within about three flights and never need
+more than about six for any story. `npm run check:live` exercises the published site,
+including offline play.
+
 ## Offline and updates
 
 `tools/build-sw.mjs` writes `public/sw.js` with a fingerprint of every published file.
@@ -73,6 +88,8 @@ the title screen is showing. Never edit `sw.js` by hand.
 
 ## Known debts
 
+- Plane-specific drawing in `render/flight.js` still switches on the plane's number
+  (`flyN === 12`); it should move onto the plane records like the flight numbers did.
 - `render/flight.js` (about 1,600 lines) and `flight/world.js` are large and should be
   split by subject when next worked on.
 - Flying and the menus are not scenes yet; `flight/scene.js` still branches on `game.st`.
