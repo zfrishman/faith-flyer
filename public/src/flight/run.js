@@ -1,0 +1,625 @@
+import { game } from '../core/state.js';
+import { $, bandY, flightTop, vScale, worldW } from '../core/view.js';
+import { GY, LEVEL_M } from '../data/constants.js';
+import { LEVELS } from '../data/levels.js';
+import { paintIco } from '../render/item-icons.js';
+import { itemById } from '../data/items.js';
+import { ALL_T, AREAS } from '../data/collections.js';
+import { PCOST, PLANES, TRACKS, capOf, costOf } from '../data/planes.js';
+import { STORIES } from '../data/stories.js';
+import { G, save } from '../core/save.js';
+import { SFX, ac, tone } from '../core/audio.js';
+import { ensureWorld, metersOf } from './world.js';
+import { collectR, hitFraction, hpSize, planeBase, speed, tankSize } from './plane-stats.js';
+import { hud, show, toast } from '../ui/hud.js';
+import { burstAt, maybeGrabTip, vineAt } from '../render/flight.js';
+import { openFlightMenu } from '../ui/flight-menu.js';
+
+export function startLevel(i) {
+  if (i > G.open || i > 9) return;
+  game.cur = i;
+  startRun();
+}
+
+export function startRun() {
+  ac();
+  SFX.click();
+  game.st = 'aim';
+  game.sceneNote = {
+    i: -1,
+    t: 0,
+  };
+  const tank = tankSize(),
+    hp = hpSize(),
+    x0 = Math.max(260, worldW() * 0.26);
+  game.P = {
+    x: x0,
+    y: bandY(0.48),
+    vx: speed(),
+    vy: 0,
+    ang: -0.25,
+    fuel: tank,
+    fuelMax: tank,
+    hp,
+    hpMax: hp,
+    inv: 0,
+    shake: 0,
+    flash: 0,
+    hits: 0,
+    last: '',
+    assist: 0,
+    air: 0,
+    boost: 0,
+    bounces: 0,
+    puffs: [],
+    sput: 0,
+    smoke: 0,
+    bump: 0,
+    wobT: 0,
+    inHeat: 0,
+  };
+  game.cam = Math.max(0, x0 - worldW() * 0.26);
+  game.things = [];
+  game.nextSeg = 0;
+  game.runB = 0;
+  game.runCol = 0;
+  game.runBest = G.lb[game.cur] || 0;
+  game.passed = 0;
+  game.runAreas = [LEVELS[game.cur].n];
+  game.runStories = [];
+  game.aim = null;
+  game.touch = null;
+  game.trail = [];
+  game.boostCd = 0;
+  ensureWorld(0);
+  show(null);
+  hud();
+  maybeGrabTip();
+}
+
+export function pullOf(a) {
+  if (!a)
+    return {
+      dist: 0,
+      ang: -0.55,
+    };
+  const dx = (a.x - a.x0) / vScale(),
+    dy = (a.y - a.y0) / vScale(),
+    dist = Math.min(360, Math.hypot(dx, dy));
+  let ang = Math.atan2(-dy, -dx);
+  if (dist < 12 || !(ang < -0.18 && ang > -1.4)) ang = -0.55;
+  ang = Math.max(-1.25, Math.min(-0.22, ang));
+  return {
+    dist,
+    ang,
+  };
+}
+
+export function launchPower(dist) {
+  const pull = Math.min(1, Math.max(0, dist) / 260),
+    mult = 1 + (G.up.launch || 0) * 0.16 + (G.fly || 0) * 0.02;
+  return (8.4 + pull * 10) * mult;
+}
+
+export function launchFrom(a) {
+  const p = pullOf(a),
+    mag = launchPower(p.dist);
+  game.P.vx = Math.cos(p.ang) * mag * 0.36 + speed() * 0.85;
+  game.P.vy = Math.sin(p.ang) * mag * 0.58;
+  game.P.assist = 0.55;
+  game.P.ang = p.ang * 0.5;
+  game.st = 'fly';
+  game.aim = null;
+  game.touch = null;
+  SFX.twang();
+}
+
+function maybeAuto() {}
+
+export function step(k, dt) {
+  const hold = !!game.touch,
+    powered = game.P.fuel > 0 && game.P.hp > 0,
+    climbing = powered && (hold || game.P.assist > 0);
+  const hpF = game.P.hpMax ? Math.max(0, Math.min(1, game.P.hp / game.P.hpMax)) : 1;
+  if (powered) {
+    const spd = speed() + (game.P.boost > 0 ? 1.6 : 0);
+    game.P.vx += (spd - game.P.vx) * 0.08 * k;
+  } else game.P.vx += (3.2 - game.P.vx) * 0.035 * k;
+  const climbMul = 0.7 + 0.3 * hpF;
+  const flyN = G.fly | 0,
+    base = planeBase(flyN),
+    wingN = G.up.wings || 0;
+  const target = climbing
+    ? -10.4 * climbMul
+    : powered
+      ? Math.max(flyN === 11 ? 4.4 : 5.2, base.glide - wingN * 0.4)
+      : Math.max(1.2, (flyN === 11 ? 1.55 : 2.35) - wingN * 0.08);
+  const steer = game.P.wobT > 0 ? 0.42 : 1;
+  game.P.vy += (target - game.P.vy) * (climbing ? 0.22 : powered ? 0.2 : 0.1) * k * steer;
+  const vmax = powered ? 11.4 : 2.6;
+  game.P.vy = Math.max(-vmax, Math.min(vmax, game.P.vy));
+  if (!powered && game.P.vy < 0) game.P.vy += (0.25 - game.P.vy) * 0.14 * k;
+  game.P.x += game.P.vx * k;
+  game.P.y += game.P.vy * k;
+  game.P.air += dt;
+  const top = flightTop(),
+    cush = Math.max(36, (GY - top) * 0.07);
+  if (game.P.y < top + cush && game.P.vy < 0) {
+    const u = Math.max(0, (game.P.y - top) / cush);
+    game.P.vy *= 0.35 + 0.65 * u;
+  }
+  if (game.P.y < top) {
+    game.P.y += (top - game.P.y) * 0.4;
+    if (game.P.vy < 0) game.P.vy *= 0.5;
+  }
+  if (game.P.fuel > 0)
+    game.P.fuel = Math.max(0, game.P.fuel - (climbing ? 8 : 1.45) * dt - (game.P.inHeat ? 7 * dt : 0));
+  if (game.P.wobT > 0) {
+    game.P.wobT -= dt;
+    game.P.vy += Math.sin(game.t * 0.9) * 0.55;
+  }
+  if (game.P.assist > 0) game.P.assist -= dt;
+  if (game.P.boost > 0) game.P.boost -= dt;
+  if (game.boostCd > 0) game.boostCd -= dt;
+  if (game.P.inv > 0) game.P.inv -= dt;
+  if (game.P.flash > 0) game.P.flash = Math.max(0, game.P.flash - dt * 1.5);
+  if (game.P.hitFlash > 0) game.P.hitFlash = Math.max(0, game.P.hitFlash - dt * 2.1);
+  if (game.P.screenShake > 0) game.P.screenShake = Math.max(0, game.P.screenShake - dt * 18);
+  if (game.P.shake > 0) game.P.shake = Math.max(0, game.P.shake - dt * 24);
+  if (!powered) {
+    game.P.sput = (game.P.sput || 0) + dt;
+    if (game.P.sput >= 0.48) {
+      game.P.sput = 0;
+      if (!game.P.puffs) game.P.puffs = [];
+      game.P.puffs.push({
+        x: game.P.x - 48,
+        y: game.P.y + 2,
+        a: 0.7,
+        c: '#f4efe6',
+      });
+      tone(155, 0.06, 'sine', 0.028, 100);
+    }
+  } else if (hpF < 0.42) {
+    game.P.smoke = (game.P.smoke || 0) + dt;
+    if (game.P.smoke >= 0.34) {
+      game.P.smoke = 0;
+      if (!game.P.puffs) game.P.puffs = [];
+      game.P.puffs.push({
+        x: game.P.x - 36,
+        y: game.P.y + 4,
+        a: 0.55,
+        c: '#e4dce8',
+      });
+    }
+  }
+  if (game.P.puffs)
+    game.P.puffs = game.P.puffs.filter((p) => {
+      p.a -= dt * (p.spark ? 1.5 : 1);
+      p.x += p.vx || 0;
+      p.y += (p.vy || 0) - (p.spark ? 6 : 14) * dt;
+      if (p.vx) {
+        p.vx *= 0.96;
+        p.vy *= 0.96;
+      }
+      return p.a > 0;
+    });
+  checkHazards();
+  const wob = (1 - hpF) * Math.sin(game.t * 0.2) * 0.1;
+  const want = Math.max(-0.75, Math.min(0.68, Math.atan2(game.P.vy, Math.max(3.2, game.P.vx))));
+  game.P.ang += (want + wob - game.P.ang) * 0.16 * k;
+  const gy = GY;
+  if (game.P.y > gy) {
+    game.P.y = gy;
+    if (game.P.vy > 2.2 && game.P.bounces < 1) {
+      game.P.vy = -game.P.vy * 0.2;
+      game.P.vx *= 0.86;
+      game.P.bounces++;
+      SFX.bump();
+    } else startBump();
+  }
+}
+
+export function stormMode(it) {
+  const cyc = (game.t / 60 + it.phase) % it.period;
+  const boltAt = it.period - it.bolt,
+    warnAt = boltAt - it.warn;
+  if (cyc >= boltAt) return 'bolt';
+  if (cyc >= warnAt) return 'warn';
+  return 'calm';
+}
+
+function hurt(kind) {
+  if (!game.P || game.P.inv > 0 || game.P.hp <= 0 || game.st !== 'fly') return;
+  const frac = hitFraction();
+  game.P.hp = Math.max(0, game.P.hp - game.P.hpMax * frac);
+  game.P.inv = 1.5;
+  game.P.shake = 4;
+  game.P.hitFlash = 0.7;
+  game.P.screenShake = 12;
+  game.P.flash = 0;
+  game.P.wobT = kind === 'storm' ? 0.7 : 0.28;
+  game.P.hits = (game.P.hits || 0) + 1;
+  game.P.last = kind;
+  if (!game.P.puffs) game.P.puffs = [];
+  game.P.puffs.push({
+    x: game.P.x + 8,
+    y: game.P.y,
+    a: 0.85,
+    c: '#f6e2a8',
+  });
+  SFX.tap();
+}
+
+function checkHazards() {
+  if (!game.P || game.P.hp <= 0) return;
+  game.P.inHeat = 0;
+  for (const it of game.things) {
+    if (it.k === 'heat' && Math.abs(it.x - game.P.x) < 70 && game.P.y > GY - it.h - 20) game.P.inHeat = 1;
+    if (it.k === 'gust' && Math.abs(it.x - game.P.x) < it.w && Math.abs(it.y - game.P.y) < 90)
+      game.P.vy += it.pow * 0.22;
+    if (game.P.inv > 0) continue;
+    if (it.k === 'sn' || it.k === 'bird' || it.k === 'hawk' || it.k === 'bee') {
+      const rad = it.k === 'sn' ? 34 : it.k === 'bee' ? 26 : 30;
+      if (Math.abs(it.x - game.P.x) < rad && Math.abs(it.y - game.P.y) < rad - 4) {
+        hurt(it.k);
+        return;
+      }
+    } else if (it.k === 'vine') {
+      let hit = 0;
+      for (let i = 0; i <= 6; i++) {
+        const p = vineAt(it, i / 6);
+        if (Math.hypot(p.x - game.P.x, p.y - game.P.y) < 32) hit = 1;
+      }
+      if (hit) {
+        hurt('vine');
+        return;
+      }
+    } else if (
+      it.k === 'storm' &&
+      stormMode(it) === 'bolt' &&
+      Math.abs(it.x - game.P.x) < 34 &&
+      game.P.y > it.y + 8 &&
+      game.P.y < it.y + it.boltLen
+    ) {
+      hurt('storm');
+      return;
+    } else if (it.k === 'deb' && Math.abs(it.x - game.P.x) < 34 && Math.abs(it.y - game.P.y) < 26) {
+      hurt('deb');
+      return;
+    } else if (
+      it.k === 'devil' &&
+      Math.abs(it.x - game.P.x) < 36 &&
+      game.P.y > GY - it.h &&
+      game.P.y < GY - 40
+    ) {
+      game.P.vy -= 3.2;
+      game.P.wobT = Math.max(game.P.wobT, 0.7);
+    } else if (
+      it.k === 'pillar' &&
+      Math.abs(it.x - game.P.x) < 32 &&
+      game.P.y > GY - it.h &&
+      game.P.y < GY - 24
+    ) {
+      hurt('pillar');
+      return;
+    } else if (
+      it.k === 'burst' &&
+      cycMode(it) === 'hit' &&
+      Math.abs(it.x - game.P.x) < 56 &&
+      Math.abs(it.y - game.P.y) < 48
+    ) {
+      if (it.kind === 'yawn') {
+        game.P.vy -= 2.4;
+        game.P.wobT = Math.max(game.P.wobT, 0.6);
+      } else {
+        hurt(it.kind);
+        return;
+      }
+    } else if (
+      it.k === 'fall' &&
+      cycMode(it) === 'hit' &&
+      Math.abs(it.x - game.P.x) < 36 &&
+      Math.abs(it.y0 - game.P.y) < 36
+    ) {
+      hurt('fall');
+      return;
+    } else if (
+      it.k === 'curl' &&
+      Math.abs(it.x - game.P.x) < 42 &&
+      Math.abs(it.y + Math.sin(game.t * 0.08 + it.phase) * it.amp - game.P.y) < 34
+    ) {
+      hurt('curl');
+      return;
+    } else if (it.k === 'flag') {
+      const tip = it.x + Math.sin(it.ang || 0) * it.len;
+      if (Math.abs(tip - game.P.x) < 28 && Math.abs(it.y - game.P.y) < it.len * 0.5) {
+        hurt('flag');
+        return;
+      }
+    } else if (it.k === 'thistle' && Math.abs(it.x - game.P.x) < 28 && game.P.y > GY - it.h - 8) {
+      hurt('thistle');
+      return;
+    }
+  }
+}
+
+export function moveHazards() {
+  for (const it of game.things) {
+    if (it.k === 'sn' || it.k === 'bee') {
+      it.x =
+        it.x0 + Math.sin(game.t * (it.k === 'bee' ? 0.09 : 0.05) + it.phase) * (it.k === 'bee' ? 18 : 30);
+      it.y = it.y0 + Math.sin(game.t * (it.k === 'bee' ? 0.12 : 0.08) + it.phase) * it.amp;
+    } else if (it.k === 'bird' || it.k === 'hawk') {
+      it.x = it.x0 + Math.sin(game.t * 0.04 + it.phase) * 50;
+      it.y = it.y0 + Math.sin(game.t * (it.k === 'bird' ? 0.11 : 0.07) + it.phase) * it.amp;
+    } else if (it.k === 'vine' || it.k === 'flag') it.ang = Math.sin(game.t * 0.045 + (it.phase || 0)) * 0.95;
+    else if (it.k === 'deb') it.y = (it.y0 || bandY(0.91)) + Math.sin(game.t * 0.05 + it.x) * 12;
+  }
+}
+
+export function cycMode(it) {
+  const per = it.period || 3.4,
+    cyc = (game.t / 60 + (it.phase || 0)) % per,
+    hit = it.hit || 0.45,
+    warn = it.warn || 1,
+    hitAt = per - hit;
+  if (cyc >= hitAt) return 'hit';
+  if (cyc >= hitAt - warn) return 'warn';
+  return 'calm';
+}
+
+export function skid() {
+  startBump();
+}
+
+function startBump() {
+  if (game.st === 'bump' || game.st === 'done') return;
+  game.st = 'bump';
+  game.touch = null;
+  game.aim = null;
+  game.P.bump = 0;
+  game.P.y = GY;
+  game.P.wings = [
+    {
+      x: game.P.x - 10,
+      y: game.P.y - 8,
+      vx: -2.4,
+      vy: -3.6,
+      rot: -0.2,
+    },
+    {
+      x: game.P.x + 10,
+      y: game.P.y - 8,
+      vx: 2.6,
+      vy: -3.2,
+      rot: 0.2,
+    },
+  ];
+  game.P.stars = [];
+  for (let i = 0; i < 6; i++)
+    game.P.stars.push({
+      a: i * 1.05,
+      r: 16 + i * 3,
+    });
+  SFX.bump();
+}
+
+export function stepBump(k, dt) {
+  game.P.bump += dt;
+  game.P.y = GY - Math.abs(Math.sin(Math.min(1.2, game.P.bump) * 6)) * Math.max(0, 96 - game.P.bump * 55);
+  game.P.ang = Math.sin(game.P.bump * 5) * 0.5;
+  game.P.vx *= Math.pow(0.88, k);
+  game.P.x += game.P.vx * k;
+  if (game.P.wings)
+    for (const w of game.P.wings) {
+      w.x += w.vx * k * 1.3;
+      w.y += w.vy * k;
+      w.vy += 0.12 * k;
+      w.rot += 0.2 * k;
+    }
+  if (game.P.bump > 1.45) endRun();
+}
+
+export function pickup(it) {
+  const R = it.k === 'heal' ? 160 : it.k === 'f' ? Math.max(collectR(), 128) : collectR() + 8;
+  if (it.k === 'up') {
+    if (Math.abs(it.x - game.P.x) < it.r && Math.abs(it.y - game.P.y) < it.r + 40) game.P.vy -= 0.8;
+    return;
+  }
+  if (it.k === 'mark') {
+    if (!it.got && game.P.x > it.x) {
+      it.got = 1;
+      const id = AREAS[it.area].id;
+      if (!G.stories.includes(id)) {
+        G.stories.push(id);
+        save();
+        game.runStories.push(id);
+        toast('A new story is waiting!');
+      }
+    }
+    return;
+  }
+  if (it.got) return;
+  if (Math.abs(it.x - game.P.x) > R || Math.abs(it.y - game.P.y) > R) return;
+  it.got = 1;
+  if (it.k === 'b') {
+    game.runB += it.rare ? 5 : 1 + Math.floor(game.cur / 3);
+    if (it.rare) {
+      SFX.rare();
+      toast('⭐ Rare!');
+      burstAt(it.x, it.y, 14, 1);
+    } else {
+      SFX.coin();
+      burstAt(it.x, it.y, 6, 0);
+    }
+  } else if (it.k === 'f') {
+    const chunk = Math.max(26, game.P.fuelMax * 0.28);
+    game.P.fuel = Math.min(game.P.fuelMax, game.P.fuel + chunk);
+    SFX.fuel();
+    burstAt(it.x, it.y, 7, 0);
+    const hudEl = $('fuelhud');
+    hudEl.classList.remove('pop');
+    void hudEl.offsetWidth;
+    hudEl.classList.add('pop');
+  } else if (it.k === 'heal') {
+    game.P.hp = game.P.hpMax;
+    game.P.flash = 0.25;
+    SFX.heal();
+    toast('Health restored!');
+    burstAt(it.x, it.y, 10, 0);
+  } else if (it.k === 'a') {
+    game.runB += it.rare ? 15 : 10;
+    if (it.rare) {
+      SFX.rare();
+      toast('⭐ Rare!');
+    } else SFX.pair();
+    burstAt(it.x, it.y, it.rare ? 14 : 7, !!it.rare);
+    if (!G.found.a.includes(it.id)) {
+      G.found.a.push(it.id);
+      save();
+      if (!it.rare) toast('You found ' + it.pair + '!');
+    }
+  } else if (it.k === 't') {
+    game.runB += it.rare ? 12 : 8;
+    const meta = ALL_T.find((t) => t.id === it.id);
+    const first = !G.found.t.includes(it.id);
+    if (first) {
+      G.found.t.push(it.id);
+      save();
+    }
+    if (it.rare) {
+      SFX.rare();
+      toast(first ? 'NEW!' : '⭐ Rare!');
+    } else {
+      SFX.pair();
+      if (first) toast((meta ? meta.name : 'A treasure') + '!');
+    }
+    burstAt(it.x, it.y, it.rare ? 14 : 7, !!it.rare);
+  } else if (it.k === 'rain') {
+    game.runB += 6;
+    game.P.boost = 2.4;
+    game.P.vy -= 1.2;
+    SFX.win();
+    toast('Rainbow boost!');
+    burstAt(it.x, it.y, 8, 0);
+  } else if (it.k === 'col') {
+    const key = LEVELS[game.cur].key;
+    const meta = itemById(it.kind);
+    const tier = it.rare === 'gold' ? 'rare' : it.tier || (meta && meta.tier) || 'common';
+    const w = tier === 'rare' || tier === 'super' ? 5 : 1;
+    G.col[key] = (G.col[key] || 0) + w;
+    game.runCol += w;
+    if (!G.items) G.items = {};
+    if (!G.items[key]) G.items[key] = {};
+    const first = !G.items[key][it.kind];
+    G.items[key][it.kind] = (G.items[key][it.kind] || 0) + w;
+    if (it.rare === 'gold' && it.kind) {
+      if (!G.stars) G.stars = {};
+      G.stars[it.kind] = 1;
+    }
+    save();
+    if (tier === 'super') SFX.fanfare();
+    else if (tier === 'rare') SFX.rare();
+    else if (tier === 'uncommon') SFX.chime();
+    else SFX.pop();
+    burstAt(
+      it.x,
+      it.y,
+      tier === 'super' ? 18 : tier === 'rare' ? 14 : 7,
+      tier !== 'common' && tier !== 'uncommon',
+    );
+    if (meta && first) toast('NEW!');
+    else if (tier === 'rare' || tier === 'super') toast('⭐ Rare!');
+    else if (meta) toast(meta.name + '!');
+    else
+      toast(
+        it.kind === 'star'
+          ? 'A promise star!'
+          : it.kind === 'pair'
+            ? 'An animal pair!'
+            : it.kind === 'fruit'
+              ? 'Garden fruit!'
+              : 'A glowing leaf!',
+      );
+  }
+}
+
+function endRun() {
+  if (game.st === 'done') return;
+  game.st = 'done';
+  game.aim = null;
+  game.touch = null;
+  game.pid = null;
+  game.touchId = null;
+  const m = Math.min(LEVEL_M, metersOf(game.P.x));
+  G.b += game.runB;
+  const rec = m > (G.lb[game.cur] || 0);
+  if (rec) G.lb[game.cur] = m;
+  if (m > G.best) G.best = m;
+  save();
+  const areas = [...new Set(game.runAreas)];
+  const place = LEVELS[game.cur].n;
+  const tired = game.P.hp <= 0 ? '<p>Your plane needs a rest! Upgrade Plane Armor to fly farther.</p>' : '';
+  const dry = game.P.fuel <= 0 ? '<p>The tank ran dry. Grab the glowing lamps next time.</p>' : '';
+  const nxt = nextGoal();
+  const pct = nxt ? Math.min(100, Math.round((G.b / nxt.cost) * 100)) : 100;
+  const stories = game.runStories
+    .map((id) => `<button class="b" type="button" onclick="openStory('${id}')">📖 ${STORIES[id].t}</button>`)
+    .join('');
+  $('endc').innerHTML =
+    `<h2>Flight Report</h2>${rec ? '<div class="ribbon">NEW BEST!</div>' : ''}<p class="bigstat">Distance<br><b>${m.toLocaleString('en-US')} m</b></p><p>Blessings earned: <b>${game.runB}</b> ✨</p><p>You have <b>${G.b}</b> ✨</p><p>Furthest place: <b>${place}</b></p>${tired}${dry}${nxt ? `<p>Next: ${nxt.label}</p><div class="bar"><div style="width:${pct}%"></div></div>` : ''}<button class="g xl" type="button" onclick="startRun()">Fly Again</button><button class="b xl" type="button" onclick="openMap()">Level Map</button><button class="xl" type="button" data-ico="tool" onclick="openShop()">Workshop</button>${stories}<button type="button" onclick="takePhoto()">Save picture</button><button type="button" onclick="openBook('end')">Animal Book</button><button type="button" onclick="show('title')">Home</button>`;
+  show('end');
+  paintIco();
+}
+
+function nextGoal() {
+  let best = null;
+  for (const tr of TRACKS) {
+    const lv = G.up[tr.k],
+      cap = capOf(tr.k);
+    if (lv >= cap) continue;
+    const c = costOf(tr.k, lv);
+    if (!best || c < best.cost)
+      best = {
+        label: tr.n + ' ' + (lv + 1),
+        cost: c,
+        kind: 'up',
+        key: tr.k,
+      };
+  }
+  if ((G.owned | 0) < PLANES.length - 1) {
+    const c = PCOST[(G.owned | 0) + 1];
+    if (!best || c < best.cost)
+      best = {
+        label: PLANES[(G.owned | 0) + 1].name,
+        cost: c,
+        kind: 'plane',
+      };
+  }
+  return best;
+}
+
+export function pauseGame(e) {
+  openFlightMenu(e);
+}
+
+export function resume() {
+  game.st = game.pausedFrom || 'fly';
+  game.pausedFrom = null;
+  show(null);
+  hud();
+  maybeGrabTip();
+}
+
+export function doBoost(e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  if (game.st !== 'fly' || !game.P || game.boostCd > 0 || game.P.fuel < 12) return;
+  game.P.fuel = Math.max(0, game.P.fuel - 12);
+  game.P.boost = Math.max(game.P.boost || 0, 1.2);
+  game.boostCd = 3.4;
+  SFX.whoosh();
+  hud();
+}

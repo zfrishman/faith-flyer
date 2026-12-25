@@ -137,3 +137,39 @@ test('the menus open without errors', async ({ page }) => {
   }
   await game.expectHealthy();
 });
+
+test('running out of fuel ends the flight and shows the results', async ({ page }) => {
+  const game = await openGame(page);
+  await page.evaluate(() => window.startLevel(1));
+  await launch(page);
+  await page.evaluate(() => { const p = window.FF.p(); p.fuel = 0; });
+  await page.waitForFunction(() => window.FF.st() === 'done', null, { timeout: 30_000 });
+  await expect(page.locator('#end')).toHaveClass(/on/);
+  await game.expectHealthy();
+});
+
+for (const level of [0, 4, 9]) {
+  test(`reaching the end of level ${level + 1} plays the finish and the story`, async ({ page }) => {
+    const game = await openGame(page);
+    await page.evaluate((n) => window.startLevel(n), level);
+    await launch(page);
+    await page.evaluate(() => window.FF.jump(39000, 300));
+    await page.waitForFunction(() => window.FF.st() !== 'fly', null, { timeout: 30_000 });
+    await page.waitForTimeout(6000);
+    await game.expectHealthy();
+  });
+}
+
+test('the shop sells an upgrade and the pause menu opens during a flight', async ({ page }) => {
+  const game = await openGame(page);
+  await page.evaluate(() => window.openShop());
+  const before = await page.evaluate(() => window.FF.g().up.engine);
+  await page.evaluate(() => { window.FF.g().b = 99999; window.buyUp('engine'); });
+  expect(await page.evaluate(() => window.FF.g().up.engine)).toBe(before + 1);
+  await page.evaluate(() => window.startLevel(2));
+  await launch(page);
+  await page.waitForTimeout(500);
+  await page.locator('#pause').dispatchEvent('pointerdown');
+  await expect(page.locator('#flightmenu')).toHaveClass(/on/);
+  await game.expectHealthy();
+});
