@@ -14,7 +14,8 @@
     "format": "prettier --write public/src tests tools/*.mjs",
     "balance": "node tools/lab/balance.mjs 10",
     "check:live": "node tools/lab/live-check.mjs",
-    "perf": "node tools/lab/perf.mjs"
+    "perf": "node tools/lab/perf.mjs",
+    "world": "node tools/lab/world-snapshot.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -82,7 +82,7 @@ test('every kind the levels place has a record', async ({ page }) => {
       window.startLevel(lv);
       window.FF.launch(-120, 80);
       for (let m = 0; m < 5200; m += 150) {
-        window.FF.jump(m, 300);
+        window.FF.jump(m * 8, 300); // world units: 8 to a metre
         window.FF.tick(2);
         for (const it of window.FF.items()) {
           seen.add(it.k);
