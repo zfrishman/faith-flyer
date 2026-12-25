@@ -148,6 +148,15 @@ a small canvas when the game starts and draw that picture instead: see `glowSpri
 `render/pickups.js`. `npm run perf 6` (and `DUR_MS=15000 npm run perf 6` for longer flights)
 shows any long frames per level.
 
+## Flight backgrounds
+
+A flight shows one painting per scene (`render/panorama.js`, `drawFlightScenes`). The painting is
+drawn slightly larger than the screen and drifts sideways through its scene; over the last 260 m
+the next scene's painting dissolves in through a soft glow. The earlier approach, one long strip
+of four paintings joined edge to edge, was removed because the joins stayed on screen for a long
+time. A single continuous painting per level would be better still; it needs new artwork, and the
+strip-scrolling code is in the history (commit before this section was added) if that art arrives.
+
 ## Known debts
 
 - `flight/world.js` still places hazards with long per-level code (`placeLate`); placement

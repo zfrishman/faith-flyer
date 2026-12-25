@@ -11,7 +11,6 @@
 //   ink        colour used to tint this level's hazards
 //   sky        three colours, top to bottom, painted behind the panorama
 //   gate       finish gate: art file (without folder or extension) and label
-//   pan        name of the scrolling panorama strips: art/pan/<pan>-0..2.webp
 //   art        prefix of the four scene paintings: art/<art>-1..4.webp
 //   fall       background used while a scene painting is still loading
 //   scenes     the four stretches of the flight: a title and the hazards that appear
@@ -35,7 +34,6 @@ export const LEVELS = [
     ink: '#14b8a6',
     sky: ['#1f78c4', '#49b0ea', '#7ec86a'],
     gate: { art: 'gate-eden', name: 'Garden gate' },
-    pan: 'eden',
     scenes: [
       { m0: 0, m1: 1250, key: 'e1', title: 'Morning in the Garden', haz: ['bee'], fruit: ['fig', 'grapes'] },
       {
@@ -80,7 +78,6 @@ export const LEVELS = [
     ink: '#3b82f6',
     sky: ['#1568b0', '#2f8ec8', '#0e8f98'],
     gate: { art: 'gate-noah', name: 'Rainbow' },
-    pan: 'noah',
     art: 'sc-noah',
     fall: 'noah',
     scenes: [
@@ -123,7 +120,6 @@ export const LEVELS = [
     ink: '#8b5cf6',
     sky: ['#1a2748', '#6a4e86', '#d4894a'],
     gate: { art: 'gate-abraham', name: 'Star ring' },
-    pan: 'abr',
     art: 'sc-abr',
     fall: 'abraham',
     scenes: [
@@ -169,7 +165,6 @@ export const LEVELS = [
     ink: '#3d5a80',
     sky: ['#49b0ea', '#f0c14a', '#e0a060'],
     gate: { art: 'gate-joseph', name: 'Wheat arch' },
-    pan: 'joseph',
     art: 'sc-joseph',
     fall: 'joseph',
     scenes: [
@@ -215,7 +210,6 @@ export const LEVELS = [
     ink: '#06b6d4',
     sky: ['#2f7ec4', '#7ec8ea', '#d7b07a'],
     gate: { art: 'gate-sea', name: 'Dry path' },
-    pan: 'sea',
     art: 'sc-sea',
     fall: 'redsea',
     scenes: [
@@ -264,7 +258,6 @@ export const LEVELS = [
     ink: '#a855f7',
     sky: ['#3aa0e8', '#cfe8f6', '#7dae5a'],
     gate: { art: 'gate-jericho', name: 'Fallen walls' },
-    pan: 'jericho',
     art: 'sc-jericho',
     fall: 'jericho',
     scenes: [
@@ -310,7 +303,6 @@ export const LEVELS = [
     ink: '#334155',
     sky: ['#49b0ea', '#d7ee9a', '#5a9a4a'],
     gate: { art: 'gate-david', name: 'Victory arch' },
-    pan: 'david',
     art: 'sc-david',
     fall: 'david',
     scenes: [
@@ -356,7 +348,6 @@ export const LEVELS = [
     ink: '#2563eb',
     sky: ['#3a2a58', '#e09050', '#6a4030'],
     gate: { art: 'gate-daniel', name: 'Angel light' },
-    pan: 'daniel',
     art: 'sc-daniel',
     fall: 'daniel',
     scenes: [
@@ -402,7 +393,6 @@ export const LEVELS = [
     ink: '#0e7490',
     sky: ['#1a4a78', '#3aa0c8', '#146090'],
     gate: { art: 'gate-jonah', name: 'The shore' },
-    pan: 'jonah',
     art: 'sc-jonah',
     fall: 'jonah',
     scenes: [
@@ -449,7 +439,6 @@ export const LEVELS = [
     ink: '#7c3aed',
     sky: ['#0c1838', '#1c3058', '#243018'],
     gate: { art: 'gate-beth', name: 'Bethlehem star' },
-    pan: 'beth',
     art: 'sc-beth',
     fall: 'beth',
     scenes: [
@@ -513,20 +502,6 @@ LEVELS.forEach((L, i) => {
 
 /** Index of the last level. */
 export const LAST_LEVEL = LEVELS.length - 1;
-
-/** The three panorama strips for a level, left to right. The list is made once and reused,
- *  because the renderer keeps each strip's loaded picture on it. */
-export function panOf(level) {
-  const L = LEVELS[level];
-  if (!L.panStrips) {
-    L.panStrips = [
-      { src: `art/pan/${L.pan}-0.webp`, w: 1024, step: 1008 },
-      { src: `art/pan/${L.pan}-1.webp`, w: 1024, step: 1008 },
-      { src: `art/pan/${L.pan}-2.webp`, w: 564, step: 564 },
-    ];
-  }
-  return L.panStrips;
-}
 
 export function sceneAt(level, meters) {
   const list = LEVELS[level] && LEVELS[level].scenes;

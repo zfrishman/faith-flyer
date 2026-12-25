@@ -1,46 +1,42 @@
 import { game } from '../core/state.js';
-import { H, W, X, worldW } from '../core/view.js';
-import { LEVELS, panOf, sceneAt } from '../data/levels.js';
+import { H, W, X } from '../core/view.js';
+import { LEVELS, sceneAt } from '../data/levels.js';
 import { areaId } from '../flight/world.js';
-import { wantPanorama } from '../core/assets.js';
-import { drawBackdrop } from './backdrop.js';
-import { finishX } from '../flight/finish.js';
+import { IMG, ready } from '../core/assets.js';
+import { drawBackdrop, drawScenePainting } from './backdrop.js';
 import { paintStoryScene, storyMeters } from '../flight/story-levels.js';
 
-const PAN_H = 540;
+// How many metres before a scene ends the next one starts to appear.
+const BLEND_M = 260;
 
-function panProgress() {
-  const span = Math.max(1, finishX());
-  return Math.max(0, Math.min(1, ((game.cam || 0) + worldW() * 0.4) / span));
-}
-
-function drawPanorama(id) {
-  const tiles = LEVELS[id] && panOf(id);
-  if (!tiles) return;
-  const cols = LEVELS[id].sky;
+// A flight's background: the current scene's painting, drifting slowly. Near the end of a
+// scene the next painting dissolves in through a soft glow of light, so two pictures are
+// never seen half-and-half for long.
+function drawFlightScenes(id) {
+  const L = LEVELS[id],
+    cols = L.sky,
+    m = storyMeters();
   const g = X.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, cols[0]);
   g.addColorStop(0.55, cols[1]);
   g.addColorStop(1, cols[2]);
   X.fillStyle = g;
   X.fillRect(0, 0, W, H);
-  // The strips are asked for when the flight starts (useLevelArt); this covers any other way in.
-  if (!tiles[0].im) wantPanorama(id);
-  const scale = H / PAN_H;
-  let total = 0;
-  tiles.forEach((t, i) => {
-    total += i === tiles.length - 1 ? t.w : t.step;
-  });
-  const scroll = panProgress() * Math.max(0, total * scale - W);
+  const info = sceneAt(id, m),
+    s = info.s,
+    next = info.next;
+  // Each painting drifts from before its scene begins (while it dissolves in) to its end.
+  const drift = (sc) => (m - (sc.m0 - BLEND_M)) / (sc.m1 - sc.m0 + BLEND_M);
+  const pic = (sc) => (ready(IMG[sc.key]) ? IMG[sc.key] : IMG[sc.fall || L.fall || L.key]);
+  let mix = next ? Math.max(0, Math.min(1, (m - (s.m1 - BLEND_M)) / BLEND_M)) : 0;
+  mix = mix * mix * (3 - 2 * mix);
   X.save();
-  let srcX = 0;
-  tiles.forEach((t) => {
-    const left = srcX * scale - scroll,
-      dw = t.w * scale;
-    // t.pic is the strip with its colour grade already applied, made when it was decoded.
-    if (t.pic && left < W + 2 && left + dw > -2) X.drawImage(t.pic, left, 0, dw + 1, H);
-    srcX += t.step;
-  });
+  drawScenePainting(pic(s), drift(s), 1);
+  if (mix > 0.004) {
+    drawScenePainting(pic(next), drift(next), mix);
+    X.fillStyle = `rgba(255,246,222,${(0.42 * Math.sin(Math.PI * mix)).toFixed(3)})`;
+    X.fillRect(0, 0, W, H);
+  }
   X.fillStyle = 'rgba(28,22,12,.1)';
   X.fillRect(0, 0, W, H);
   X.restore();
@@ -50,7 +46,7 @@ export function paintScene() {
   const flight =
     game.st === 'fly' || game.st === 'aim' || game.st === 'bump' || game.st === 'skid' || game.st === 'pause';
   if (flight && LEVELS[game.cur]) {
-    drawPanorama(game.cur);
+    drawFlightScenes(game.cur);
     return;
   }
   if (paintStoryScene()) return;

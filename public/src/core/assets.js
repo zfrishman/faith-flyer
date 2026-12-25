@@ -1,4 +1,4 @@
-import { LEVELS, panOf } from '../data/levels.js';
+import { LEVELS } from '../data/levels.js';
 import { BOOK, EDEN_BONUS, EDEN_MAIN, NOAH_T } from '../data/collections.js';
 import { PLANES } from '../data/planes.js';
 // --- Art loading -----------------------------------------------------------------------
@@ -217,20 +217,6 @@ function levelArt(level) {
 }
 const MINI_GAME_BACKDROPS = ['valley', 'seabg', 'jwalls', 'jfall', 'den', 'under', 'bethbg', 'pit'];
 
-/** Fetches a level's panorama strips, the pictures a flight scrolls past. Each strip keeps
- *  its picture (`im`) and, once decoded, the graded copy that is actually drawn (`pic`). */
-export function wantPanorama(level) {
-  for (const t of panOf(level))
-    if (!t.im)
-      t.im = loadArtNow(t.src, (im) => {
-        if (t.im === im) t.pic = graded(im);
-      });
-}
-function dropPanorama(level) {
-  const strips = LEVELS[level].panStrips;
-  if (strips) for (const t of strips) t.im = t.pic = null;
-}
-
 /** Called when a flight starts: fetch this level's paintings and free everyone else's. */
 export function useLevelArt(level) {
   const keep = new Set(levelArt(level));
@@ -240,8 +226,4 @@ export function useLevelArt(level) {
   });
   dropArt(drop);
   wantArt(keep);
-  LEVELS.forEach((L, i) => {
-    if (i !== level) dropPanorama(i);
-  });
-  if (LEVELS[level].pan) wantPanorama(level);
 }

@@ -103,6 +103,18 @@ function drawCover(im) {
   }
 }
 
+/** One scene's painting filling the screen during a flight. It is drawn a little larger than
+ *  the screen and drifts sideways as `t` goes from 0 to 1, so the view is never still. */
+export function drawScenePainting(im, t, alpha) {
+  if (!ready(im)) return;
+  const sc = Math.max(W / im.width, H / im.height) * 1.16,
+    dw = im.width * sc,
+    dh = im.height * sc;
+  X.globalAlpha = alpha;
+  X.drawImage(coverArt(im).tone, -(dw - W) * Math.max(0, Math.min(1, t)), (H - dh) * 0.6, dw, dh);
+  X.globalAlpha = 1;
+}
+
 /** Start-up step: build each background's drawing copies as soon as it has been decoded,
  *  rather than on the frame that first shows it. */
 export function prepareBackdropArt() {
@@ -118,7 +130,7 @@ export function prepareBackdropArt() {
   onArtReady((name, im) => {
     if (!names.has(name)) return;
     if (isEndingKey(name)) storyBlur(im);
-    else coverArt(im);
+    coverArt(im);
   });
 }
 
