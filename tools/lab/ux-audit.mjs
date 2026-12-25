@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 // Screenshots every screen at phone and tablet sizes and measures what a finger and an eye
 // need: tap-target size, text size, gaps between neighbouring buttons, and scrolling.
-// Usage: node tools/lab/ux-audit.mjs <output-folder>
+// Usage: node tools/lab/ux-audit.mjs <output-folder> [new] [screen,screen,...]
+//   new      audit as a brand-new player instead of the mid-game save below
+//   screens  only these screens, e.g. title,shop,minis,report
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 const out = process.argv[2];
 const port = process.env.PORT || 4517;
+const fresh = process.argv.includes('new');
+const only = (process.argv.slice(3).find((a) => a !== 'new') || '').split(',').filter(Boolean);
 const srv = spawn('node', ['tools/serve.mjs'], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 700));
 const browser = await chromium.launch();
@@ -13,8 +17,11 @@ const SIZES = [
   ['phone-small', 667, 375],
   ['phone', 844, 390],
   ['phone-portrait', 390, 844],
+  ['tablet-small', 1024, 768],
   ['tablet', 1180, 820],
 ];
+const found = (key, n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [key + i, 1]));
+const NEW_SAVE = { hint: true, muted: true };
 const SAVE = {
   open: 4,
   b: 180,
@@ -24,11 +31,21 @@ const SAVE = {
   holdTip: true,
   muted: true,
   lb: [5000, 5000, 5000, 5000, 1200],
+  // Enough treasures to open two mini-games, and part-way to a third.
+  items: { noah: found('noah', 10), abr: found('abr', 10), joseph: found('joseph', 4) },
+  starz: { wave: 2 },
 };
 const SCREENS = [
   ['title', () => {}],
   ['map', () => window.openMap()],
   ['shop', () => window.openShop()],
+  [
+    'shop-planes',
+    () => {
+      window.openShop();
+      document.getElementById('tabplanes').click();
+    },
+  ],
   ['minis', () => window.openMinis()],
   ['collection', () => window.openCol('map')],
   ['book', () => window.openBook()],
@@ -48,7 +65,7 @@ const SCREENS = [
       window.startLevel(4);
       window.FF.launch(-120, 80);
       window.FF.tick(60);
-      window.openFlightMenu();
+      document.getElementById('pause').click();
     },
   ],
   [
@@ -66,12 +83,13 @@ const SCREENS = [
 const rows = [];
 for (const [sizeName, w, h] of SIZES) {
   for (const [name, open] of SCREENS) {
+    if (only.length && !only.includes(name)) continue;
     const page = await browser.newPage({
       viewport: { width: w, height: h },
       deviceScaleFactor: 2,
       hasTouch: true,
     });
-    await page.addInitScript((s) => localStorage.setItem('ff', JSON.stringify(s)), SAVE);
+    await page.addInitScript((s) => localStorage.setItem('ff', JSON.stringify(s)), fresh ? NEW_SAVE : SAVE);
     await page.goto(`http://localhost:${port}/?nosw&playtest`);
     await page.waitForFunction(() => window.FF);
     await page.waitForTimeout(500);
@@ -103,8 +121,11 @@ for (const [sizeName, w, h] of SIZES) {
         const t = document.elementFromPoint(x, y);
         return t && (t === el || el.contains(t) || t.contains(el));
       };
+      // Held upright, the "turn your tablet" card covers the screen: nothing under it can be tapped.
+      const turn = document.getElementById('turn');
+      const covered = !!turn && getComputedStyle(turn).display !== 'none';
       const btns = [...document.querySelectorAll('button, [onclick], a')].filter(
-        (b) => vis(b) && !b.disabled,
+        (b) => vis(b) && !b.disabled && !(covered && !turn.contains(b)),
       );
       const info = btns.map((b) => {
         const r = b.getBoundingClientRect();
@@ -156,10 +177,12 @@ for (const [sizeName, w, h] of SIZES) {
         if (!shown) continue;
         const r = el.getBoundingClientRect();
         if (r.bottom < 0 || r.top > innerHeight) continue;
+        if (covered && !turn.contains(el)) continue;
         texts.push({ fs: parseFloat(getComputedStyle(el).fontSize), t: n.textContent.trim().slice(0, 26) });
       }
-      const card = [...document.querySelectorAll('.ui.on .card')].find(vis);
+      const card = covered ? null : [...document.querySelectorAll('.ui.on .card')].find(vis);
       return {
+        covered,
         n: info.length,
         small: info
           .filter((b) => !b.off && Math.min(b.w, b.h) < 44)
@@ -169,7 +192,15 @@ for (const [sizeName, w, h] of SIZES) {
         gapPair,
         tiny: [...new Set(texts.filter((t) => t.fs < 13).map((t) => `${t.t} (${t.fs}px)`))].slice(0, 6),
         minText: Math.min(...texts.map((t) => t.fs)),
-        scroll: card ? Math.round(card.scrollHeight - card.clientHeight) : 0,
+        // The card itself may scroll, or (Workshop) a panel inside it: report the most.
+        scroll: card
+          ? Math.max(
+              0,
+              ...[card, ...card.querySelectorAll('*')]
+                .filter((el) => vis(el) && /auto|scroll/.test(getComputedStyle(el).overflowY))
+                .map((el) => Math.round(el.scrollHeight - el.clientHeight)),
+            )
+          : 0,
         cardH: card ? Math.round(card.getBoundingClientRect().height) : 0,
       };
     });
@@ -180,6 +211,12 @@ for (const [sizeName, w, h] of SIZES) {
 for (const r of rows) {
   if (r.error) {
     console.log(`${r.sizeName} ${r.name}: ERROR ${r.error}`);
+    continue;
+  }
+  if (r.covered) {
+    console.log(
+      `\n${r.sizeName} / ${r.name}: covered by the "turn your tablet sideways" card, smallest text ${r.minText}px`,
+    );
     continue;
   }
   console.log(
