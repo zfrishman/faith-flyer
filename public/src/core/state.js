@@ -23,6 +23,10 @@ export const game = {
   banner: null, // short message shown across the top
   sceneNote: { i: -1, t: 0 }, // which scene title is on screen and for how long
 
+  // What the camera and plane were one step ago. Drawing blends from this to the current
+  // values so motion stays smooth whatever the screen's refresh rate (see core/loop.js).
+  prev: { st: '', P: null, cam: 0, x: 0, y: 0, ang: 0 },
+
   // --- this flight's tally ---
   runB: 0, // blessings (coins) picked up
   winB: 0, // everything the last finished level paid, shown on the finish card

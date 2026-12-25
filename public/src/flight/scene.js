@@ -256,11 +256,7 @@ function drawFlightNotes(sw) {
 }
 export function update(dt) {
   if (dt == null) dt = 1 / 60;
-  if (game.st === 'pause') {
-    if (C) C.dataset.st = 'pause';
-    hud();
-    return;
-  }
+  if (game.st === 'pause') return;
   const scene = activeScene();
   if (scene) {
     scene.update(dt);
@@ -305,53 +301,105 @@ export function update(dt) {
       areaTips();
       noteScene(dt);
     }
+  }
+}
+
+// --- Telling the page ------------------------------------------------------------------
+// The HUD and the canvas's data-* attributes (read by tools and the browser console) are
+// brought up to date once per drawn frame, not once per step, and only where something
+// they show has changed: touching the page is far dearer than the sums that precede it.
+
+const shown = {}; // what each data-* attribute was last set to
+function tell(name, value) {
+  if (shown[name] === value) return;
+  shown[name] = value;
+  C.dataset[name] = value;
+}
+
+let hudShown = '';
+/** Everything hud() displays, as one string; hud() runs only when this changes. */
+function hudKey() {
+  const p = game.P;
+  if (game.st !== 'aim' && game.st !== 'fly' && game.st !== 'skid' && game.st !== 'bump') return game.st;
+  if (!p) return game.st;
+  return [
+    game.st,
+    game.cur,
+    metersOf(p.x),
+    game.runB,
+    Math.round((p.vx || 0) * 27),
+    game.boostCd > 0 || p.fuel < 12 ? 1 : 0,
+    p.fuelMax ? Math.round((p.fuel / p.fuelMax) * 500) : 0,
+    p.hpMax ? Math.round((p.hp / p.hpMax) * 500) : 0,
+  ].join();
+}
+
+/** Brings the HUD and the canvas's data-* attributes up to date with the game. */
+export function publish() {
+  if (!C) return;
+  if (game.st === 'pause') {
+    tell('st', 'pause');
+    hud();
+    hudShown = '';
+    return;
+  }
+  if (activeScene() || game.st === 'cut') {
+    // These screens look after themselves; make sure the flight HUD went away first.
+    if (hudShown !== game.st) {
+      hudShown = game.st;
+      if (game.st === 'cut') hud();
+    }
+    return;
+  }
+  const key = hudKey();
+  if (key !== hudShown) {
+    hudShown = key;
     hud();
   }
-  if (game.P) {
-    let canx = '',
-      snx = '',
-      sny = '',
-      stx = '',
-      htx = '',
-      hlx = '';
-    const sw = worldW();
-    for (const it of game.things) {
-      const sx = (it.x || 0) - game.cam;
-      if (it.k === 'f' && !it.got && sx > -40 && sx < sw + 40 && !canx) canx = String(Math.round(sx));
-      if (sx < -120 || sx > sw + 120) continue;
-      if (it.k === 'sn' && !snx) {
-        snx = String(Math.round(sx));
-        sny = String(Math.round(it.y));
-      }
-      if (it.k === 'storm' && !stx) stx = String(Math.round(sx));
-      if (it.k === 'heat' && !htx) htx = String(Math.round(sx));
-      if (it.k === 'heal' && !it.got && !hlx) hlx = String(Math.round(sx));
+  if (!game.P) return;
+  let canx = '',
+    snx = '',
+    sny = '',
+    stx = '',
+    htx = '',
+    hlx = '';
+  const sw = worldW();
+  for (const it of game.things) {
+    const sx = (it.x || 0) - game.cam;
+    if (it.k === 'f' && !it.got && sx > -40 && sx < sw + 40 && !canx) canx = String(Math.round(sx));
+    if (sx < -120 || sx > sw + 120) continue;
+    if (it.k === 'sn' && !snx) {
+      snx = String(Math.round(sx));
+      sny = String(Math.round(it.y));
     }
-    C.dataset.st = game.st;
-    C.dataset.x = String(Math.round(game.P.x));
-    C.dataset.y = String(Math.round(game.P.y));
-    C.dataset.m = String(metersOf(game.P.x));
-    C.dataset.area = LEVELS[game.cur].n;
-    C.dataset.lap = String(Math.floor(areaIndex(Math.max(0, game.P.x)) / 3) + 1);
-    C.dataset.fuel = String(Math.round(game.P.fuel || 0));
-    C.dataset.fmax = String(Math.round(game.P.fuelMax || 0));
-    C.dataset.hold = game.touch ? '1' : '0';
-    C.dataset.vy = String(Math.round((game.P.vy || 0) * 100) / 100);
-    C.dataset.air = String(Math.round((game.P.air || 0) * 10) / 10);
-    C.dataset.canx = canx;
-    C.dataset.hp = String(Math.round(game.P.hp || 0));
-    C.dataset.hpmax = String(Math.round(game.P.hpMax || 0));
-    C.dataset.inv = String(Math.round((game.P.inv || 0) * 10) / 10);
-    C.dataset.hits = String(game.P.hits || 0);
-    C.dataset.last = game.P.last || '';
-    C.dataset.aream = String(AREA_M);
-    C.dataset.snx = snx;
-    C.dataset.sny = sny;
-    C.dataset.stx = stx;
-    C.dataset.htx = htx;
-    C.dataset.hlx = hlx;
-    C.dataset.ww = String(Math.round(worldW()));
+    if (it.k === 'storm' && !stx) stx = String(Math.round(sx));
+    if (it.k === 'heat' && !htx) htx = String(Math.round(sx));
+    if (it.k === 'heal' && !it.got && !hlx) hlx = String(Math.round(sx));
   }
+  tell('st', game.st);
+  tell('x', String(Math.round(game.P.x)));
+  tell('y', String(Math.round(game.P.y)));
+  tell('m', String(metersOf(game.P.x)));
+  tell('area', LEVELS[game.cur].n);
+  tell('lap', String(Math.floor(areaIndex(Math.max(0, game.P.x)) / 3) + 1));
+  tell('fuel', String(Math.round(game.P.fuel || 0)));
+  tell('fmax', String(Math.round(game.P.fuelMax || 0)));
+  tell('hold', game.touch ? '1' : '0');
+  tell('vy', String(Math.round((game.P.vy || 0) * 100) / 100));
+  tell('air', String(Math.round((game.P.air || 0) * 10) / 10));
+  tell('canx', canx);
+  tell('hp', String(Math.round(game.P.hp || 0)));
+  tell('hpmax', String(Math.round(game.P.hpMax || 0)));
+  tell('inv', String(Math.round((game.P.inv || 0) * 10) / 10));
+  tell('hits', String(game.P.hits || 0));
+  tell('last', game.P.last || '');
+  tell('aream', String(AREA_M));
+  tell('snx', snx);
+  tell('sny', sny);
+  tell('stx', stx);
+  tell('htx', htx);
+  tell('hlx', hlx);
+  tell('ww', String(Math.round(worldW())));
 }
 // Teaching tips stay up long enough for a new reader.
 const TIP_MS = 3000;

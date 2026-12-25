@@ -31,6 +31,10 @@ const flyOnce = (level, aimBand) =>
       const FF = window.FF;
       window.startLevel(level);
       if (FF.st() !== 'aim') return { locked: true };
+      // Hazards keep time by the game clock, which otherwise carries on from wherever the
+      // last flight and the pauses between flights left it. Starting every flight at zero
+      // makes two runs of this lab print the same thing.
+      FF.setT(0);
       FF.launch(-150, 100);
       let frames = 0,
         climbFrames = 0;

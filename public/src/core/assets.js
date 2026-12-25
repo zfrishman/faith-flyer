@@ -1,39 +1,6 @@
-import { LEVELS } from '../data/levels.js';
+import { LEVELS, panOf } from '../data/levels.js';
 import { BOOK, EDEN_BONUS, EDEN_MAIN, NOAH_T } from '../data/collections.js';
 import { PLANES } from '../data/planes.js';
-function bakeBg(img) {
-  const w = img.width,
-    h = img.height,
-    full = document.createElement('canvas');
-  full.width = w * 2;
-  full.height = h;
-  const g = full.getContext('2d');
-  g.drawImage(img, 0, 0);
-  g.save();
-  g.translate(w * 2, 0);
-  g.scale(-1, 1);
-  g.drawImage(img, 0, 0);
-  g.restore();
-  const gy = Math.round(h * 0.34),
-    gh = h - gy,
-    ground = document.createElement('canvas');
-  ground.width = w * 2;
-  ground.height = gh;
-  const gg = ground.getContext('2d');
-  gg.drawImage(full, 0, gy, w * 2, gh, 0, 0, w * 2, gh);
-  gg.globalCompositeOperation = 'destination-in';
-  const fade = gg.createLinearGradient(0, 0, 0, gh);
-  fade.addColorStop(0, 'rgba(0,0,0,0)');
-  fade.addColorStop(0.22, 'rgba(0,0,0,1)');
-  fade.addColorStop(1, 'rgba(0,0,0,1)');
-  gg.fillStyle = fade;
-  gg.fillRect(0, 0, ground.width, gh);
-  return {
-    full,
-    ground,
-  };
-}
-
 // --- Art loading -----------------------------------------------------------------------
 // Pictures are registered up front but fetched only when something first asks for them:
 // `IMG.david` starts the download the first time it is read. Until a picture has arrived
@@ -44,27 +11,71 @@ function bakeBg(img) {
 //   wantArt(['a', 'b'])                  start fetching ahead of time
 //   dropArt(['a', 'b'])                  free the memory; fetched again if used later
 
-/** Registers a picture. `bake` also prepares the mirrored copy used for scrolling backgrounds. */
-export function loadArt(src, bake) {
+/** Registers a picture. */
+export function loadArt(src) {
   return {
     lazyArt: true,
     src,
-    bake: !!bake,
   };
 }
 
-/** Fetches a picture straight away (for small sprites that are always on screen). */
-function loadArtNow(src, bake) {
+// A picture counts as ready only once the browser has decoded it, so the first frame that
+// draws it never stalls on decoding. `im.decoded` is false while that is under way and true
+// once done; if decoding is refused (or the browser cannot say) it is cleared and `ready`
+// falls back to asking whether the picture has loaded at all.
+function trackDecode(im, then) {
+  if (!im.decode) return;
+  im.decoded = false;
+  im.decode().then(
+    () => {
+      im.decoded = true;
+      if (then) then(im);
+    },
+    () => {
+      im.decoded = undefined;
+    },
+  );
+}
+
+/** Fetches a picture straight away (for small sprites that are always on screen).
+ *  `then(im)` runs once it has been decoded and is safe to draw. */
+function loadArtNow(src, then) {
   const im = new Image();
   im.decoding = 'async';
-  if (bake)
-    im.onload = () => {
-      im.baked = bakeBg(im);
-    };
   im.src = src;
+  trackDecode(im, then);
   return im;
 }
-const registered = {}; // name -> { src, bake } for everything that can be dropped and refetched
+
+const artWatchers = [];
+/** `fn(name, im)` is called each time a picture asked for through IMG has been decoded,
+ *  so drawing code can prepare what it needs before the picture is first drawn. */
+export function onArtReady(fn) {
+  artWatchers.push(fn);
+}
+
+// --- Colour grade -----------------------------------------------------------------------
+// Backgrounds are drawn slightly richer than they were painted. Applying a canvas filter to
+// a full-screen picture every frame is costly, so the graded copy is made once.
+const GRADE = 'saturate(1.08) contrast(1.02)';
+let gradeWorks;
+
+/** A copy of the picture with the background colour grade applied. Browsers without canvas
+ *  filters (Safari before 18) get the picture itself, as they always drew it ungraded. */
+export function graded(im) {
+  if (gradeWorks === undefined)
+    gradeWorks = typeof document.createElement('canvas').getContext('2d').filter === 'string';
+  if (!gradeWorks) return im;
+  const c = document.createElement('canvas');
+  c.width = im.naturalWidth || im.width;
+  c.height = im.naturalHeight || im.height;
+  const g = c.getContext('2d');
+  g.filter = GRADE;
+  g.drawImage(im, 0, 0);
+  return c;
+}
+
+const registered = {}; // name -> { src } for everything that can be dropped and refetched
 
 export const IMG = new Proxy(
   {},
@@ -73,7 +84,9 @@ export const IMG = new Proxy(
       const v = store[name];
       if (v && v.lazyArt) {
         registered[name] = v;
-        return (store[name] = loadArtNow(v.src, v.bake));
+        return (store[name] = loadArtNow(v.src, (im) => {
+          for (const fn of artWatchers) fn(name, im);
+        }));
       }
       return v;
     },
@@ -93,20 +106,20 @@ function dropArt(names) {
 }
 export function loadCoreArt() {
   Object.assign(IMG, {
-    eden: loadArt('art/bg-eden.webp', 1),
-    e1: loadArt('art/eden-1.webp', 1),
-    e2: loadArt('art/eden-2.webp', 1),
-    e3: loadArt('art/eden-3.webp', 1),
-    e4: loadArt('art/eden-4.webp', 1),
-    noah: loadArt('art/bg-noah.webp', 1),
-    abraham: loadArt('art/bg-abraham.webp', 1),
-    joseph: loadArt('art/bg-joseph.webp', 1),
-    redsea: loadArt('art/bg-redsea.webp', 1),
-    jericho: loadArt('art/bg-jericho.webp', 1),
-    david: loadArt('art/bg-david.webp', 1),
-    daniel: loadArt('art/bg-daniel.webp', 1),
-    jonah: loadArt('art/bg-jonah.webp', 1),
-    beth: loadArt('art/bg-bethlehem.webp', 1),
+    eden: loadArt('art/bg-eden.webp'),
+    e1: loadArt('art/eden-1.webp'),
+    e2: loadArt('art/eden-2.webp'),
+    e3: loadArt('art/eden-3.webp'),
+    e4: loadArt('art/eden-4.webp'),
+    noah: loadArt('art/bg-noah.webp'),
+    abraham: loadArt('art/bg-abraham.webp'),
+    joseph: loadArt('art/bg-joseph.webp'),
+    redsea: loadArt('art/bg-redsea.webp'),
+    jericho: loadArt('art/bg-jericho.webp'),
+    david: loadArt('art/bg-david.webp'),
+    daniel: loadArt('art/bg-daniel.webp'),
+    jonah: loadArt('art/bg-jonah.webp'),
+    beth: loadArt('art/bg-bethlehem.webp'),
     pit: loadArt('art/bg-pit.webp'),
     tree: loadArt('art/end-tree.webp'),
     ark: loadArt('art/end-ark.webp'),
@@ -187,10 +200,14 @@ function icon(draw) {
   draw(c.getContext('2d'));
   const im = new Image();
   im.src = c.toDataURL();
+  trackDecode(im);
   return im;
 }
+/** True once a picture can be drawn without making the frame wait. */
 export function ready(im) {
-  return !!(im && im.complete && im.naturalWidth);
+  if (!im) return false;
+  if (im.decoded !== undefined) return im.decoded;
+  return !!(im.complete && im.naturalWidth);
 }
 
 /** Names of the big paintings one level needs: its background, four scenes and finish gate. */
@@ -199,6 +216,20 @@ function levelArt(level) {
   return [L.fall || L.key, ...L.scenes.map((sc) => sc.key), L.gate.art];
 }
 const MINI_GAME_BACKDROPS = ['valley', 'seabg', 'jwalls', 'jfall', 'den', 'under', 'bethbg', 'pit'];
+
+/** Fetches a level's panorama strips, the pictures a flight scrolls past. Each strip keeps
+ *  its picture (`im`) and, once decoded, the graded copy that is actually drawn (`pic`). */
+export function wantPanorama(level) {
+  for (const t of panOf(level))
+    if (!t.im)
+      t.im = loadArtNow(t.src, (im) => {
+        if (t.im === im) t.pic = graded(im);
+      });
+}
+function dropPanorama(level) {
+  const strips = LEVELS[level].panStrips;
+  if (strips) for (const t of strips) t.im = t.pic = null;
+}
 
 /** Called when a flight starts: fetch this level's paintings and free everyone else's. */
 export function useLevelArt(level) {
@@ -209,4 +240,8 @@ export function useLevelArt(level) {
   });
   dropArt(drop);
   wantArt(keep);
+  LEVELS.forEach((L, i) => {
+    if (i !== level) dropPanorama(i);
+  });
+  if (LEVELS[level].pan) wantPanorama(level);
 }

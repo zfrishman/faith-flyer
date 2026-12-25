@@ -646,10 +646,17 @@ function placeHeal(id) {
   });
 }
 
+let pruneIn = 0; // steps until things far behind the plane are next cleared away
+
 export function ensureWorld(x) {
   if (!game.nextSeg) {
     buildSegment();
     game.nextSeg = 1;
+    pruneIn = 0;
   }
+  // Things far behind are out of reach of everything (the nearest reader looks 500 px
+  // back), so clearing them is only housekeeping and need not happen every step.
+  if (--pruneIn > 0) return;
+  pruneIn = 30;
   game.things = game.things.filter((it) => it.x > x - 4200 || it.k === 'fin');
 }

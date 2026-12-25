@@ -3,7 +3,7 @@ import { LEVELS } from '../data/levels.js';
 import { game } from '../core/state.js';
 import { H, W, X, vOff, vScale, worldH, worldW } from '../core/view.js';
 import { GY } from '../data/constants.js';
-import { IMG, ready } from '../core/assets.js';
+import { IMG, graded, onArtReady, ready } from '../core/assets.js';
 
 export function drawBackdrop(id, alpha, key) {
   const stageSky = {
@@ -25,24 +25,23 @@ export function drawBackdrop(id, alpha, key) {
   X.fillRect(0, 0, W, H);
   if (ready(im)) {
     if (isEndingKey(key)) drawStoryFit(im);
-    else {
-      X.filter = 'saturate(1.08) contrast(1.02)';
-      drawCover(im);
-      X.filter = 'none';
-    }
+    else drawCover(im);
   }
   X.fillStyle = 'rgba(28,22,12,.12)';
   X.fillRect(0, 0, W, H);
   X.restore();
 }
 
-function fadeEdge(im) {
-  if (im._fade) return im._fade;
-  const c = document.createElement('canvas');
-  c.width = im.width;
-  c.height = im.height;
-  const g = c.getContext('2d');
-  g.drawImage(im, 0, 0);
+// The two copies a scrolling background is drawn from: the picture with its colour grade
+// applied, and the same with a soft left edge so that repeats overlap without a seam.
+function coverArt(im) {
+  if (im._cover) return im._cover;
+  const tone = graded(im);
+  const soft = document.createElement('canvas');
+  soft.width = im.width;
+  soft.height = im.height;
+  const g = soft.getContext('2d');
+  g.drawImage(tone, 0, 0);
   g.globalCompositeOperation = 'destination-out';
   const fade = im.width * 0.15;
   const gr = g.createLinearGradient(0, 0, fade, 0);
@@ -50,8 +49,8 @@ function fadeEdge(im) {
   gr.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = gr;
   g.fillRect(0, 0, fade, im.height);
-  im._fade = c;
-  return c;
+  im._cover = { tone, soft };
+  return im._cover;
 }
 
 function isEndingKey(key) {
@@ -95,12 +94,31 @@ function drawCover(im) {
   if (shift < 0) shift += step;
   let x = -shift,
     n = 0;
-  const soft = fadeEdge(im);
+  const { tone, soft } = coverArt(im);
   while (x < W + 2 && n < 12) {
-    X.drawImage(n ? soft : im, x, y, dw, dh);
+    X.drawImage(n ? soft : tone, x, y, dw, dh);
     x += step;
     n++;
   }
+}
+
+/** Start-up step: build each background's drawing copies as soon as it has been decoded,
+ *  rather than on the frame that first shows it. */
+export function prepareBackdropArt() {
+  const names = new Set();
+  for (const L of LEVELS) {
+    names.add(L.key);
+    if (L.fall) names.add(L.fall);
+    for (const sc of L.scenes || []) {
+      names.add(sc.key);
+      if (sc.fall) names.add(sc.fall);
+    }
+  }
+  onArtReady((name, im) => {
+    if (!names.has(name)) return;
+    if (isEndingKey(name)) storyBlur(im);
+    else coverArt(im);
+  });
 }
 
 export function drawDepth() {

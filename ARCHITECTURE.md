@@ -42,11 +42,39 @@ change, and update it when the structure changes.
    The linter rejects redefinitions.
 6. **Art is asked for by name through `IMG`** (`core/assets.js`). Register with `loadArt`;
    it is fetched on first use. Drawing code must cope with a picture that has not arrived
-   yet (`ready(im)`), usually by drawing a plain colour.
+   yet (`ready(im)`), usually by drawing a plain colour. `ready` is true only once the
+   picture has been decoded, so never test `im.complete` yourself: drawing an undecoded
+   picture stalls the frame. Work a picture needs before it can be drawn (a graded or
+   faded copy) belongs in an `onArtReady` watcher, not in the first frame that draws it.
 7. **Buttons written as `onclick="name()"`** in HTML strings need `name` listed in the
    `Object.assign(window, ...)` block in `main.js`. Prefer that list stay short.
 8. **Everything a frame does goes through `frame()` in `core/loop.js`**, which is wrapped
    so that an error is recorded and the next frame still runs.
+9. **Game logic never runs while drawing, and never reads what drawing sees.** See "Time".
+
+## Time
+
+- **The game advances in fixed steps of 1/60 s** (`STEP` in `core/loop.js`), whatever the
+  screen's refresh rate. Each frame adds the real time that passed to an accumulator and
+  runs `update(STEP)` once per whole step in it; a 120 Hz screen runs a step every other
+  frame, a 30 Hz one two per frame. Flights, the finish cut-scene and every mini-game get
+  the same step. The balance bot (`FF.tick`) runs the very same steps, so what it measures
+  is what a child plays. `tests/timing.spec.mjs` holds this in place.
+- **No catching up.** A frame that arrives late runs at most four steps and the rest of the
+  lost time is dropped; coming back to the tab starts the clock afresh.
+- **The 3-D flights are the exception**: `Wild.frame(dt)` keeps its own time and is given
+  the real frame length.
+- **Drawing is blended between steps.** Before each step the loop copies `game.cam` and the
+  plane's `x`, `y` and `ang` into `game.prev`. To draw, it sets those four to a point between
+  the previous and current values, draws, and puts the true values back (also if drawing
+  throws). So **only drawing code (`render/`, `draw()` and a scene's `draw`) may run inside
+  a draw call, and it must never store what it reads from `game.cam` or `game.P`** or act
+  on it (no pick-ups, no saving, no state changes): those values are up to one step old.
+  There is no blending across a jump (a new flight, the finish cut, `FF.jump`), in menus or
+  in mini-games; other moving things are simply drawn where the last step left them.
+- **The page is told once per frame, not once per step.** `publish()` in `flight/scene.js`
+  refreshes the HUD and the canvas's `data-*` attributes after the steps, and only writes
+  what changed.
 
 ## Before you call a change done
 
@@ -71,6 +99,7 @@ prices in `data/planes.js`. After changing any of them, run the balance lab:
 
 ```
 npm run balance            # a casual bot plays all ten stories; prints flights needed per level
+                           # (repeatable: the same code always prints the same thing)
 node tools/lab/balance.mjs 10 chaser   # the same with a skilful bot
 ```
 
@@ -93,6 +122,15 @@ the title screen is showing. Never edit `sw.js` by hand.
 - `render/hazards.js` and `flight/world.js` are large. Each hazard's placement, behaviour
   and drawing live in three files; they should become one record per hazard.
 - Flying and the menus are not scenes yet; `flight/scene.js` still branches on `game.st`.
+- Flight code is written in "per 1/60 s frame" units (`k = dt * 60`). With the fixed step
+  `k` is always 1, so the easing is exact, but the units are still odd to read.
+- `core/loop.js` imports from `flight/`, `render/` and `ui/`, against the folder table.
+- `render/menu.js` sets `game.cam` and creates a stand-in plane while drawing.
+- Mini-game juice in `drawFeelScreen` still keeps its own clock from `performance.now()`.
+- Every hazard is drawn under a canvas shadow (`shadowBlur` in `flight/scene.js`); on a slow
+  device this is what drops frames while a water spout or rock fall is warning (level 5).
+- The first time a new kind of effect is drawn the graphics driver may pause to build it
+  (about 0.2 s once on level 1 in the frame-timing lab). Nothing warms these up yet.
 - Many HTML screens are built as strings with inline `onclick`. New screens should attach
   listeners in code instead.
 - `minigames/feel.js` wraps each mini-game's functions (`xCore` + `x`). When a mini-game
