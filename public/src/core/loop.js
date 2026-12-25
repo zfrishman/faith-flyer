@@ -1,3 +1,4 @@
+import { activeScene } from './scenes.js';
 import { game } from './state.js';
 import { $, X, vOff, vScale, worldW } from './view.js';
 import { G, save } from './save.js';
@@ -6,13 +7,9 @@ import { hpSize } from '../flight/plane-stats.js';
 import { hud, show } from '../ui/hud.js';
 import { stormMode } from '../flight/run.js';
 import { FEELGAMES, drawFeelScreen, feelGo, showFeelPick } from '../minigames/feel.js';
-import { drawWave } from '../minigames/wave.js';
-import { drawDart } from '../minigames/darts.js';
-import { drawPit } from '../minigames/pit.js';
 import { draw, update } from '../flight/scene.js';
 import { drawMenu } from '../render/menu.js';
 import { paintScene } from '../render/panorama.js';
-import { drawMini } from '../minigames/mini.js';
 
 // Main loop. One frame = frame(dt). An error inside a frame is recorded and the next
 // frame still runs, so a single bad draw can never freeze the game for good.
@@ -86,10 +83,8 @@ function frame(dt) {
   X.save();
   X.scale(vScale(), vScale());
   X.translate(0, vOff());
-  if (game.st === 'wave') drawWave();
-  else if (game.st === 'dart') drawDart();
-  else if (game.st === 'pit') drawPit();
-  else if (game.st === 'mini') drawMini();
+  const scene = activeScene();
+  if (scene) scene.draw();
   else if (game.st === 'menu' || game.st === 'win') drawMenu();
   else draw();
   X.restore();

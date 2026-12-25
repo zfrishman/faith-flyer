@@ -20,7 +20,7 @@ export function loadMiniGameArt() {
   IMG.bethbg = loadArt('art/mg-beth-bg.webp');
   IMG.camels = loadArt('art/mg-camels.webp');
 }
-export function paintMiniKind(k) {
+function paintMiniKind(k) {
   return k === 'sea' || k === 'march' || k === 'lions' || k === 'fish' || k === 'star';
 }
 export function dressPaintMini() {

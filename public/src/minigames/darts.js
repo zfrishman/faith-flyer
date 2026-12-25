@@ -1,3 +1,4 @@
+import { defineScene } from '../core/scenes.js';
 import { game } from '../core/state.js';
 import { $, W, X, vOff, vScale, worldH, worldW } from '../core/view.js';
 import { G } from '../core/save.js';
@@ -6,7 +7,6 @@ import { show } from '../ui/hud.js';
 import { showMiniBack } from '../core/input.js';
 import { FEEL, endFeel, juiceWord } from './feel.js';
 import { wpt } from './mini.js';
-
 function dartBoard(x, y) {
   [
     [110, '#f4f7fb'],
@@ -31,7 +31,6 @@ function dartBoard(x, y) {
   X.lineTo(x, y + 210);
   X.stroke();
 }
-
 function dartMover(x, y, r) {
   [
     [r, '#f4f7fb'],
@@ -49,7 +48,6 @@ function dartMover(x, y, r) {
   X.arc(x, y, r, 0, 7);
   X.stroke();
 }
-
 function dartStar(x, y, r, col) {
   X.fillStyle = col;
   X.beginPath();
@@ -66,7 +64,6 @@ function dartStar(x, y, r, col) {
   X.lineWidth = 3;
   X.stroke();
 }
-
 function dartPot(x, y) {
   X.fillStyle = '#c4843a';
   X.strokeStyle = '#6b3e1a';
@@ -83,7 +80,6 @@ function dartPot(x, y) {
   X.fillRect(x - 26, y - 18, 52, 12);
   X.strokeRect(x - 26, y - 18, 52, 12);
 }
-
 function dartPegs(x, y) {
   X.fillStyle = '#e6c98a';
   X.strokeStyle = '#6b3e1a';
@@ -97,7 +93,6 @@ function dartPegs(x, y) {
     X.fill();
   });
 }
-
 function drawStuckDart(x, y, ang, fade) {
   X.save();
   X.globalAlpha = Math.max(0, fade);
@@ -142,7 +137,6 @@ function drawStuckDart(x, y, ang, fade) {
   X.stroke();
   X.restore();
 }
-
 function startDartsCore() {
   show(null);
   showMiniBack();
@@ -249,7 +243,6 @@ function startDartsCore() {
     tg.y = tg.y0;
   });
 }
-
 export function dartThrow(a) {
   if (!game.MG || game.MG.over || !a) return;
   const sw = worldW(),
@@ -277,7 +270,6 @@ export function dartThrow(a) {
   game.MG.aim = null;
   SFX.twang();
 }
-
 function dartPlace() {
   const sw = worldW();
   game.MG.targets.forEach((tg) => {
@@ -290,7 +282,6 @@ function dartPlace() {
     }
   });
 }
-
 function updateDartCore(dt) {
   if (!game.MG) return;
   game.t += dt * 60;
@@ -416,8 +407,7 @@ function updateDartCore(dt) {
     });
   }
 }
-
-export function drawDart() {
+function drawDart() {
   const sw = worldW();
   dartPlace();
   game.MG.targets.forEach((tg) => {
@@ -486,8 +476,7 @@ export function drawDart() {
     X.setLineDash([]);
   }
 }
-
-export function updateDart(dt) {
+function updateDart(dt) {
   const s0 = (game.MG && game.MG.score) || 0;
   updateDartCore(FEEL.slow > 0 ? dt * 0.45 : dt);
   if (FEEL.slow > 0) FEEL.slow -= dt;
@@ -503,9 +492,14 @@ export function updateDart(dt) {
     });
   }
 }
-
 export function startDarts() {
   startDartsCore();
   FEEL.hintT = 3.4;
   FEEL.how = 'Pull back and let go toward the board.';
 }
+
+// Darts shares the pull-back aiming of the flight launcher, so it has no touch handlers here.
+defineScene('dart', {
+  update: updateDart,
+  draw: drawDart,
+});

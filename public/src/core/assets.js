@@ -1,7 +1,6 @@
 import { LEVELS } from '../data/levels.js';
 import { BOOK, EDEN_BONUS, EDEN_MAIN, NOAH_T } from '../data/collections.js';
 import { PLANES } from '../data/planes.js';
-
 function bakeBg(img) {
   const w = img.width,
     h = img.height,
@@ -47,11 +46,15 @@ function bakeBg(img) {
 
 /** Registers a picture. `bake` also prepares the mirrored copy used for scrolling backgrounds. */
 export function loadArt(src, bake) {
-  return { lazyArt: true, src, bake: !!bake };
+  return {
+    lazyArt: true,
+    src,
+    bake: !!bake,
+  };
 }
 
 /** Fetches a picture straight away (for small sprites that are always on screen). */
-export function loadArtNow(src, bake) {
+function loadArtNow(src, bake) {
   const im = new Image();
   im.decoding = 'async';
   if (bake)
@@ -61,7 +64,6 @@ export function loadArtNow(src, bake) {
   im.src = src;
   return im;
 }
-
 const registered = {}; // name -> { src, bake } for everything that can be dropped and refetched
 
 export const IMG = new Proxy(
@@ -79,18 +81,16 @@ export const IMG = new Proxy(
 );
 
 /** Start fetching pictures before they are needed, to avoid a flash of plain colour. */
-export function wantArt(names) {
+function wantArt(names) {
   for (const n of names) void IMG[n];
 }
-
 /** Let go of pictures that are not needed for now. They load again on next use. */
-export function dropArt(names) {
+function dropArt(names) {
   for (const n of names) {
     const d = registered[n];
     if (d) IMG[n] = d;
   }
 }
-
 export function loadCoreArt() {
   Object.assign(IMG, {
     eden: loadArt('art/bg-eden.webp', 1),
@@ -181,7 +181,6 @@ export function loadCoreArt() {
     g.stroke();
   });
 }
-
 function icon(draw) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -190,17 +189,15 @@ function icon(draw) {
   im.src = c.toDataURL();
   return im;
 }
-
 export function ready(im) {
   return !!(im && im.complete && im.naturalWidth);
 }
 
 /** Names of the big paintings one level needs: its background, four scenes and finish gate. */
-export function levelArt(level) {
+function levelArt(level) {
   const L = LEVELS[level];
   return [L.fall || L.key, ...L.scenes.map((sc) => sc.key), L.gate.art];
 }
-
 const MINI_GAME_BACKDROPS = ['valley', 'seabg', 'jwalls', 'jfall', 'den', 'under', 'bethbg', 'pit'];
 
 /** Called when a flight starts: fetch this level's paintings and free everyone else's. */

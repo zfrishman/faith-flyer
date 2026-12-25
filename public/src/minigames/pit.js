@@ -1,3 +1,4 @@
+import { defineScene } from '../core/scenes.js';
 import { game } from '../core/state.js';
 import { $, W, X, vScale } from '../core/view.js';
 import { IMG, ready } from '../core/assets.js';
@@ -59,7 +60,7 @@ function startPitCore() {
     sy: 0,
   };
 }
-export function pitDown(x, y) {
+function pitDown(x, y) {
   if (!game.MG || game.MG.over) return;
   game.MG.hold = 1;
   game.MG.hint = 0;
@@ -67,13 +68,13 @@ export function pitDown(x, y) {
     v = viewBox();
   game.MG.tx = Math.max(0.1, Math.min(0.9, p.x / v.w));
 }
-export function pitMove(x, y) {
+function pitMove(x, y) {
   if (!game.MG || !game.MG.hold || game.MG.over) return;
   const p = wpt(x, y),
     v = viewBox();
   game.MG.tx = Math.max(0.1, Math.min(0.9, p.x / v.w));
 }
-export function pitUp() {
+function pitUp() {
   if (game.MG) game.MG.hold = 0;
 }
 function updatePitCore(dt) {
@@ -301,7 +302,7 @@ function drawPitCore() {
   }
   X.restore();
 }
-export function updatePit(dt) {
+function updatePit(dt) {
   if (!game.MG) return;
   const s0 = game.MG.score || 0,
     h0 = game.MG.hearts,
@@ -356,7 +357,7 @@ export function startPit() {
     game.MG.goal = 3400;
   }
 }
-export function drawPit() {
+function drawPit() {
   drawPitCore();
   drawLife('pit');
   if (!game.MG) return;
@@ -377,3 +378,10 @@ export function drawPit() {
     X.fillRect(8 * px, yy, 16 * px, 10 * px);
   }
 }
+defineScene('pit', {
+  update: updatePit,
+  draw: drawPit,
+  down: pitDown,
+  move: pitMove,
+  up: pitUp,
+});

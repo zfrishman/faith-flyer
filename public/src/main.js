@@ -4,7 +4,6 @@ import { attachEdenCatalog } from './data/items.js';
 import { closeCol, colBack, itemNote, openCol } from './ui/collection.js';
 import { loadCoreArt } from './core/assets.js';
 import { loadSavedGame } from './core/save.js';
-import { SFX } from './core/audio.js';
 import { show, wireHudButtons } from './ui/hud.js';
 import { resume, startLevel, startRun } from './flight/run.js';
 import { buyPlane, buyUp, openShop, pickPlane } from './ui/shop.js';
@@ -14,13 +13,11 @@ import { listenForTouch } from './core/input.js';
 import { hideGrab } from './render/flight.js';
 import {
   chooseWildPlane,
-  gardenUps,
   leaveWild,
   openWildPick,
   retryWild,
   startWild,
   wildChip,
-  wildFinish,
 } from './flight/wild-bridge.js';
 import { openMap } from './ui/map.js';
 import { FEEL, feelGo, openMinis, playGame } from './minigames/feel.js';
@@ -36,7 +33,6 @@ import { loadMiniGameArt } from './minigames/paint.js';
 // Buttons in the page markup, and the 3-D flight module, reach these by name.
 Object.assign(window, {
   $,
-  SFX,
   buyPlane,
   buyUp,
   chooseWildPlane,
@@ -44,7 +40,6 @@ Object.assign(window, {
   closePhoto,
   feelGo,
   flipCard,
-  gardenUps,
   hideGrab,
   hideHint,
   itemNote,
@@ -72,7 +67,6 @@ Object.assign(window, {
   takePhoto,
   trophyNote,
   wildChip,
-  wildFinish,
 });
 Object.defineProperty(window, 'FEEL', {
   get: () => FEEL,

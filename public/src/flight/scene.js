@@ -1,3 +1,4 @@
+import { activeScene } from '../core/scenes.js';
 import { game } from '../core/state.js';
 import { C, H, X, vOff, vScale, worldH, worldW } from '../core/view.js';
 import { AREA_M, LEVEL_M, M } from '../data/constants.js';
@@ -46,10 +47,6 @@ import {
   heart,
 } from '../render/flight.js';
 import { drawCourseGate, startCut, stepCut } from './finish.js';
-import { updateWave } from '../minigames/wave.js';
-import { updateDart } from '../minigames/darts.js';
-import { updatePit } from '../minigames/pit.js';
-import { updateMini } from '../minigames/mini.js';
 export function draw() {
   const sw = worldW();
   if (!game.P) return;
@@ -277,20 +274,9 @@ export function update(dt) {
     hud();
     return;
   }
-  if (game.st === 'wave') {
-    updateWave(dt);
-    return;
-  }
-  if (game.st === 'dart') {
-    updateDart(dt);
-    return;
-  }
-  if (game.st === 'pit') {
-    updatePit(dt);
-    return;
-  }
-  if (game.st === 'mini') {
-    updateMini(dt);
+  const scene = activeScene();
+  if (scene) {
+    scene.update(dt);
     return;
   }
   if (game.st === 'cut') {

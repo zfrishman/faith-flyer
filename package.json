@@ -14,10 +14,6 @@
     "format": "prettier --write public/src tests tools/*.mjs"
   },
   "devDependencies": {
-    "@babel/generator": "^7.29.21",
-    "@babel/parser": "^7.29.21",
-    "@babel/traverse": "^7.29.20",
-    "@babel/types": "^7.29.20",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "eslint": "^10.17.0",

@@ -1,3 +1,4 @@
+import { defineScene } from '../core/scenes.js';
 import { game } from '../core/state.js';
 import { $, W, X, vOff, vScale, worldW } from '../core/view.js';
 import { G } from '../core/save.js';
@@ -27,7 +28,7 @@ function startWaveCore() {
     shown: 0,
   };
 }
-export function waveHop() {
+function waveHop() {
   if (game.st === 'wave' && game.MG && !game.MG.over) {
     game.MG.hop = 1;
     game.MG.vy = -7.2;
@@ -415,7 +416,7 @@ function waveH(wx) {
     Math.sin(wx * 0.003 + tm * 0.28) * c
   );
 }
-export function updateWave(dt) {
+function updateWave(dt) {
   const s0 = (game.MG && game.MG.sc) || 0;
   updateWaveCore(dt);
   if (!game.MG || game.MG.over) return;
@@ -448,7 +449,7 @@ export function startWave() {
   FEEL.how = 'Tap to jump. Grab pairs and the dove.';
   if (game.MG) game.MG.doveAt = 6;
 }
-export function drawWave() {
+function drawWave() {
   drawWaveCore();
   if (!game.MG) return;
   const ax = 230,
@@ -468,3 +469,8 @@ export function drawWave() {
   X.fill();
   drawLife('sky');
 }
+defineScene('wave', {
+  update: updateWave,
+  draw: drawWave,
+  tap: waveHop,
+});

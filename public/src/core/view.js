@@ -1,3 +1,4 @@
+import { activeScene } from './scenes.js';
 import { game } from './state.js';
 import { GY } from '../data/constants.js';
 
@@ -37,15 +38,7 @@ export function worldH() {
 }
 
 export function vOff() {
-  if (
-    game.st === 'wave' ||
-    game.st === 'dart' ||
-    game.st === 'pit' ||
-    game.st === 'mini' ||
-    game.st === 'menu' ||
-    game.st === 'win'
-  )
-    return Math.max(0, worldH() - 900);
+  if (activeScene() || game.st === 'menu' || game.st === 'win') return Math.max(0, worldH() - 900);
   const botPx = 16 + 22 * vScale();
   return (H - botPx) / vScale() - GY;
 }

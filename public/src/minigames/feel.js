@@ -1,3 +1,4 @@
+import { activeScene } from '../core/scenes.js';
 import { game } from '../core/state.js';
 import { $, C, H, W, X } from '../core/view.js';
 import { COL_NEED } from '../data/constants.js';
@@ -214,7 +215,7 @@ export function drawFeelScreen() {
   FEEL.last = now;
   if (FEEL.hintT > 0) FEEL.hintT -= dt;
   if (FEEL.shake > 0) FEEL.shake = Math.max(0, FEEL.shake - dt * 28);
-  const playing = game.st === 'wave' || game.st === 'dart' || game.st === 'pit' || game.st === 'mini';
+  const playing = !!activeScene();
   if (C)
     C.style.transform =
       playing && FEEL.shake

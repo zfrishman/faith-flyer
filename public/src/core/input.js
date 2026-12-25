@@ -1,13 +1,11 @@
+import { activeScene } from './scenes.js';
 import { game } from './state.js';
 import { $, C } from './view.js';
 import { openCol } from '../ui/collection.js';
 import { ac } from './audio.js';
 import { launchFrom } from '../flight/run.js';
 import { mTimer } from '../minigames/match.js';
-import { waveHop } from '../minigames/wave.js';
 import { dartThrow } from '../minigames/darts.js';
-import { pitDown, pitMove, pitUp } from '../minigames/pit.js';
-import { miniDown, miniMove, miniUp } from '../minigames/mini.js';
 import { openFlightMenu } from '../ui/flight-menu.js';
 function isGameUi(el) {
   return !!(el && el.closest && el.closest('#mgback,[data-leave],button,a,.card,.ui,#hint,#cam,#mute'));
@@ -57,8 +55,8 @@ function arm(x, y) {
     };
 }
 function track(x, y) {
-  if (game.st === 'mini') miniMove(x, y);
-  if (game.st === 'pit') pitMove(x, y);
+  const scene = activeScene();
+  if (scene && scene.move) scene.move(x, y);
   if (game.aim) {
     game.aim.x = x;
     game.aim.y = y;
@@ -69,16 +67,9 @@ function track(x, y) {
   }
 }
 function releaseFinger() {
-  if (game.st === 'pit') {
-    pitUp();
-    game.aim = null;
-    game.touch = null;
-    game.pid = null;
-    game.touchId = null;
-    return;
-  }
-  if (game.st === 'mini') {
-    miniUp();
+  const scene = activeScene();
+  if (scene && scene.up) {
+    scene.up();
     game.aim = null;
     game.touch = null;
     game.pid = null;
@@ -97,23 +88,17 @@ export function listenForTouch() {
     'touchstart',
     (e) => {
       if (isGameUi(e.target)) return;
-      if (game.st === 'wave') {
+      const scene = activeScene();
+      if (scene && scene.tap) {
         e.preventDefault();
-        waveHop();
+        scene.tap();
         return;
       }
-      if (game.st === 'pit') {
-        e.preventDefault();
-        const c0 = e.changedTouches[0];
-        game.touchId = c0.identifier;
-        pitDown(c0.clientX, c0.clientY);
-        return;
-      }
-      if (game.st === 'mini') {
+      if (scene && scene.down) {
         e.preventDefault();
         const c = e.changedTouches[0];
         game.touchId = c.identifier;
-        miniDown(c.clientX, c.clientY);
+        scene.down(c.clientX, c.clientY);
         return;
       }
       if (game.st !== 'aim' && game.st !== 'fly' && game.st !== 'dart') return;
@@ -168,21 +153,14 @@ export function listenForTouch() {
   addEventListener('pointerdown', (e) => {
     if (isGameUi(e.target)) return;
     if (e.pointerType === 'touch') return;
-    if (game.st === 'wave') {
-      waveHop();
+    const scene = activeScene();
+    if (scene && scene.tap) {
+      scene.tap();
       return;
     }
-    if (game.st === 'pit') {
+    if (scene && scene.down) {
       game.pid = e.pointerId;
-      pitDown(e.clientX, e.clientY);
-      try {
-        C.setPointerCapture(e.pointerId);
-      } catch (err) {}
-      return;
-    }
-    if (game.st === 'mini') {
-      game.pid = e.pointerId;
-      miniDown(e.clientX, e.clientY);
+      scene.down(e.clientX, e.clientY);
       try {
         C.setPointerCapture(e.pointerId);
       } catch (err) {}
