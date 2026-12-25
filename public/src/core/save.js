@@ -123,12 +123,10 @@ export function loadSavedGame() {
     if (G.wildPlane == null) G.wildPlane = G.fly | 0;
     G.wildPlane = Math.max(0, Math.min(G.owned | 0, G.wildPlane | 0));
   })();
-  // Saving can fail (storage full, private browsing). The game keeps running from memory.
-
   save();
 }
-export // Saving can fail (storage full, private browsing). The game keeps running from memory.
-const save = () => {
+/** Writes the save. Saving can fail (storage full, private browsing); the game then keeps running from memory. */
+export const save = () => {
   try {
     localStorage.setItem('ff', JSON.stringify(G));
     return true;

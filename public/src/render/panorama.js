@@ -81,5 +81,3 @@ export function paintScene() {
             : areaId();
   drawBackdrop(id, 1);
 }
-// Main loop. One frame = frame(dt). An error inside a frame is recorded and the next
-// frame still runs, so a single bad draw can never freeze the game for good.

@@ -1,3 +1,4 @@
+import { LEVELS } from '../data/levels.js';
 import { game } from '../core/state.js';
 import { $, H, W, X, flightTop, vOff, vScale, worldH, worldW } from '../core/view.js';
 import { GY } from '../data/constants.js';
@@ -56,38 +57,15 @@ export function heart(x, y, r) {
   X.stroke();
 }
 export function drawBackdrop(id, alpha, key) {
-  const names = [
-    'eden',
-    'noah',
-    'abraham',
-    'joseph',
-    'redsea',
-    'jericho',
-    'david',
-    'daniel',
-    'jonah',
-    'beth',
-  ];
-  const skies = [
-    ['#1f78c4', '#49b0ea', '#7ec86a'],
-    ['#1568b0', '#2f8ec8', '#0e8f98'],
-    ['#1a2748', '#6a4e86', '#d4894a'],
-    ['#49b0ea', '#f0c14a', '#e0a060'],
-    ['#2f7ec4', '#7ec8ea', '#d7b07a'],
-    ['#3aa0e8', '#cfe8f6', '#7dae5a'],
-    ['#49b0ea', '#d7ee9a', '#5a9a4a'],
-    ['#3a2a58', '#e09050', '#6a4030'],
-    ['#1a4a78', '#3aa0c8', '#146090'],
-    ['#0c1838', '#1c3058', '#243018'],
-  ];
   const stageSky = {
     e1: ['#f8e7a0', '#f0c14a', '#9dce78'],
     e2: ['#7ec8f0', '#c5e68a', '#5aaa4a'],
     e3: ['#fff3b0', '#ffe08a', '#7dae5a'],
     e4: ['#e09050', '#f0a030', '#c4843a'],
   };
-  const im = IMG[key || names[id] || names[0]];
-  const cols = (key && stageSky[key]) || skies[id] || skies[0];
+  const L = LEVELS[id] || LEVELS[0];
+  const im = IMG[key || L.fall || L.key];
+  const cols = (key && stageSky[key]) || L.sky;
   X.save();
   X.globalAlpha = alpha;
   const g = X.createLinearGradient(0, 0, 0, H);

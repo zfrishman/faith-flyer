@@ -1,3 +1,4 @@
+import { useLevelArt } from '../core/assets.js';
 import { game } from '../core/state.js';
 import { $, bandY, flightTop, vScale, worldW } from '../core/view.js';
 import { GY, LEVEL_M } from '../data/constants.js';
@@ -20,6 +21,7 @@ export function startLevel(i) {
   startRun();
 }
 export function startRun() {
+  useLevelArt(game.cur);
   ac();
   SFX.click();
   game.st = 'aim';

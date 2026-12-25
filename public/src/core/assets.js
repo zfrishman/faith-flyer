@@ -35,8 +35,25 @@ function bakeBg(img) {
   };
 }
 
+// --- Art loading -----------------------------------------------------------------------
+// Pictures are registered up front but fetched only when something first asks for them:
+// `IMG.david` starts the download the first time it is read. Until a picture has arrived
+// the drawing code falls back to plain colours, so nothing waits on the network.
+//
+//   IMG.name = loadArt(path)             register a picture (not fetched yet)
+//   IMG.name                             the <img>, fetched on first use
+//   wantArt(['a', 'b'])                  start fetching ahead of time
+//   dropArt(['a', 'b'])                  free the memory; fetched again if used later
+
+/** Registers a picture. `bake` also prepares the mirrored copy used for scrolling backgrounds. */
 export function loadArt(src, bake) {
+  return { lazyArt: true, src, bake: !!bake };
+}
+
+/** Fetches a picture straight away (for small sprites that are always on screen). */
+export function loadArtNow(src, bake) {
   const im = new Image();
+  im.decoding = 'async';
   if (bake)
     im.onload = () => {
       im.baked = bakeBg(im);
@@ -45,10 +62,37 @@ export function loadArt(src, bake) {
   return im;
 }
 
-export let IMG;
+const registered = {}; // name -> { src, bake } for everything that can be dropped and refetched
+
+export const IMG = new Proxy(
+  {},
+  {
+    get(store, name) {
+      const v = store[name];
+      if (v && v.lazyArt) {
+        registered[name] = v;
+        return (store[name] = loadArtNow(v.src, v.bake));
+      }
+      return v;
+    },
+  },
+);
+
+/** Start fetching pictures before they are needed, to avoid a flash of plain colour. */
+export function wantArt(names) {
+  for (const n of names) void IMG[n];
+}
+
+/** Let go of pictures that are not needed for now. They load again on next use. */
+export function dropArt(names) {
+  for (const n of names) {
+    const d = registered[n];
+    if (d) IMG[n] = d;
+  }
+}
 
 export function loadCoreArt() {
-  IMG = {
+  Object.assign(IMG, {
     eden: loadArt('art/bg-eden.webp', 1),
     e1: loadArt('art/eden-1.webp', 1),
     e2: loadArt('art/eden-2.webp', 1),
@@ -67,26 +111,26 @@ export function loadCoreArt() {
     tree: loadArt('art/end-tree.webp'),
     ark: loadArt('art/end-ark.webp'),
     tent: loadArt('art/end-abraham.webp'),
-    planes: PLANES.map((p) => (p.src ? loadArt(p.src) : null)),
-    hazSnake: loadArt('art/haz-snake.webp'),
-    hazStorm: loadArt('art/haz-storm.webp'),
-    hazHeat: loadArt('art/haz-heat.webp'),
-    hazJug: loadArt('art/haz-jug.webp'),
-    hazBasket: loadArt('art/haz-basket.webp'),
-    hazBird: loadArt('art/haz-bird.webp'),
-    hazBucket: loadArt('art/haz-bucket.webp'),
-    hazSand: loadArt('art/haz-sand.webp'),
-    hazPebbles: loadArt('art/haz-pebbles.webp'),
-    hazBee: loadArt('art/haz-bee.webp'),
-    hazHawk: loadArt('art/haz-hawk.webp'),
-    hazVine: loadArt('art/haz-vine.webp'),
-    hazWave: loadArt('art/haz-wave.webp'),
-    hazRock: loadArt('art/haz-rock.webp'),
-  };
+    planes: PLANES.map((p) => (p.src ? loadArtNow(p.src) : null)),
+    hazSnake: loadArtNow('art/haz-snake.webp'),
+    hazStorm: loadArtNow('art/haz-storm.webp'),
+    hazHeat: loadArtNow('art/haz-heat.webp'),
+    hazJug: loadArtNow('art/haz-jug.webp'),
+    hazBasket: loadArtNow('art/haz-basket.webp'),
+    hazBird: loadArtNow('art/haz-bird.webp'),
+    hazBucket: loadArtNow('art/haz-bucket.webp'),
+    hazSand: loadArtNow('art/haz-sand.webp'),
+    hazPebbles: loadArtNow('art/haz-pebbles.webp'),
+    hazBee: loadArtNow('art/haz-bee.webp'),
+    hazHawk: loadArtNow('art/haz-hawk.webp'),
+    hazVine: loadArtNow('art/haz-vine.webp'),
+    hazWave: loadArtNow('art/haz-wave.webp'),
+    hazRock: loadArtNow('art/haz-rock.webp'),
+  });
   for (const L of LEVELS) IMG[L.gate.art] = loadArt('art/' + L.gate.art + '.webp');
-  BOOK.forEach((a) => (IMG[a.id] = loadArt('art/animal-' + a.id + '.webp')));
+  BOOK.forEach((a) => (IMG[a.id] = loadArtNow('art/animal-' + a.id + '.webp')));
   [...EDEN_MAIN, ...EDEN_BONUS, ...NOAH_T].forEach(
-    (t) => (IMG[t.id] = loadArt('art/trophy-' + t.id + '.webp')),
+    (t) => (IMG[t.id] = loadArtNow('art/trophy-' + t.id + '.webp')),
   );
   IMG.star = icon((g) => {
     g.translate(64, 64);
@@ -150,5 +194,22 @@ function icon(draw) {
 export function ready(im) {
   return !!(im && im.complete && im.naturalWidth);
 }
-// Save data. A broken or unreadable save must never stop the game from starting:
-// the bad text is kept under 'ff_corrupt' and the player starts fresh.
+
+/** Names of the big paintings one level needs: its background, four scenes and finish gate. */
+export function levelArt(level) {
+  const L = LEVELS[level];
+  return [L.fall || L.key, ...L.scenes.map((sc) => sc.key), L.gate.art];
+}
+
+const MINI_GAME_BACKDROPS = ['valley', 'seabg', 'jwalls', 'jfall', 'den', 'under', 'bethbg', 'pit'];
+
+/** Called when a flight starts: fetch this level's paintings and free everyone else's. */
+export function useLevelArt(level) {
+  const keep = new Set(levelArt(level));
+  const drop = [...MINI_GAME_BACKDROPS];
+  LEVELS.forEach((_, i) => {
+    if (i !== level) drop.push(...levelArt(i).filter((n) => !keep.has(n)));
+  });
+  dropArt(drop);
+  wantArt(keep);
+}
