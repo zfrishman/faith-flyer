@@ -6,24 +6,39 @@
 //   drifter  holds to climb when below the middle of the sky and lets go above it; ignores everything
 //   chaser   steers for every fuel lamp
 // Both ignore hazards and spend coins on the first upgrade they can afford between flights.
-// Usage: node tools/lab/balance.mjs [levels] [drifter|chaser]. A rough guide, not the truth.
+// Usage: node tools/lab/balance.mjs [levels] [drifter|chaser] [gentle|steady|brave|all].
+// With no difficulty (or `all`) it plays all three, each from a new save, and ends with a table
+// of flights needed per story. A rough guide, not the truth: the bots are weak players who
+// never dodge, so read the three columns against each other, not as what a child will need.
+// PORT chooses the port of the server it starts (default 4517).
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 
 const LEVELS = Number(process.argv[2] || 4),
   SKILL = process.argv[3] || 'drifter',
+  WHICH = process.argv[4] || 'all',
+  DIFFS = WHICH === 'all' ? ['gentle', 'steady', 'brave'] : [WHICH],
   MAX_TRIES = 40;
-console.log(`bot: ${SKILL}`);
 const srv = spawn('node', ['tools/serve.mjs'], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 700));
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 900, height: 420 } });
-page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
-await page.addInitScript(() => {
-  if (!localStorage.getItem('ff')) localStorage.setItem('ff', JSON.stringify({ muted: true, hint: true }));
-});
-await page.goto(`http://localhost:${process.env.PORT || 4517}/?playtest&nosw`);
-await page.waitForFunction(() => window.FF);
+let page;
+
+/** A new player's save on difficulty `diff`, in a browser of its own. */
+async function openGame(diff) {
+  const context = await browser.newContext({ viewport: { width: 900, height: 420 } });
+  page = await context.newPage();
+  page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
+  await page.addInitScript((diff) => {
+    if (!localStorage.getItem('ff'))
+      localStorage.setItem('ff', JSON.stringify({ muted: true, hint: true, diff }));
+  }, diff);
+  await page.goto(`http://localhost:${process.env.PORT || 4517}/?playtest&nosw`);
+  await page.waitForFunction(() => window.FF);
+  const got = await page.evaluate(() => window.getDifficulty());
+  if (got !== diff) throw new Error(`asked for difficulty "${diff}", the game chose "${got}"`);
+  return context;
+}
 
 const flyOnce = (level, aimBand) =>
   page.evaluate(
@@ -100,32 +115,56 @@ const shop = () =>
     return bought;
   });
 
-let totalSeconds = 0,
-  totalTries = 0;
-for (let level = 0; level < LEVELS; level++) {
-  const tries = [];
-  for (let n = 1; n <= MAX_TRIES; n++) {
-    const r = await flyOnce(level, 0.45);
-    if (r.locked) {
-      console.log(`level ${level + 1}: locked`);
-      break;
+/** Plays the stories in order on one difficulty; returns the flights each needed (0: never finished). */
+async function playThrough(diff) {
+  const context = await openGame(diff);
+  console.log(`bot: ${SKILL}${WHICH === 'steady' ? '' : '  difficulty: ' + diff}`);
+  const played = [];
+  let totalSeconds = 0,
+    totalTries = 0;
+  for (let level = 0; level < LEVELS; level++) {
+    const tries = [];
+    for (let n = 1; n <= MAX_TRIES; n++) {
+      const r = await flyOnce(level, 0.45);
+      if (r.locked) {
+        console.log(`level ${level + 1}: locked`);
+        break;
+      }
+      const bought = r.finished ? [] : await shop();
+      tries.push(r);
+      totalSeconds += r.seconds;
+      totalTries++;
+      console.log(
+        `  L${level + 1} try ${String(n).padStart(2)}: ${String(r.meters).padStart(4)} m in ${String(r.seconds).padStart(3)} s  fuel ${String(r.fuel).padStart(3)}  hp ${String(r.hp).padStart(3)}  hits ${r.hits}  coins ${String(r.coins).padStart(4)}${r.finished ? '  FINISHED' : ''}${bought.length ? '  bought ' + bought.join(',') : ''}`,
+      );
+      if (r.finished) break;
     }
-    const bought = r.finished ? [] : await shop();
-    tries.push(r);
-    totalSeconds += r.seconds;
-    totalTries++;
+    const done = tries.some((t) => t.finished);
     console.log(
-      `  L${level + 1} try ${String(n).padStart(2)}: ${String(r.meters).padStart(4)} m in ${String(r.seconds).padStart(3)} s  fuel ${String(r.fuel).padStart(3)}  hp ${String(r.hp).padStart(3)}  hits ${r.hits}  coins ${String(r.coins).padStart(4)}${r.finished ? '  FINISHED' : ''}${bought.length ? '  bought ' + bought.join(',') : ''}`,
+      `level ${level + 1}: ${done ? 'finished on try ' + tries.length : 'NOT finished in ' + tries.length + ' tries'}; ${Math.round(tries.reduce((a, t) => a + t.seconds, 0) / 60)} min of flying; upgrades ${JSON.stringify(tries[tries.length - 1].up)}`,
     );
-    if (r.finished) break;
+    played.push(done ? tries.length : 0);
+    if (!done) break;
+    await page.evaluate(() => window.show('title'));
   }
-  const done = tries.some((t) => t.finished);
-  console.log(
-    `level ${level + 1}: ${done ? 'finished on try ' + tries.length : 'NOT finished in ' + tries.length + ' tries'}; ${Math.round(tries.reduce((a, t) => a + t.seconds, 0) / 60)} min of flying; upgrades ${JSON.stringify(tries[tries.length - 1].up)}`,
-  );
-  if (!done) break;
-  await page.evaluate(() => window.show('title'));
+  console.log(`total: ${totalTries} flights, ${Math.round(totalSeconds / 60)} minutes of flying`);
+  await context.close();
+  return played;
 }
-console.log(`total: ${totalTries} flights, ${Math.round(totalSeconds / 60)} minutes of flying`);
+
+const table = {};
+for (const diff of DIFFS) table[diff] = await playThrough(diff);
+if (DIFFS.length > 1) {
+  console.log(`\nflights needed per story (${SKILL} bot; - not reached, X not finished in ${MAX_TRIES})`);
+  console.log('story   ' + Array.from({ length: LEVELS }, (_, i) => String(i + 1).padStart(3)).join(''));
+  for (const diff of DIFFS)
+    console.log(
+      diff.padEnd(8) +
+        Array.from({ length: LEVELS }, (_, i) =>
+          String(table[diff][i] === 0 ? 'X' : (table[diff][i] ?? '-')).padStart(3),
+        ).join('') +
+        `   total ${table[diff].reduce((a, n) => a + (n || MAX_TRIES), 0)}`,
+    );
+}
 await browser.close();
 srv.kill();

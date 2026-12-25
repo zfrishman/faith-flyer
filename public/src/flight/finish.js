@@ -3,11 +3,12 @@ import { $, X, bandY, vOff, worldH, worldW } from '../core/view.js';
 import { LEVEL_M, M } from '../data/constants.js';
 import { LAST_LEVEL, LEVELS } from '../data/levels.js';
 import { IMG, ready } from '../core/assets.js';
-import { G, save } from '../core/save.js';
+import { G, recordWin, save } from '../core/save.js';
 import { paintIco } from '../render/item-icons.js';
 import { SFX } from '../core/audio.js';
 import { show } from '../ui/hud.js';
 import { distanceBonus } from './run.js';
+import { flightDiff, pay } from './plane-stats.js';
 
 export function finishX() {
   return (LEVEL_M + 40) * M;
@@ -23,12 +24,13 @@ export function startCut() {
   if (m > G.best) G.best = m;
   // A finish pays everything a crash at the same spot would (pickups and distance) plus the
   // level's prize, so reaching the gate is never worth less than falling short of it.
-  game.winB = game.runB + 8 + game.cur * 5 + distanceBonus(m);
+  game.winB = game.runB + pay(8 + game.cur * 5 + distanceBonus(m));
   G.b += game.winB;
   game.runB = 0;
   if (game.cur < LAST_LEVEL) G.open = Math.max(G.open || 0, Math.min(LAST_LEVEL, game.cur + 1));
   const key = LEVELS[game.cur].key;
   if (!G.stories.includes(key)) G.stories.push(key);
+  recordWin(game.cur, flightDiff().medal);
   save();
   game.P.cut = 0;
   game.P.gateX = finishX();

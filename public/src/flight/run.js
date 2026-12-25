@@ -14,7 +14,17 @@ import { G, save } from '../core/save.js';
 import { SFX, ac, tone } from '../core/audio.js';
 import { ensureWorld, metersOf } from './world.js';
 import { gameUnlocked } from './collectibles.js';
-import { collectR, fuelR, hitFraction, hpSize, speed, tankSize } from './plane-stats.js';
+import {
+  collectR,
+  fuelR,
+  fuelUse,
+  hitFraction,
+  hpSize,
+  latchDifficulty,
+  pay,
+  speed,
+  tankSize,
+} from './plane-stats.js';
 import { planeBase } from '../data/planes.js';
 import { hud, show, toast } from '../ui/hud.js';
 import { burstAt, plusAt } from '../render/pickups.js';
@@ -31,6 +41,7 @@ export function startRun() {
   ac();
   SFX.click();
   game.st = 'aim';
+  latchDifficulty();
   game.sceneNote = {
     i: -1,
     t: 0,
@@ -168,7 +179,9 @@ export function step(k, dt) {
   if (game.P.fuel > 0)
     game.P.fuel = Math.max(
       0,
-      game.P.fuel - (climbing ? 8 : 1.45) * dt - (game.P.inHeat ? HEAT_FUEL_DRAIN * dt : 0),
+      game.P.fuel -
+        (climbing ? 8 : 1.45) * dt * fuelUse() -
+        (game.P.inHeat ? HEAT_FUEL_DRAIN * dt * fuelUse() : 0),
     );
   if (game.P.wobT > 0) {
     game.P.wobT -= dt;
@@ -413,7 +426,7 @@ export function pickup(it) {
   it.got = 1;
   if (it.k === 'b') {
     // What it is worth is set where it is placed (flight/world.js).
-    const worth = it.v || 1 + Math.floor(game.cur / 3);
+    const worth = pay(it.v || 1 + Math.floor(game.cur / 3));
     game.runB += worth;
     plusAt(it.x, it.y, worth);
     if (it.big) {
@@ -439,7 +452,7 @@ export function pickup(it) {
     toast('Health restored!');
     burstAt(it.x, it.y, 10, 0);
   } else if (it.k === 'a') {
-    game.runB += it.rare ? 15 : 10;
+    game.runB += pay(it.rare ? 15 : 10);
     if (it.rare) {
       SFX.rare();
       toast('⭐ Rare!');
@@ -451,7 +464,7 @@ export function pickup(it) {
       if (!it.rare) toast('You found ' + it.pair + '!');
     }
   } else if (it.k === 't') {
-    game.runB += it.rare ? 12 : 8;
+    game.runB += pay(it.rare ? 12 : 8);
     const meta = ALL_T.find((t) => t.id === it.id);
     const first = !G.found.t.includes(it.id);
     if (first) {
@@ -467,7 +480,7 @@ export function pickup(it) {
     }
     burstAt(it.x, it.y, it.rare ? 14 : 7, !!it.rare);
   } else if (it.k === 'rain') {
-    game.runB += 6;
+    game.runB += pay(6);
     game.P.boost = 2.4;
     game.P.vy -= 1.2;
     SFX.win();
@@ -536,7 +549,7 @@ function endRun() {
   const m = Math.min(LEVEL_M, metersOf(game.P.x));
   // Every flight pays for the distance covered, so even a short one moves the player
   // toward the next upgrade.
-  const distB = distanceBonus(m);
+  const distB = pay(distanceBonus(m));
   game.runB += distB;
   G.b += game.runB;
   const rec = m > (G.lb[game.cur] || 0);

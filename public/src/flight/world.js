@@ -8,6 +8,7 @@ import { ABR_T, BOOK, EDEN_BONUS, EDEN_MAIN, NOAH_T } from '../data/collections.
 import { G } from '../core/save.js';
 import { placeStoryCols, placeStoryHaz } from './story-levels.js';
 import { THINGS, spotOf } from './things.js';
+import { flightDiff } from './plane-stats.js';
 
 /** Where the flight ends: the finish line, a little before the story gate. */
 export const FINISH_M = LEVEL_M - 60;
@@ -231,6 +232,7 @@ function placeEden(span, hard) {
   scenes.forEach((sc, si) => {
     const a = sc.m0 + 120,
       b = Math.min(sc.m1 - 40, LEVEL_M - 700),
+      wide = flightDiff().hazGap, // every gap below is stretched or squeezed by the difficulty
       step = (m) => Math.max(220, (560 - si * 50 - m * 0.02) / hard);
     if (sc.haz.includes('bee')) {
       let m = a;
@@ -245,7 +247,7 @@ function placeEden(span, hard) {
           phase: m * 0.03,
           amp: span * 0.055,
         });
-        m += step(m);
+        m += step(m) * wide;
       }
     }
     if (sc.haz.includes('vine')) {
@@ -258,7 +260,7 @@ function placeEden(span, hard) {
           phase: m * 0.02,
           len: span * (0.26 + si * 0.03),
         });
-        m += step(m) + 80;
+        m += (step(m) + 80) * wide;
       }
     }
     if (sc.haz.includes('leaf')) {
@@ -272,7 +274,7 @@ function placeEden(span, hard) {
           pow: m % 2 ? 1 : -1,
           leaf: 1,
         });
-        m += step(m) + 40;
+        m += (step(m) + 40) * wide;
       }
     }
     if (sc.haz.includes('sn')) {
@@ -288,7 +290,7 @@ function placeEden(span, hard) {
           phase: m * 0.02,
           amp: span * 0.045,
         });
-        m += Math.max(240, step(m) - 40);
+        m += Math.max(240, step(m) - 40) * wide;
       }
     }
     if (sc.haz.includes('thistle')) {
@@ -299,7 +301,7 @@ function placeEden(span, hard) {
           x: m * M,
           h: span * 0.16,
         });
-        m += Math.max(210, step(m) - 20);
+        m += Math.max(210, step(m) - 20) * wide;
       }
     }
   });

@@ -129,6 +129,10 @@ export function startDevHooks() {
       st() {
         return game.st;
       },
+      /** The difficulty record the flight in progress was started on. */
+      diff() {
+        return game.diff;
+      },
       games() {
         return FEELGAMES.map((g) => g.id);
       },

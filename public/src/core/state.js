@@ -1,5 +1,7 @@
 // Everything that changes while the game runs and is shared between modules.
 // If two modules both need to change a value, it lives here; nothing else is global.
+import { difficultyOf } from '../data/difficulty.js';
+
 export const game = {
   // Which screen owns the game right now:
   //   'menu'  title and menus            'aim'   pulling the sling back
@@ -13,6 +15,7 @@ export const game = {
 
   // --- the flight in progress ---
   cur: 0, // index into LEVELS of the level being flown
+  diff: difficultyOf(), // the difficulty record this flight was started on (data/difficulty.js)
   P: undefined, // the plane: position, speed, fuel, health
   cam: 0, // how far the camera has scrolled, in world pixels
   things: [], // everything placed in the level: treasures, fuel, hazards

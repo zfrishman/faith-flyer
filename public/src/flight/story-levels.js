@@ -3,6 +3,7 @@ import { X, bandY, flightTop } from '../core/view.js';
 import { GY, LEVEL_M, M } from '../data/constants.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
 import { makeCol } from './collectibles.js';
+import { flightDiff } from './plane-stats.js';
 import { IMG, loadArt, ready } from '../core/assets.js';
 import { metersOf } from './world.js';
 import { drawBackdrop } from '../render/backdrop.js';
@@ -176,7 +177,7 @@ export function placeStoryHaz(id) {
           w: 150,
           pow: 1,
         });
-      m += Math.max(170, L.hazGap - si * 20);
+      m += Math.max(170, L.hazGap - si * 20) * flightDiff().hazGap;
       step++;
     }
   });
