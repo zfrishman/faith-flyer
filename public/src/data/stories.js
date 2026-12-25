@@ -1,21 +1,3 @@
-const MINIS = [
-  {
-    id: 'clouds',
-    name: 'Cloud Hop',
-    need: 1600,
-  },
-  {
-    id: 'rainbow',
-    name: 'Rainbow Run',
-    need: 4200,
-  },
-  {
-    id: 'stars',
-    name: 'Star Count',
-    need: 8000,
-  },
-];
-
 export const STORIES = {
   eden: {
     t: 'The Garden of Eden',

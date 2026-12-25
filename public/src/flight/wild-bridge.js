@@ -138,6 +138,7 @@ function wildPlaneChoices() {
 export function openWildPick(id) {
   if (!wildUnlocked(id)) return;
   wildTheme = id || 'eden';
+  loadWild().catch(() => {});
   const meta = WILD3.find((x) => x.id === wildTheme) || WILD3[0];
   const picks = wildPlaneChoices();
   $('notec').innerHTML =
@@ -150,6 +151,19 @@ export function openWildPick(id) {
   show('note');
 }
 
+let wildLoading = null;
+
+/** Fetches the 3-D flight code once. Safe to call early to warm it up. */
+export function loadWild() {
+  if (!wildLoading) {
+    wildLoading = import('./wild3d.js').catch((e) => {
+      wildLoading = null;
+      throw e;
+    });
+  }
+  return wildLoading;
+}
+
 export function chooseWildPlane(i) {
   G.wildPlane = Math.max(0, Math.min(G.owned | 0, i | 0));
   save();
@@ -160,9 +174,20 @@ export function startWild(id) {
   if (id) wildTheme = id;
   if (!wildUnlocked(wildTheme)) return;
   if (!window.Wild) {
+    // First 3-D flight of the visit: fetch the 3-D code, then start by itself.
+    const title = (WILD3.find((x) => x.id === wildTheme) || WILD3[0]).title;
     $('notec').innerHTML =
-      `<h2>${(WILD3.find((x) => x.id === wildTheme) || WILD3[0]).title}</h2><p>Still getting ready. Try again in a moment.</p><button class="g" type="button" onclick="openMap()">OK</button>`;
+      `<h2>${title}</h2><p id="wildwait">Getting the 3-D sky ready…</p><button type="button" onclick="openMap()">Back</button>`;
     show('note');
+    loadWild().then(
+      () => {
+        if ($('wildwait')) startWild(wildTheme);
+      },
+      () => {
+        if ($('wildwait'))
+          $('wildwait').textContent = 'The 3-D sky needs a connection the first time. Try again soon.';
+      },
+    );
     return;
   }
   game.st = 'wild';

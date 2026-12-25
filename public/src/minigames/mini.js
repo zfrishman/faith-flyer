@@ -13,7 +13,6 @@ import {
   paintMiniMove,
   updatePaintMini,
 } from './paint.js';
-
 export const MINI = {
   sea: {
     title: 'Through the sea',
@@ -46,7 +45,6 @@ export const MINI = {
     ref: 'Luke 2:11',
   },
 };
-
 export function viewBox() {
   const top = -vOff();
   return {
@@ -57,14 +55,12 @@ export function viewBox() {
     bot: top + worldH(),
   };
 }
-
 export function wpt(x, y) {
   return {
     x: x / vScale(),
     y: y / vScale() - vOff(),
   };
 }
-
 function startMiniCore(kind) {
   game.st = 'mini';
   show(null);
@@ -72,7 +68,6 @@ function startMiniCore(kind) {
   $('slim').style.display = 'none';
   $('note').classList.remove('dock');
   game.st = 'mini';
-  const v = viewBox();
   game.MG = {
     kind,
     t: 0,
@@ -137,7 +132,6 @@ function startMiniCore(kind) {
   dressPaintMini();
   SFX.click();
 }
-
 export function miniDown(x, y) {
   if (!game.MG || game.MG.over) return;
   if (game.MG.kind === 'sling') {
@@ -215,7 +209,6 @@ export function miniDown(x, y) {
     };
   }
 }
-
 export function miniMove(x, y) {
   if (game.MG && game.MG.kind === 'sling') {
     slingMove(x, y);
@@ -230,7 +223,6 @@ export function miniMove(x, y) {
   game.MG.drag.x = p.x;
   game.MG.drag.y = p.y;
 }
-
 export function miniUp() {
   if (game.MG && paintMiniKind(game.MG.kind)) {
     game.MG.rub = 0;
@@ -248,7 +240,6 @@ export function miniUp() {
     dy = d.y0 - d.y;
   if (Math.hypot(dx, dy) < 18) return;
   game.MG.stones--;
-  const sp = Math.min(18, Math.hypot(dx, dy) * 0.08);
   game.MG.shots.push({
     x: d.x0,
     y: d.y0,
@@ -259,7 +250,6 @@ export function miniUp() {
   });
   SFX.twang();
 }
-
 export function updateMini(dt) {
   if (!game.MG || game.MG.over) return;
   if (game.MG.kind === 'sling') {
@@ -345,7 +335,6 @@ export function updateMini(dt) {
     if (game.MG.t > 28) miniDone();
   }
 }
-
 export function drawMini() {
   if (game.MG && game.MG.kind === 'sling') {
     drawSlingGame();
@@ -675,7 +664,6 @@ export function drawMini() {
   X.fillText('Score ' + (game.MG.score || 0), 28, v.top + 36);
   X.restore();
 }
-
 export function startMini(k) {
   startMiniCore(k);
   FEEL.hintT = 3.2;

@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "test": "node tools/build-sw.mjs && playwright test",
     "check": "npm run lint && npm test",
-    "deploy": "npm run check && firebase deploy --only hosting"
+    "deploy": "npm run check && firebase deploy --only hosting",
+    "format": "prettier --write public/src tests tools/*.mjs"
   },
   "devDependencies": {
     "@babel/generator": "^7.29.21",

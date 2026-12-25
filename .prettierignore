@@ -1,0 +1,6 @@
+public/vendor/
+public/sw.js
+public/index.html
+node_modules/
+test-results/
+package-lock.json

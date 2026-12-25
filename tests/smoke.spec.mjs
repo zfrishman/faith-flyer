@@ -3,14 +3,32 @@
 // They do not judge whether the game is fun; they catch "it broke".
 import { test, expect } from '@playwright/test';
 
-const STORIES = ['eden', 'noah', 'abraham', 'joseph', 'redsea', 'jericho', 'david', 'daniel', 'jonah', 'beth'];
+const STORIES = [
+  'eden',
+  'noah',
+  'abraham',
+  'joseph',
+  'redsea',
+  'jericho',
+  'david',
+  'daniel',
+  'jonah',
+  'beth',
+];
 const LEVEL_COUNT = 10;
 const WILD = ['eden', 'noah', 'abr', 'joseph', 'redsea'];
 
 // A save with everything unlocked, so each part of the game can be reached directly.
 const FULL_SAVE = {
-  open: 9, b: 500, hint: true, fuelTip: true, grabTip: true, muted: true,
-  stories: STORIES, lb: Array(10).fill(5000), best: 5000,
+  open: 9,
+  b: 500,
+  hint: true,
+  fuelTip: true,
+  grabTip: true,
+  muted: true,
+  stories: STORIES,
+  lb: Array(10).fill(5000),
+  best: 5000,
   tips: { snake: true, bolt: true, heat: true, heal: true },
 };
 
@@ -18,8 +36,12 @@ const FULL_SAVE = {
 async function openGame(page, save = FULL_SAVE) {
   const problems = [];
   page.on('pageerror', (e) => problems.push('page error: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error') problems.push('console error: ' + m.text()); });
-  page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.url()}`); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') problems.push('console error: ' + m.text());
+  });
+  page.on('response', (r) => {
+    if (r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.url()}`);
+  });
   page.on('requestfailed', (r) => problems.push('request failed: ' + r.url()));
   if (save) await page.addInitScript((s) => localStorage.setItem('ff', JSON.stringify(s)), save);
   await page.goto('/?playtest&nosw');
@@ -28,7 +50,9 @@ async function openGame(page, save = FULL_SAVE) {
   return {
     problems,
     async expectHealthy() {
-      const frames = await page.evaluate(() => window.FF_ERRORS.map((e) => `frame error in "${e.st}": ${e.msg}`));
+      const frames = await page.evaluate(() =>
+        window.FF_ERRORS.map((e) => `frame error in "${e.st}": ${e.msg}`),
+      );
       expect([...problems, ...frames]).toEqual([]);
     },
   };
@@ -49,7 +73,8 @@ async function fidget(page, ms) {
   const end = Date.now() + ms;
   let i = 0;
   while (Date.now() < end) {
-    const x = 200 + ((i * 137) % 500), y = 120 + ((i * 71) % 220);
+    const x = 200 + ((i * 137) % 500),
+      y = 120 + ((i * 71) % 220);
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x - 90, y + 50, { steps: 4 });
@@ -117,9 +142,9 @@ test('every mini-game starts and survives being played', async ({ page }) => {
 for (const id of WILD) {
   test(`3-D flight "${id}" starts and runs`, async ({ page }) => {
     const game = await openGame(page);
-    await page.waitForFunction(() => window.Wild);
+    expect(await page.evaluate(() => typeof window.Wild)).toBe('undefined'); // not loaded until needed
     await page.evaluate((w) => window.startWild(w), id);
-    expect(await state(page)).toBe('wild');
+    await page.waitForFunction(() => window.FF.st() === 'wild');
     await page.mouse.move(450, 210);
     await page.mouse.down();
     await page.mouse.move(520, 180, { steps: 5 });
@@ -142,7 +167,10 @@ test('running out of fuel ends the flight and shows the results', async ({ page 
   const game = await openGame(page);
   await page.evaluate(() => window.startLevel(1));
   await launch(page);
-  await page.evaluate(() => { const p = window.FF.p(); p.fuel = 0; });
+  await page.evaluate(() => {
+    const p = window.FF.p();
+    p.fuel = 0;
+  });
   await page.waitForFunction(() => window.FF.st() === 'done', null, { timeout: 30_000 });
   await expect(page.locator('#end')).toHaveClass(/on/);
   await game.expectHealthy();
@@ -164,7 +192,10 @@ test('the shop sells an upgrade and the pause menu opens during a flight', async
   const game = await openGame(page);
   await page.evaluate(() => window.openShop());
   const before = await page.evaluate(() => window.FF.g().up.engine);
-  await page.evaluate(() => { window.FF.g().b = 99999; window.buyUp('engine'); });
+  await page.evaluate(() => {
+    window.FF.g().b = 99999;
+    window.buyUp('engine');
+  });
   expect(await page.evaluate(() => window.FF.g().up.engine)).toBe(before + 1);
   await page.evaluate(() => window.startLevel(2));
   await launch(page);

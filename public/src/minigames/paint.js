@@ -6,7 +6,6 @@ import { FEEL, juiceWord, miniDone } from './feel.js';
 import { viewBox, wpt } from './mini.js';
 import { drawSprite } from './sling.js';
 import { drawAlive, drawLife, drawLion } from '../render/life.js';
-
 export function loadMiniGameArt() {
   IMG.seabg = loadArt('art/mg-sea-bg.webp');
   IMG.family = loadArt('art/mg-family.webp');
@@ -21,11 +20,9 @@ export function loadMiniGameArt() {
   IMG.bethbg = loadArt('art/mg-beth-bg.webp');
   IMG.camels = loadArt('art/mg-camels.webp');
 }
-
 export function paintMiniKind(k) {
   return k === 'sea' || k === 'march' || k === 'lions' || k === 'fish' || k === 'star';
 }
-
 export function dressPaintMini() {
   if (!game.MG || !paintMiniKind(game.MG.kind)) return;
   game.MG.hearts = 3;
@@ -130,7 +127,6 @@ export function dressPaintMini() {
       bonus: 1,
     });
 }
-
 function coverArtCore(im) {
   const v = viewBox();
   if (ready(im)) {
@@ -144,7 +140,6 @@ function coverArtCore(im) {
   }
   return v;
 }
-
 export function paintMiniDown(x, y) {
   if (!game.MG || game.MG.over) return;
   const p = wpt(x, y),
@@ -190,7 +185,6 @@ export function paintMiniDown(x, y) {
   if (game.MG.kind === 'fish' || game.MG.kind === 'sea') game.MG.y = Math.max(0.22, Math.min(0.82, ny));
   SFX.tap();
 }
-
 function paintMiniMoveCore(x, y) {
   if (!game.MG || !game.MG.rub || game.MG.over) return;
   const p = wpt(x, y),
@@ -208,7 +202,6 @@ function paintMiniMoveCore(x, y) {
   }
   if (game.MG.kind === 'fish') game.MG.y = Math.max(0.22, Math.min(0.82, ny));
 }
-
 function updatePaintMiniCore(dt) {
   if (!game.MG || game.MG.over) return;
   game.t += dt * 60;
@@ -277,7 +270,6 @@ function updatePaintMiniCore(dt) {
   });
   if (game.MG.dist >= game.MG.goal) miniDone();
 }
-
 function drawPaintMiniCore() {
   const k = game.MG.kind,
     px = 1 / vScale();
@@ -373,8 +365,6 @@ function drawPaintMiniCore() {
       X.roundRect
         ? X.roundRect(v.w * 0.38, v.top + v.h * 0.34, v.w * 0.24, v.h * 0.16, 18)
         : X.fillRect(v.w * 0.38, v.top + v.h * 0.34, v.w * 0.24, v.h * 0.16);
-      if (!X.roundRect) {
-      }
       X.fill();
       X.fillStyle = '#fff';
       X.font = 'bold ' + 32 * px + 'px Palatino,Georgia,serif';
@@ -442,8 +432,6 @@ function drawPaintMiniCore() {
       const yy = sy(h.d);
       if (yy < v.top - 50 || yy > v.bot + 50) return;
       const x = v.w * (0.35 + h.lane * 0.15);
-      if (h.y - game.MG.dist > 40 && h.y - game.MG.dist < 160) {
-      }
       if (h.kind === 'jelly') drawSprite(IMG.jelly, x, yy, Math.max(70, 36 * px), 'mid');
       else if (h.kind === 'weed') {
         X.strokeStyle = '#2f8a4a';
@@ -572,13 +560,10 @@ function drawPaintMiniCore() {
   }
   X.restore();
 }
-
 export function updatePaintMini(dt) {
   if (!game.MG) return;
   const s0 = game.MG.score || 0,
     h0 = game.MG.hearts;
-  if (FEEL.hard && game.MG.kind === 'march') {
-  }
   updatePaintMiniCore(dt);
   if (!game.MG || game.MG.over) return;
   if ((game.MG.score || 0) > s0) {
@@ -594,22 +579,11 @@ export function updatePaintMini(dt) {
       juiceWord('Amazing!');
     }
   }
-  if (game.MG.kind === 'pit' || game.MG.shield == null) {
-  }
-  if (
-    (game.MG.score || 0) > 0 &&
-    game.MG.score % 24 < 6 &&
-    !game.MG.shield &&
-    game.MG.kind !== 'march' &&
-    game.MG.kind !== 'lions'
-  ) {
-  }
   if (game.MG.kind === 'lions' && game.MG.lions && game.MG.lions.some((L) => L.sleep) && !game.MG.angel) {
     game.MG.angel = 1;
     juiceWord('Great!');
   }
 }
-
 export function drawPaintMini() {
   drawPaintMiniCore();
   if (!game.MG) return;
@@ -689,7 +663,6 @@ export function drawPaintMini() {
       });
   }
 }
-
 export function paintMiniMove(x, y) {
   paintMiniMoveCore(x, y);
   if (!game.MG || !game.MG.rub) return;
@@ -698,7 +671,6 @@ export function paintMiniMove(x, y) {
     game.MG.lane = nx < 0.4 ? 0 : nx > 0.6 ? 2 : 1;
   }
 }
-
 function coverArt(im) {
   const v = coverArtCore(im);
   const k = game.MG && game.MG.kind;

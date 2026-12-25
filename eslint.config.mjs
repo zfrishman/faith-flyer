@@ -6,7 +6,11 @@ export default [
   js.configs.recommended,
   {
     files: ['public/**/*.js'],
-    languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.browser, Wild: 'readonly' } },
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: { ...globals.browser, Wild: 'readonly' },
+    },
     rules: {
       'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
       'no-empty': ['warn', { allowEmptyCatch: true }],
@@ -14,6 +18,10 @@ export default [
   },
   {
     files: ['tools/**/*.mjs', 'tests/**/*.mjs', '*.mjs'],
-    languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: { ...globals.node, ...globals.browser },
+    },
   },
 ];

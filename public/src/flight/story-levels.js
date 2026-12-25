@@ -1,5 +1,5 @@
 import { game } from '../core/state.js';
-import { X, bandY, flightTop, vOff, worldH, worldW } from '../core/view.js';
+import { X, bandY, flightTop, worldW } from '../core/view.js';
 import { GY, LEVEL_M, M } from '../data/constants.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
 import { makeCol } from '../data/items.js';
@@ -8,7 +8,6 @@ import { metersOf } from './world.js';
 import { drawBackdrop } from '../render/flight.js';
 import { PAN } from '../render/panorama.js';
 import { SHAPES, drawTreasure, hookInk } from '../render/treasure.js';
-
 function bootStory() {
   const packs = [
     {
@@ -290,19 +289,16 @@ function bootStory() {
     });
   });
 }
-
 function sceneKey(sc) {
   if (!sc) return '';
   const im = IMG[sc.key];
   if (im && im.complete && im.naturalWidth > 0) return sc.key;
   return sc.fall || sc.key;
 }
-
 export function storyMeters() {
   if (game.st === 'cut') return LEVEL_M - 30;
   return game.P ? metersOf(Math.max(0, game.P.x)) : 0;
 }
-
 export function paintStoryScene() {
   const flying =
     game.st === 'fly' ||
@@ -318,7 +314,6 @@ export function paintStoryScene() {
   if (info.next && info.fade > 0.01) drawBackdrop(game.cur, info.fade, sceneKey(info.next));
   return true;
 }
-
 export function placeStoryHaz(id) {
   const L = LEVELS[id],
     span = GY - flightTop();
@@ -442,7 +437,6 @@ export function placeStoryHaz(id) {
     }
   });
 }
-
 export function placeStoryCols(id) {
   const L = LEVELS[id];
   if (!L || !L.catalog) return;
@@ -459,31 +453,6 @@ export function placeStoryCols(id) {
     game.things.push(makeCol((700 + k * 900) * M, bandY(0.62), it.id));
   }
 }
-
-export function drawLandmarkFinish() {
-  const sc = LEVELS[game.cur] && LEVELS[game.cur].scenes && LEVELS[game.cur].scenes[3];
-  const im = sc && IMG[sc.key];
-  if (!ready(im)) return false;
-  const sw = worldW(),
-    top = -vOff(),
-    vh = worldH();
-  const sca = Math.max(sw / im.width, vh / im.height),
-    dw = im.width * sca,
-    dh = im.height * sca;
-  X.save();
-  X.drawImage(im, (sw - dw) / 2, top + (vh - dh) / 2, dw, dh);
-  X.fillStyle = 'rgba(246,237,212,.94)';
-  const tw = Math.min(sw - 40, 520);
-  X.fillRect((sw - tw) / 2, top + vh - 78, tw, 52);
-  X.fillStyle = '#5a3b16';
-  X.font = 'bold 30px Palatino,Georgia,serif';
-  X.textAlign = 'center';
-  X.fillText(sc.title, sw / 2, top + vh - 44);
-  X.restore();
-  X.textAlign = 'left';
-  return true;
-}
-
 export function drawApproachMark() {
   if (
     PAN[game.cur] ||
@@ -508,7 +477,6 @@ export function drawApproachMark() {
   X.drawImage(im, x - game.cam - w * 0.62, GY - h + 6, w, h);
   X.restore();
 }
-
 function drawShuriken(x, y, s, rot) {
   X.save();
   X.translate(x, y);
@@ -533,7 +501,6 @@ function drawShuriken(x, y, s, rot) {
   X.stroke();
   X.restore();
 }
-
 export function drawNinjaTrail() {
   if (game.trail.length < 2 || game.st !== 'fly') return;
   X.save();
@@ -545,7 +512,6 @@ export function drawNinjaTrail() {
   });
   X.restore();
 }
-
 export function buildStoryLevels() {
   bootStory();
   hookInk();

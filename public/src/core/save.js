@@ -3,7 +3,7 @@ import { ARMOR_MAX, PLANES, TANK_MAX } from '../data/planes.js';
 // Save data. A broken or unreadable save must never stop the game from starting:
 // the bad text is kept under 'ff_corrupt' and the player starts fresh.
 function loadSave() {
-  let raw = null;
+  let raw;
   try {
     raw = localStorage.getItem('ff');
   } catch (e) {
@@ -19,9 +19,7 @@ function loadSave() {
   } catch (e) {}
   return {};
 }
-
 export let G;
-
 export function loadSavedGame() {
   G = loadSave();
   (function migrate() {
@@ -130,7 +128,6 @@ export function loadSavedGame() {
 
   save();
 }
-
 export // Saving can fail (storage full, private browsing). The game keeps running from memory.
 const save = () => {
   try {

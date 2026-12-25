@@ -1,4 +1,3 @@
-import { game } from './core/state.js';
 import { $, watchResize } from './core/view.js';
 import { attachEdenScenes } from './data/levels.js';
 import { paintButtonIcons } from './ui/svg.js';
@@ -76,8 +75,12 @@ Object.assign(window, {
   wildChip,
   wildFinish,
 });
-Object.defineProperty(window, 'FEEL', { get: () => FEEL });
-Object.defineProperty(window, 'colBack', { get: () => colBack });
+Object.defineProperty(window, 'FEEL', {
+  get: () => FEEL,
+});
+Object.defineProperty(window, 'colBack', {
+  get: () => colBack,
+});
 
 // Start-up. The order matters: each step may rely on the ones before it.
 watchResize();

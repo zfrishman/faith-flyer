@@ -9,22 +9,14 @@ import { dartThrow } from '../minigames/darts.js';
 import { pitDown, pitMove, pitUp } from '../minigames/pit.js';
 import { miniDown, miniMove, miniUp } from '../minigames/mini.js';
 import { openFlightMenu } from '../ui/flight-menu.js';
-
 function isGameUi(el) {
   return !!(el && el.closest && el.closest('#mgback,[data-leave],button,a,.card,.ui,#hint,#cam,#mute'));
 }
-
-function canPlay(el) {
-  return !isGameUi(el);
-}
-
 let leftLock = 0;
-
 export function showMiniBack() {
   const b = $('mgback');
   if (b) b.style.display = 'block';
 }
-
 function leaveMini(e) {
   if (e) {
     e.preventDefault();
@@ -48,11 +40,6 @@ function leaveMini(e) {
   if (b) b.style.display = 'none';
   openCol('map');
 }
-
-function exitMG() {
-  leaveMini();
-}
-
 function arm(x, y) {
   ac();
   if (game.st === 'aim' || game.st === 'dart')
@@ -69,7 +56,6 @@ function arm(x, y) {
       y,
     };
 }
-
 function track(x, y) {
   if (game.st === 'mini') miniMove(x, y);
   if (game.st === 'pit') pitMove(x, y);
@@ -82,7 +68,6 @@ function track(x, y) {
     game.touch.y = y;
   }
 }
-
 function releaseFinger() {
   if (game.st === 'pit') {
     pitUp();
@@ -107,7 +92,6 @@ function releaseFinger() {
   game.pid = null;
   game.touchId = null;
 }
-
 export function listenForTouch() {
   addEventListener(
     'touchstart',

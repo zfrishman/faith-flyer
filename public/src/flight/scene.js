@@ -51,7 +51,6 @@ import { updateDart } from '../minigames/darts.js';
 import { updatePit } from '../minigames/pit.js';
 import { drawApproachMark } from './story-levels.js';
 import { updateMini } from '../minigames/mini.js';
-
 export function draw() {
   const sw = worldW();
   if (!game.P) return;
@@ -63,7 +62,6 @@ export function draw() {
   for (const it of game.things) {
     const x = it.x - game.cam;
     if (x < -500 || x > sw + 600) continue;
-    const bob = Math.sin(game.t * 0.08 + it.x) * 0.5 * 6;
     const good = !!(GOODK[it.k] && !it.got),
       bad = !!BADK[it.k];
     if (good || bad) X.save();
@@ -243,7 +241,6 @@ export function draw() {
   drawEdgeWarns(sw);
   drawFlightNotes(sw);
 }
-
 function drawFlightNotes(sw) {
   const y0 = -vOff() + (H < 500 ? 40 : 72);
   let row = 0;
@@ -275,7 +272,6 @@ function drawFlightNotes(sw) {
   if (game.banner) pill(game.banner.title);
   X.textAlign = 'left';
 }
-
 export function update(dt) {
   if (dt == null) dt = 1 / 60;
   if (game.st === 'pause') {
@@ -386,7 +382,6 @@ export function update(dt) {
     C.dataset.ww = String(Math.round(worldW()));
   }
 }
-
 function noteScene(dt) {
   if (!LEVELS[game.cur] || !LEVELS[game.cur].scenes || !game.P) return;
   const info = sceneAt(game.cur, metersOf(game.P.x));
@@ -397,7 +392,6 @@ function noteScene(dt) {
   }
   if (game.sceneNote.t > 0) game.sceneNote.t -= dt;
 }
-
 function fuelTip() {
   if (G.fuelTip || game.st !== 'fly') return;
   const sw = worldW();
@@ -412,7 +406,6 @@ function fuelTip() {
     }
   }
 }
-
 function areaTips() {
   if (game.st !== 'fly') return;
   const sw = worldW();

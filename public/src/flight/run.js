@@ -14,13 +14,11 @@ import { collectR, hitFraction, hpSize, planeBase, speed, tankSize } from './pla
 import { hud, show, toast } from '../ui/hud.js';
 import { burstAt, maybeGrabTip, vineAt } from '../render/flight.js';
 import { openFlightMenu } from '../ui/flight-menu.js';
-
 export function startLevel(i) {
   if (i > G.open || i > 9) return;
   game.cur = i;
   startRun();
 }
-
 export function startRun() {
   ac();
   SFX.click();
@@ -76,7 +74,6 @@ export function startRun() {
   hud();
   maybeGrabTip();
 }
-
 export function pullOf(a) {
   if (!a)
     return {
@@ -94,13 +91,11 @@ export function pullOf(a) {
     ang,
   };
 }
-
 export function launchPower(dist) {
   const pull = Math.min(1, Math.max(0, dist) / 260),
     mult = 1 + (G.up.launch || 0) * 0.16 + (G.fly || 0) * 0.02;
   return (8.4 + pull * 10) * mult;
 }
-
 export function launchFrom(a) {
   const p = pullOf(a),
     mag = launchPower(p.dist);
@@ -113,9 +108,6 @@ export function launchFrom(a) {
   game.touch = null;
   SFX.twang();
 }
-
-function maybeAuto() {}
-
 export function step(k, dt) {
   const hold = !!game.touch,
     powered = game.P.fuel > 0 && game.P.hp > 0,
@@ -218,7 +210,6 @@ export function step(k, dt) {
     } else startBump();
   }
 }
-
 export function stormMode(it) {
   const cyc = (game.t / 60 + it.phase) % it.period;
   const boltAt = it.period - it.bolt,
@@ -227,7 +218,6 @@ export function stormMode(it) {
   if (cyc >= warnAt) return 'warn';
   return 'calm';
 }
-
 function hurt(kind) {
   if (!game.P || game.P.inv > 0 || game.P.hp <= 0 || game.st !== 'fly') return;
   const frac = hitFraction();
@@ -249,7 +239,6 @@ function hurt(kind) {
   });
   SFX.tap();
 }
-
 function checkHazards() {
   if (!game.P || game.P.hp <= 0) return;
   game.P.inHeat = 0;
@@ -342,7 +331,6 @@ function checkHazards() {
     }
   }
 }
-
 export function moveHazards() {
   for (const it of game.things) {
     if (it.k === 'sn' || it.k === 'bee') {
@@ -356,7 +344,6 @@ export function moveHazards() {
     else if (it.k === 'deb') it.y = (it.y0 || bandY(0.91)) + Math.sin(game.t * 0.05 + it.x) * 12;
   }
 }
-
 export function cycMode(it) {
   const per = it.period || 3.4,
     cyc = (game.t / 60 + (it.phase || 0)) % per,
@@ -367,11 +354,9 @@ export function cycMode(it) {
   if (cyc >= hitAt - warn) return 'warn';
   return 'calm';
 }
-
 export function skid() {
   startBump();
 }
-
 function startBump() {
   if (game.st === 'bump' || game.st === 'done') return;
   game.st = 'bump';
@@ -403,7 +388,6 @@ function startBump() {
     });
   SFX.bump();
 }
-
 export function stepBump(k, dt) {
   game.P.bump += dt;
   game.P.y = GY - Math.abs(Math.sin(Math.min(1.2, game.P.bump) * 6)) * Math.max(0, 96 - game.P.bump * 55);
@@ -419,7 +403,6 @@ export function stepBump(k, dt) {
     }
   if (game.P.bump > 1.45) endRun();
 }
-
 export function pickup(it) {
   const R = it.k === 'heal' ? 160 : it.k === 'f' ? Math.max(collectR(), 128) : collectR() + 8;
   if (it.k === 'up') {
@@ -543,7 +526,6 @@ export function pickup(it) {
       );
   }
 }
-
 function endRun() {
   if (game.st === 'done') return;
   game.st = 'done';
@@ -557,7 +539,6 @@ function endRun() {
   if (rec) G.lb[game.cur] = m;
   if (m > G.best) G.best = m;
   save();
-  const areas = [...new Set(game.runAreas)];
   const place = LEVELS[game.cur].n;
   const tired = game.P.hp <= 0 ? '<p>Your plane needs a rest! Upgrade Plane Armor to fly farther.</p>' : '';
   const dry = game.P.fuel <= 0 ? '<p>The tank ran dry. Grab the glowing lamps next time.</p>' : '';
@@ -571,7 +552,6 @@ function endRun() {
   show('end');
   paintIco();
 }
-
 function nextGoal() {
   let best = null;
   for (const tr of TRACKS) {
@@ -598,11 +578,9 @@ function nextGoal() {
   }
   return best;
 }
-
 export function pauseGame(e) {
   openFlightMenu(e);
 }
-
 export function resume() {
   game.st = game.pausedFrom || 'fly';
   game.pausedFrom = null;
@@ -610,7 +588,6 @@ export function resume() {
   hud();
   maybeGrabTip();
 }
-
 export function doBoost(e) {
   if (e) {
     e.preventDefault();

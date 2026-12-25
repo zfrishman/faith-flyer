@@ -6,7 +6,6 @@ import { show } from '../ui/hud.js';
 import { showMiniBack } from '../core/input.js';
 import { FEEL, endFeel, juiceWord } from './feel.js';
 import { drawLife } from '../render/life.js';
-
 function startWaveCore() {
   show(null);
   showMiniBack();
@@ -28,14 +27,12 @@ function startWaveCore() {
     shown: 0,
   };
 }
-
 export function waveHop() {
   if (game.st === 'wave' && game.MG && !game.MG.over) {
     game.MG.hop = 1;
     game.MG.vy = -7.2;
   }
 }
-
 function updateWaveCore(dt) {
   if (!game.MG || game.MG.over) return;
   const k = dt * 60;
@@ -133,7 +130,6 @@ function updateWaveCore(dt) {
     });
   }
 }
-
 function drawWaveCore() {
   const sw = worldW(),
     ax = 230;
@@ -182,7 +178,6 @@ function drawWaveCore() {
     X.translate(x, y);
     X.scale(1.4, 1.4);
     X.translate(-x, -y);
-    const bad = o.kind !== 'pair' && o.kind !== 'leaf' && o.kind !== 'dove';
     if (o.kind === 'log') {
       drawWaveMark(x + 30, y - 8, 28, 1);
       X.fillStyle = '#6b3e1a';
@@ -380,7 +375,6 @@ function drawWaveCore() {
   }
   X.globalAlpha = 1;
 }
-
 function drawWaveMark(x, y, r, bad) {
   X.save();
   if (bad) {
@@ -408,7 +402,6 @@ function drawWaveMark(x, y, r, bad) {
   }
   X.restore();
 }
-
 function waveH(wx) {
   const tm = (game.MG && game.MG.t) || 0,
     ramp = Math.min(1, tm / 22);
@@ -422,7 +415,6 @@ function waveH(wx) {
     Math.sin(wx * 0.003 + tm * 0.28) * c
   );
 }
-
 export function updateWave(dt) {
   const s0 = (game.MG && game.MG.sc) || 0;
   updateWaveCore(dt);
@@ -450,14 +442,12 @@ export function updateWave(dt) {
   }
   if (FEEL.hard) game.MG.next = Math.min(game.MG.next, game.MG.t + 0.9);
 }
-
 export function startWave() {
   startWaveCore();
   FEEL.hintT = 3.4;
   FEEL.how = 'Tap to jump. Grab pairs and the dove.';
   if (game.MG) game.MG.doveAt = 6;
 }
-
 export function drawWave() {
   drawWaveCore();
   if (!game.MG) return;

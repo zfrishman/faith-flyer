@@ -8,85 +8,6 @@ import { FEEL, finishPit, juiceWord } from './feel.js';
 import { viewBox, wpt } from './mini.js';
 import { drawSprite } from './sling.js';
 import { drawAlive, drawLife } from '../render/life.js';
-
-function drawClimber(x, y, reach, stand) {
-  const s = 1 / vScale();
-  X.save();
-  X.translate(x, y);
-  X.scale(s, s);
-  X.fillStyle = 'rgba(40,24,8,.28)';
-  X.beginPath();
-  X.ellipse(0, 42, 24, 8, 0, 0, 7);
-  X.fill();
-  const up = stand ? 0 : reach;
-  const ay = -8 - up * 36;
-  X.strokeStyle = '#c4843a';
-  X.lineWidth = 7;
-  X.lineCap = 'round';
-  X.beginPath();
-  X.moveTo(-8, 6);
-  X.lineTo(-18 + up * 10, ay);
-  X.moveTo(8, 6);
-  X.lineTo(16 - up * 6, ay + 6);
-  X.stroke();
-  X.fillStyle = '#f3c7a2';
-  X.beginPath();
-  X.arc(-18 + up * 10, ay, 6, 0, 7);
-  X.arc(16 - up * 6, ay + 6, 6, 0, 7);
-  X.fill();
-  X.strokeStyle = '#5a3b16';
-  X.lineWidth = 3;
-  X.save();
-  X.beginPath();
-  X.moveTo(0, stand ? -8 : 2);
-  X.lineTo(28, 36);
-  X.lineTo(-28, 36);
-  X.closePath();
-  X.clip();
-  ['#e24b40', '#f0c14a', '#3aaa4a', '#2f7ec4', '#7a4ec4', '#e86b9a'].forEach((c, i) => {
-    X.fillStyle = c;
-    X.fillRect(-30, -4 + i * 7, 60, 8);
-  });
-  X.restore();
-  X.beginPath();
-  X.moveTo(0, stand ? -8 : 2);
-  X.lineTo(28, 36);
-  X.lineTo(-28, 36);
-  X.closePath();
-  X.stroke();
-  X.fillStyle = '#f3c7a2';
-  X.beginPath();
-  X.arc(0, -16, 15, 0, 7);
-  X.fill();
-  X.stroke();
-  X.fillStyle = '#3a2414';
-  X.beginPath();
-  X.arc(0, -22, 14, Math.PI * 1.02, Math.PI * 1.98);
-  X.fill();
-  X.fillStyle = '#5a3b16';
-  X.beginPath();
-  X.arc(-5, -16, 2.2, 0, 7);
-  X.arc(5, -16, 2.2, 0, 7);
-  X.fill();
-  X.strokeStyle = '#d4846a';
-  X.lineWidth = 2;
-  X.beginPath();
-  X.arc(0, -11, 6, 0.15, Math.PI - 0.15);
-  X.stroke();
-  X.restore();
-}
-
-function pitFrac() {
-  if (!game.MG) return 0;
-  const dur = 0.68;
-  if (game.MG.anim > 0) {
-    const u = 1 - game.MG.anim / dur;
-    const e = u * u * (3 - 2 * u);
-    return (game.MG.from + (game.MG.step - game.MG.from) * e) / game.MG.steps;
-  }
-  return game.MG.step / game.MG.steps;
-}
-
 function startPitCore() {
   game.st = 'pit';
   show(null);
@@ -138,7 +59,6 @@ function startPitCore() {
     sy: 0,
   };
 }
-
 export function pitDown(x, y) {
   if (!game.MG || game.MG.over) return;
   game.MG.hold = 1;
@@ -147,22 +67,15 @@ export function pitDown(x, y) {
     v = viewBox();
   game.MG.tx = Math.max(0.1, Math.min(0.9, p.x / v.w));
 }
-
 export function pitMove(x, y) {
   if (!game.MG || !game.MG.hold || game.MG.over) return;
   const p = wpt(x, y),
     v = viewBox();
   game.MG.tx = Math.max(0.1, Math.min(0.9, p.x / v.w));
 }
-
 export function pitUp() {
   if (game.MG) game.MG.hold = 0;
 }
-
-function pitTap() {
-  /* replaced by hold controls */
-}
-
 function updatePitCore(dt) {
   if (!game.MG || game.MG.over) return;
   game.t += dt * 60;
@@ -211,7 +124,6 @@ function updatePitCore(dt) {
   });
   if (game.MG.climb >= game.MG.goal) finishPit();
 }
-
 function drawPitCore() {
   const v = viewBox(),
     px = 1 / vScale();
@@ -389,7 +301,6 @@ function drawPitCore() {
   }
   X.restore();
 }
-
 export function updatePit(dt) {
   if (!game.MG) return;
   const s0 = game.MG.score || 0,
@@ -416,7 +327,6 @@ export function updatePit(dt) {
   }
   if ((game.MG.check || 0) > c0) juiceWord('Keep going!');
 }
-
 export function startPit() {
   startPitCore();
   if (game.MG) game.MG.hint = 0;
@@ -446,7 +356,6 @@ export function startPit() {
     game.MG.goal = 3400;
   }
 }
-
 export function drawPit() {
   drawPitCore();
   drawLife('pit');

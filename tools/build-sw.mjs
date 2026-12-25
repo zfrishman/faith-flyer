@@ -14,14 +14,8 @@ const PUBLIC = join(ROOT, 'public');
 
 // Files the game cannot start without. They are downloaded together at install.
 // Everything else is fetched the first time it is needed, then kept for offline play.
-const CORE = [
-  'index.html',
-  'manifest.webmanifest',
-  'icon-180.png',
-  'icon-192.png',
-  'icon-512.png',
-];
-const isCore = (p) => CORE.includes(p) || p.startsWith('src/');
+const CORE = ['index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const isCore = (p) => CORE.includes(p) || (p.startsWith('src/') && !p.endsWith('wild3d.js'));
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -50,7 +44,11 @@ if (missing.size) {
   console.error('Art named in the code but not found in public/:\n  ' + [...missing].join('\n  '));
   process.exit(1);
 }
-for (const p of CORE) if (!(p in files)) { console.error('Core file missing: ' + p); process.exit(1); }
+for (const p of CORE)
+  if (!(p in files)) {
+    console.error('Core file missing: ' + p);
+    process.exit(1);
+  }
 
 const core = Object.keys(files).filter(isCore);
 const bytes = (list) => list.reduce((n, p) => n + statSync(join(PUBLIC, p)).size, 0);
@@ -122,5 +120,5 @@ writeFileSync(join(PUBLIC, 'sw.js'), worker);
 const all = Object.keys(files);
 console.log(
   `sw.js: ${all.length} files, ${(bytes(all) / 1e6).toFixed(1)} MB in total; ` +
-  `${core.length} core files (${(bytes(core) / 1e6).toFixed(2)} MB) at install`
+    `${core.length} core files (${(bytes(core) / 1e6).toFixed(2)} MB) at install`,
 );

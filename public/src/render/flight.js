@@ -1,5 +1,5 @@
 import { game } from '../core/state.js';
-import { $, H, W, X, bandY, flightTop, vOff, vScale, worldH, worldW } from '../core/view.js';
+import { $, H, W, X, flightTop, vOff, vScale, worldH, worldW } from '../core/view.js';
 import { GY } from '../data/constants.js';
 import { itemById } from '../data/items.js';
 import { PLANES } from '../data/planes.js';
@@ -8,8 +8,7 @@ import { G, save } from '../core/save.js';
 import { speed } from '../flight/plane-stats.js';
 import { cycMode, launchPower, pullOf, stormMode } from '../flight/run.js';
 import { hazCol } from './treasure.js';
-import { drawLandmarkFinish, drawNinjaTrail } from '../flight/story-levels.js';
-
+import { drawNinjaTrail } from '../flight/story-levels.js';
 export function drawCan(x, y) {
   const g = X.createRadialGradient(x, y, 4, x, y, 42);
   g.addColorStop(0, 'rgba(255,214,90,.9)');
@@ -45,7 +44,6 @@ export function drawCan(x, y) {
   X.ellipse(x, y - 30, 3, 5, 0, 0, 7);
   X.fill();
 }
-
 export function heart(x, y, r) {
   X.fillStyle = '#e7a52e';
   X.strokeStyle = '#3a2410';
@@ -57,32 +55,6 @@ export function heart(x, y, r) {
   X.fill();
   X.stroke();
 }
-
-function drawParallax(canvas, sy, sh, dy, dh, speed) {
-  if (!canvas || sh < 2 || dh < 2) return;
-  const half = canvas.width / 2,
-    scale = dh / sh,
-    tileW = half * scale;
-  let shift = game.cam * speed * vScale();
-  const start = Math.floor(shift / tileW);
-  let x = -(shift % tileW);
-  if (x > 0) x -= tileW;
-  let i = start;
-  while (x < W + 2) {
-    const flip = ((i % 2) + 2) % 2 === 1,
-      yOff = flip ? 12 : 0;
-    X.save();
-    if (flip) {
-      X.translate(x + tileW, dy + yOff);
-      X.scale(-1, 1);
-      X.drawImage(canvas, 0, sy, half, sh, 0, 0, tileW, dh);
-    } else X.drawImage(canvas, 0, sy, half, sh, x, dy, tileW, dh);
-    X.restore();
-    x += tileW;
-    i++;
-  }
-}
-
 export function drawBackdrop(id, alpha, key) {
   const names = [
     'eden',
@@ -136,7 +108,6 @@ export function drawBackdrop(id, alpha, key) {
   X.fillRect(0, 0, W, H);
   X.restore();
 }
-
 function fadeEdge(im) {
   if (im._fade) return im._fade;
   const c = document.createElement('canvas');
@@ -154,11 +125,9 @@ function fadeEdge(im) {
   im._fade = c;
   return c;
 }
-
 function isEndingKey(key) {
   return key === 'e4' || !!(key && /-4$/.test(key));
 }
-
 function storyBlur(im) {
   if (im._blur) return im._blur;
   const c = document.createElement('canvas');
@@ -168,7 +137,6 @@ function storyBlur(im) {
   im._blur = c;
   return c;
 }
-
 function drawStoryFit(im) {
   const b = storyBlur(im);
   const sc = Math.max(W / b.width, H / b.height) * 1.15;
@@ -184,7 +152,6 @@ function drawStoryFit(im) {
   X.drawImage(im, (W - w2) / 2, (H - h2) / 2, w2, h2);
   X.restore();
 }
-
 function drawCover(im) {
   const sc = Math.max(W / im.width, H / im.height),
     dw = im.width * sc,
@@ -203,7 +170,6 @@ function drawCover(im) {
     n++;
   }
 }
-
 function spinProp(w, h) {
   if (!game.P || game.st !== 'fly') return;
   const ratio = Math.max(0, game.P.fuel) / Math.max(1, game.P.fuelMax);
@@ -229,7 +195,6 @@ function spinProp(w, h) {
   X.fill();
   X.restore();
 }
-
 function pouchOffset() {
   const p = pullOf(game.aim),
     pd = Math.min(210, 36 + p.dist * 0.6);
@@ -240,13 +205,11 @@ function pouchOffset() {
     dist: p.dist,
   };
 }
-
 function planeVis() {
   if (Math.min(W, H) >= 700) return 1;
   const screen = 136 * vScale();
   return Math.max(1, Math.min(2.4, 82 / Math.max(8, screen)));
 }
-
 export function drawDepth() {
   const sw = worldW(),
     top = -vOff();
@@ -266,7 +229,6 @@ export function drawDepth() {
     X.fill();
   }
 }
-
 export function drawForeground() {
   const sw = worldW();
   for (let i = 0; i < 9; i++) {
@@ -282,7 +244,6 @@ export function drawForeground() {
     X.fill();
   }
 }
-
 export function drawPlaneShadow() {
   if (!game.P || game.st === 'aim') return;
   const alt = Math.max(0, GY - 12 - (game.P.y || 0)),
@@ -295,7 +256,6 @@ export function drawPlaneShadow() {
   X.fill();
   X.restore();
 }
-
 export function drawPlane() {
   const im = IMG.planes[G.fly] || IMG.planes[0];
   const s = game.P.shake || 0,
@@ -358,7 +318,6 @@ export function drawPlane() {
   }
   X.restore();
 }
-
 function drawRedBiplane() {
   X.fillStyle = '#f2c84a';
   X.fillRect(-78, -30, 132, 12);
@@ -405,7 +364,6 @@ function drawRedBiplane() {
   X.fillStyle = '#f4e2a8';
   X.fillRect(52, -5, 14, 10);
 }
-
 export function drawSling() {
   const po = pouchOffset(),
     fx = game.P.x - game.cam,
@@ -455,7 +413,6 @@ export function drawSling() {
   X.fill();
   X.stroke();
 }
-
 export function drawArc() {
   const p = pullOf(game.aim),
     mag = launchPower(p.dist),
@@ -485,7 +442,6 @@ export function drawArc() {
   X.stroke();
   X.setLineDash([]);
 }
-
 export function drawSpeed() {
   if (game.st !== 'fly') return;
   const sp = Math.max(0, game.P.vx),
@@ -516,7 +472,6 @@ export function drawSpeed() {
   }
   X.restore();
 }
-
 export function drawTrail() {
   if ((G.fly | 0) === 11) {
     drawNinjaTrail();
@@ -602,7 +557,6 @@ export function drawTrail() {
   }
   X.restore();
 }
-
 export function drawCrash() {
   if (game.st !== 'bump' || !game.P.wings) return;
   X.fillStyle = 'rgba(222,190,130,.72)';
@@ -646,7 +600,6 @@ export function drawCrash() {
     X.restore();
   }
 }
-
 function softBlob(x, y, w, h) {
   X.save();
   X.fillStyle = 'rgba(20,30,20,.22)';
@@ -655,7 +608,6 @@ function softBlob(x, y, w, h) {
   X.fill();
   X.restore();
 }
-
 export function drawSnake(it) {
   const x = it.x - game.cam,
     y = it.y;
@@ -718,7 +670,6 @@ export function drawSnake(it) {
   X.arc(x + 22, y + 4, 6, 0.2, 2.5);
   X.stroke();
 }
-
 export function drawStorm(it) {
   const x = it.x - game.cam,
     y = it.y,
@@ -766,7 +717,6 @@ export function drawStorm(it) {
     X.restore();
   }
 }
-
 export function drawHeat(it) {
   const x = it.x - game.cam,
     top = GY - it.h;
@@ -811,7 +761,6 @@ export function drawHeat(it) {
   }
   X.restore();
 }
-
 function drawArrow(x, y) {
   const bob = Math.sin(game.t * 0.14) * 10;
   X.fillStyle = '#fff6d2';
@@ -825,7 +774,6 @@ function drawArrow(x, y) {
   X.fill();
   X.stroke();
 }
-
 export function drawHeal(it) {
   const x = it.x - game.cam,
     y = it.y + Math.sin(game.t * 0.08 + it.x) * 6;
@@ -874,7 +822,6 @@ export function drawHeal(it) {
   }
   drawArrow(x, y);
 }
-
 export function drawCol(x, it) {
   const meta = itemById(it.kind);
   if (meta) {
@@ -1057,7 +1004,6 @@ export function drawCol(x, it) {
     X.fill();
   }
 }
-
 export function drawFlyer(it) {
   const x = it.x - game.cam,
     y = it.y;
@@ -1099,7 +1045,6 @@ export function drawFlyer(it) {
   X.arc(x + 16, y - 1, 1.6, 0, 7);
   X.fill();
 }
-
 export function vineAt(it, u) {
   const ang = it.ang || 0,
     y0 = it.y0 || flightTop(),
@@ -1115,7 +1060,6 @@ export function vineAt(it, u) {
     y: o * o * y0 + 2 * o * u * y1 + u * u * y2,
   };
 }
-
 export function drawVine(it) {
   const a = vineAt(it, 0),
     b = vineAt(it, 0.5),
@@ -1150,7 +1094,6 @@ export function drawVine(it) {
     X.fill();
   }
 }
-
 export function drawGust(x, it) {
   X.strokeStyle = it.sand ? 'rgba(214,176,110,.85)' : 'rgba(255,255,255,.8)';
   X.lineWidth = 5;
@@ -1173,7 +1116,6 @@ export function drawGust(x, it) {
     }
   }
 }
-
 export function drawBee(it) {
   const x = it.x - game.cam,
     y = it.y;
@@ -1213,7 +1155,6 @@ export function drawBee(it) {
     X.fill();
   }
 }
-
 export function drawThistle(it) {
   const x = it.x - game.cam,
     top = GY - it.h;
@@ -1247,7 +1188,6 @@ export function drawThistle(it) {
     X.stroke();
   }
 }
-
 export function drawDevil(it) {
   if (ready(IMG.hazHeat)) {
     drawHeat(it);
@@ -1272,7 +1212,6 @@ export function drawDevil(it) {
     X.stroke();
   }
 }
-
 export function drawPillar(it) {
   const x = it.x - game.cam,
     top = GY - it.h;
@@ -1309,7 +1248,6 @@ export function drawPillar(it) {
     X.fill();
   }
 }
-
 export function drawBurst(it) {
   const x = it.x - game.cam,
     y = it.y,
@@ -1337,7 +1275,6 @@ export function drawBurst(it) {
     X.fill();
   }
 }
-
 export function drawFall(it) {
   const x = it.x - game.cam,
     mode = cycMode(it);
@@ -1375,7 +1312,6 @@ export function drawFall(it) {
     X.stroke();
   }
 }
-
 export function drawBanner(it) {
   const x = it.x - game.cam,
     ang = it.ang || 0;
@@ -1392,7 +1328,6 @@ export function drawBanner(it) {
   X.lineTo(x, it.y + 22);
   X.fill();
 }
-
 export function drawCurl(it) {
   const x = it.x - game.cam,
     y = it.y + Math.sin(game.t * 0.1 + it.phase) * (it.amp || 12);
@@ -1428,354 +1363,6 @@ export function drawCurl(it) {
     X.fill();
   }
 }
-
-function drawScenery() {
-  if (game.cur < 3) return;
-  const sw = worldW(),
-    L = game.cam,
-    R = game.cam + sw;
-  if (game.cur === 3) {
-    X.fillStyle = '#2f9adf';
-    X.fillRect(L, GY - 64, R, 80);
-    X.fillStyle = '#e6c48a';
-    X.fillRect(L, GY - 86, R, 26);
-    for (let i = 0; i < 3; i++) {
-      const x = 180 + i * 520;
-      X.fillStyle = '#e2b15a';
-      X.beginPath();
-      X.moveTo(x, GY - 86);
-      X.lineTo(x + 70, GY - 250);
-      X.lineTo(x + 140, GY - 86);
-      X.fill();
-      X.fillStyle = '#c4843a';
-      X.fillRect(x + 180, GY - 190, 90, 104);
-      X.beginPath();
-      X.arc(x + 225, GY - 190, 46, Math.PI, 0);
-      X.fill();
-      X.fillStyle = '#f0c14a';
-      X.beginPath();
-      X.ellipse(x + 200, GY - 150, 28, 12, 0, 0, 7);
-      X.fill();
-    }
-    X.fillStyle = '#e24b40';
-    X.fillRect(260, GY - 150, 22, 36);
-    X.fillStyle = '#2f7ec4';
-    X.fillRect(260, GY - 138, 22, 8);
-    X.fillStyle = '#f0c14a';
-    X.fillRect(260, GY - 126, 22, 8);
-  } else if (game.cur === 4) {
-    X.fillStyle = '#e6c48a';
-    X.fillRect(L, GY - 36, R, 50);
-    X.fillStyle = '#1478b4';
-    X.beginPath();
-    X.moveTo(L, GY - 20);
-    X.bezierCurveTo(R * 0.22, GY - 80, R * 0.12, -vOff() + 80, L, -vOff());
-    X.lineTo(L, GY);
-    X.fill();
-    X.beginPath();
-    X.moveTo(R, GY - 20);
-    X.bezierCurveTo(R * 0.78, GY - 80, R * 0.88, -vOff() + 80, R, -vOff());
-    X.lineTo(R, GY);
-    X.fill();
-    X.fillStyle = '#ffe08a';
-    for (let i = 0; i < 6; i++) {
-      X.beginPath();
-      X.arc(R * 0.55, bandY(0.2) + i * 18, 5, 0, 7);
-      X.fill();
-    }
-    X.fillStyle = '#f08a28';
-    X.beginPath();
-    X.ellipse(80, bandY(0.45), 16, 8, 0, 0, 7);
-    X.fill();
-    X.fillStyle = '#2f7ec4';
-    X.beginPath();
-    X.ellipse(R - 90, bandY(0.5), 14, 7, 0.4, 0, 7);
-    X.fill();
-  } else if (game.cur === 5) {
-    X.fillStyle = '#7dae5a';
-    X.fillRect(L, GY - 50, R, 70);
-    X.fillStyle = '#d7c4a0';
-    X.fillRect(R * 0.45, GY - 230, R * 0.4, 180);
-    for (let i = 0; i < 4; i++) {
-      X.fillRect(R * 0.48 + i * R * 0.08, GY - 280, 28, 60);
-    }
-    X.fillStyle = '#f4f0e4';
-    for (let i = 0; i < 3; i++) {
-      const x = R * 0.52 + i * 70;
-      X.fillRect(x, GY - 300, 16, 40);
-      X.fillStyle = '#e6b422';
-      X.beginPath();
-      X.moveTo(x + 8, GY - 330);
-      X.quadraticCurveTo(x + 30, GY - 310, x + 8, GY - 300);
-      X.fill();
-      X.fillStyle = '#f4f0e4';
-    }
-    X.fillStyle = '#e24b40';
-    X.fillRect(R * 0.72, GY - 250, 16, 22);
-  } else if (game.cur === 6) {
-    X.fillStyle = '#6aaa4a';
-    X.fillRect(L, GY - 40, R, 60);
-    X.fillStyle = '#3a8ec8';
-    X.fillRect(L, GY - 18, R, 14);
-    X.fillStyle = '#3aaa4a';
-    X.beginPath();
-    X.arc(90, GY - 70, 28, 0, 7);
-    X.fill();
-    X.fillStyle = '#2f8a3a';
-    X.fillRect(86, GY - 70, 8, 40);
-    X.fillStyle = '#e7c07a';
-    X.beginPath();
-    X.arc(150, GY - 78, 10, 0, 7);
-    X.fill();
-    X.fillStyle = '#5a8a3a';
-    X.fillRect(140, GY - 70, 8, 36);
-    X.fillStyle = '#f7f4ee';
-    X.beginPath();
-    X.arc(130, GY - 48, 10, 0, 7);
-    X.arc(168, GY - 46, 10, 0, 7);
-    X.fill();
-    X.fillStyle = '#c4843a';
-    X.beginPath();
-    X.ellipse(R * 0.62, GY - 70, 70, 36, 0, 0, 7);
-    X.fill();
-    X.fillStyle = '#e6d2a8';
-    X.beginPath();
-    X.arc(R * 0.62, GY - 120, 28, 0, 7);
-    X.fill();
-    X.fillStyle = '#5a3b16';
-    X.fillRect(R * 0.6, GY - 150, 22, 16);
-  } else if (game.cur === 7) {
-    X.fillStyle = '#2a4a8a';
-    X.fillRect(R * 0.5, GY - 220, R * 0.42, 180);
-    X.fillStyle = '#e6c14a';
-    X.strokeRect(R * 0.62, GY - 160, 70, 90);
-    X.fillStyle = '#f0d090';
-    X.beginPath();
-    X.arc(R * 0.35, GY - 60, 16, 0, 7);
-    X.fill();
-    X.fillStyle = '#6aa4e0';
-    X.fillRect(R * 0.33, GY - 48, 16, 30);
-    X.fillStyle = '#c4843a';
-    for (let i = 0; i < 4; i++) {
-      X.beginPath();
-      X.ellipse(R * 0.18 + i * 48, GY - 36, 22, 12, 0, 0, 7);
-      X.fill();
-    }
-    X.fillStyle = 'rgba(255,230,140,.45)';
-    X.beginPath();
-    X.moveTo(R * 0.35, -vOff() + 20);
-    X.lineTo(R * 0.42, GY - 40);
-    X.lineTo(R * 0.28, GY - 40);
-    X.fill();
-  } else if (game.cur === 8) {
-    X.fillStyle = '#146090';
-    X.fillRect(L, GY - 80, R, 100);
-    X.fillStyle = '#8a5a2a';
-    X.fillRect(80, GY - 150, 70, 40);
-    X.beginPath();
-    X.moveTo(70, GY - 150);
-    X.lineTo(115, GY - 210);
-    X.lineTo(160, GY - 150);
-    X.fill();
-    X.fillStyle = '#2f7ec4';
-    X.beginPath();
-    X.ellipse(R * 0.42, GY - 130, 90, 48, 0, 0, 7);
-    X.fill();
-    X.fillStyle = '#f4f7fb';
-    X.beginPath();
-    X.arc(R * 0.5, GY - 140, 10, 0, 7);
-    X.fill();
-    X.fillStyle = '#e24b40';
-    X.beginPath();
-    X.arc(R * 0.52, GY - 128, 8, 0, 7);
-    X.fill();
-    X.fillStyle = '#e6c98a';
-    for (let i = 0; i < 5; i++) {
-      X.fillRect(R * 0.72, GY - 160 - i * 28, 36 + i * 8, 22);
-    }
-  } else {
-    X.fillStyle = '#1a2840';
-    X.fillRect(L, GY - 30, R, 50);
-    X.fillStyle = '#243018';
-    X.fillRect(L, GY - 48, R, 22);
-    for (let i = 0; i < 6; i++) {
-      X.fillStyle = '#f6e27a';
-      X.fillRect(80 + i * R * 0.12, GY - 90 - (i % 3) * 16, 8, 10);
-    }
-    X.fillStyle = '#c4843a';
-    X.fillRect(R * 0.72, GY - 70, 50, 36);
-    X.beginPath();
-    X.moveTo(R * 0.68, GY - 70);
-    X.lineTo(R * 0.78, GY - 100);
-    X.lineTo(R * 0.9, GY - 70);
-    X.fill();
-    X.fillStyle = '#ffe14a';
-    X.beginPath();
-    X.arc(R * 0.8, -vOff() + 70, 16, 0, 7);
-    X.fill();
-    X.strokeStyle = 'rgba(255,225,80,.55)';
-    X.lineWidth = 10;
-    X.beginPath();
-    X.moveTo(R * 0.8, -vOff() + 70);
-    X.lineTo(R * 0.78, GY - 100);
-    X.stroke();
-  }
-}
-
-function drawLateFinish(sw, top, bot, cx) {
-  const label =
-    [
-      '',
-      '',
-      '',
-      'Wheat arch',
-      'Through the sea',
-      'The walls fall',
-      'Bonk!',
-      'Angel light',
-      'The spout',
-      'The star',
-    ][game.cur] || 'Finish';
-  if (game.cur === 3) {
-    X.strokeStyle = '#e6b422';
-    X.lineWidth = 22;
-    X.beginPath();
-    X.moveTo(cx - 180, bot - 80);
-    X.quadraticCurveTo(cx, top + 40, cx + 180, bot - 80);
-    X.stroke();
-    X.fillStyle = '#f0c14a';
-    for (let i = 0; i < 9; i++) {
-      X.beginPath();
-      X.ellipse(cx - 160 + i * 40, top + 160 + Math.sin(i) * 20, 16, 8, -0.4, 0, 7);
-      X.fill();
-    }
-  } else if (game.cur === 4) {
-    X.strokeStyle = '#7ec8ea';
-    X.lineWidth = 26;
-    X.shadowColor = '#fff';
-    X.shadowBlur = 16;
-    X.beginPath();
-    X.arc(cx, bot - 40, 200, Math.PI, 0);
-    X.stroke();
-    X.shadowBlur = 0;
-    X.fillStyle = '#ffe08a';
-    X.beginPath();
-    X.arc(cx, bandY(0.35), 30, 0, 7);
-    X.fill();
-  } else if (game.cur === 5) {
-    X.fillStyle = '#d7c4a0';
-    X.fillRect(cx - 220, top + 160, 160, bot - top - 200);
-    X.fillRect(cx + 60, top + 160, 160, bot - top - 200);
-    X.fillStyle = 'rgba(255,230,120,.85)';
-    X.fillRect(cx - 60, top + 180, 120, bot - top - 220);
-    for (let i = 0; i < 8; i++) {
-      X.fillStyle = '#fff6c2';
-      X.fillRect(cx - 40 + ((i * 37) % 80), top + 200 + i * 30, 6, 6);
-    }
-  } else if (game.cur === 6) {
-    const fall = Math.min(1, (game.P.cut || 0) / 1.3);
-    X.fillStyle = 'rgba(40,80,30,.28)';
-    X.beginPath();
-    X.ellipse(cx, bot - 70, 90, 18, 0, 0, 7);
-    X.fill();
-    X.save();
-    X.translate(cx, bot - 170);
-    X.rotate(fall * 0.85);
-    X.fillStyle = '#c4843a';
-    X.strokeStyle = '#5a3b16';
-    X.lineWidth = 4;
-    X.beginPath();
-    X.ellipse(0, 48, 86, 40, 0, 0, 7);
-    X.fill();
-    X.stroke();
-    X.fillStyle = '#f0c8a4';
-    X.beginPath();
-    X.arc(8, -10, 32, 0, 7);
-    X.fill();
-    X.stroke();
-    X.fillStyle = '#8a6a32';
-    X.beginPath();
-    X.ellipse(8, -28, 34, 16, 0, 0, 7);
-    X.fill();
-    X.stroke();
-    X.fillStyle = '#5a3b16';
-    X.beginPath();
-    X.arc(0, -8, 3, 0, 7);
-    X.arc(16, -8, 3, 0, 7);
-    X.fill();
-    X.strokeStyle = '#a85b4a';
-    X.lineWidth = 2;
-    X.beginPath();
-    X.arc(8, -2, 8, 0.2, 2.8);
-    X.stroke();
-    X.restore();
-    if ((game.P.cut || 0) > 1.1) {
-      X.fillStyle = 'rgba(255,248,230,.94)';
-      X.fillRect(cx - 120, top + 96, 240, 70);
-      X.fillStyle = '#e24b40';
-      X.font = 'bold 58px Palatino,Georgia,serif';
-      X.textAlign = 'center';
-      X.fillText('BONK!', cx, top + 148);
-      X.fillStyle = '#ffe14a';
-      X.strokeStyle = '#c4842c';
-      for (let i = 0; i < 5; i++) {
-        X.beginPath();
-        X.arc(cx + Math.cos(i * 1.2 + game.t * 0.2) * 70, top + 130 + Math.sin(i) * 20, 9, 0, 7);
-        X.fill();
-        X.stroke();
-      }
-    }
-    X.strokeStyle = '#a86a12';
-    X.lineWidth = 22;
-    X.beginPath();
-    X.arc(cx + 180, bot - 70, 96, Math.PI * 1.15, Math.PI * 1.9);
-    X.stroke();
-    X.strokeStyle = '#f0c14a';
-    X.lineWidth = 10;
-    X.stroke();
-  } else if (game.cur === 7) {
-    X.strokeStyle = 'rgba(255,230,150,.95)';
-    X.lineWidth = 24;
-    X.shadowColor = '#fff1b0';
-    X.shadowBlur = 20;
-    X.beginPath();
-    X.arc(cx, bot - 60, 180, Math.PI, 0);
-    X.stroke();
-    X.shadowBlur = 0;
-  } else if (game.cur === 8) {
-    X.strokeStyle = '#7ec8ea';
-    X.lineWidth = 20;
-    X.beginPath();
-    X.arc(cx, bot - 40, 170, Math.PI, 0);
-    X.stroke();
-    X.fillStyle = 'rgba(180,220,255,.5)';
-    X.beginPath();
-    X.ellipse(cx, top + 140, 40, 18, 0, 0, 7);
-    X.fill();
-  } else {
-    X.fillStyle = 'rgba(255,230,120,.55)';
-    X.beginPath();
-    X.moveTo(cx - 30, top + 40);
-    X.lineTo(cx + 36, bot - 90);
-    X.lineTo(cx - 8, bot - 90);
-    X.closePath();
-    X.fill();
-    X.fillStyle = '#ffe14a';
-    X.shadowColor = '#ffe14a';
-    X.shadowBlur = 22;
-    X.beginPath();
-    X.arc(cx, top + 36, 18, 0, 7);
-    X.fill();
-    X.shadowBlur = 0;
-  }
-  X.fillStyle = 'rgba(246,237,212,.92)';
-  X.fillRect(cx - 170, top + 48, 340, 46);
-  X.fillStyle = '#5a3b16';
-  X.font = 'bold 32px Palatino,Georgia,serif';
-  X.textAlign = 'center';
-  X.fillText(label, cx, top + 80);
-}
-
 export function drawFinMark(x) {
   if (game.st === 'cut') return;
   X.save();
@@ -1785,148 +1372,6 @@ export function drawFinMark(x) {
   X.strokeRect(x - 18, 250, 36, 220);
   X.restore();
 }
-
-function drawFinish() {
-  if (game.cur >= 1 && drawLandmarkFinish()) {
-    X.textAlign = 'left';
-    return;
-  }
-  const sw = worldW(),
-    top = -vOff(),
-    bot = top + worldH(),
-    cx = sw * 0.62;
-  X.save();
-  if (game.cur >= 3) {
-    drawLateFinish(sw, top, bot, cx);
-    X.restore();
-    X.textAlign = 'left';
-    return;
-  }
-  if (game.cur === 0) {
-    const g = X.createLinearGradient(cx + 40, 0, sw, 0);
-    g.addColorStop(0, 'rgba(196,150,90,0)');
-    g.addColorStop(0.35, 'rgba(176,132,78,.55)');
-    g.addColorStop(1, 'rgba(120,86,48,.78)');
-    X.fillStyle = g;
-    X.fillRect(cx - 20, top, sw, bot - top);
-    [
-      [cx + 240, bot - 80, 48, 18, '#8a6844'],
-      [cx + 330, bot - 110, 30, 14, '#6e5034'],
-      [cx + 400, bot - 64, 36, 16, '#a07848'],
-    ].forEach(([x, y, w, h, c]) => {
-      X.fillStyle = c;
-      X.beginPath();
-      X.ellipse(x, y, w, h, 0, 0, 7);
-      X.fill();
-    });
-    const pillar = (px) => {
-      X.fillStyle = '#e6b422';
-      X.fillRect(px - 34, top + 230, 68, bot - top - 280);
-      X.fillStyle = '#fff1a8';
-      X.fillRect(px - 40, top + 210, 80, 28);
-      X.fillRect(px - 46, bot - 90, 92, 26);
-      X.fillStyle = '#c4842c';
-      X.beginPath();
-      X.arc(px, top + 250, 16, 0, 7);
-      X.fill();
-    };
-    pillar(cx - 200);
-    pillar(cx + 200);
-    X.strokeStyle = '#f0c14a';
-    X.lineWidth = 26;
-    X.lineCap = 'round';
-    X.shadowColor = '#ffe98a';
-    X.shadowBlur = 30;
-    X.beginPath();
-    X.moveTo(cx - 200, top + 240);
-    X.bezierCurveTo(cx - 200, top + 30, cx + 200, top + 30, cx + 200, top + 240);
-    X.stroke();
-    X.shadowBlur = 0;
-    X.strokeStyle = '#fff6c2';
-    X.lineWidth = 8;
-    X.stroke();
-    X.fillStyle = '#fff1a8';
-    for (let i = 0; i < 9; i++) {
-      const a = Math.PI + (i * Math.PI) / 8;
-      X.beginPath();
-      X.arc(cx + Math.cos(a) * 200, top + 150 + Math.sin(a) * 90, 8, 0, 7);
-      X.fill();
-    }
-    X.fillStyle = '#fff8e0';
-    X.font = 'bold 42px Palatino,Georgia,serif';
-    X.textAlign = 'center';
-    X.shadowColor = 'rgba(90,50,10,.45)';
-    X.shadowBlur = 8;
-    X.fillText('The garden gate', cx, top + 88);
-    X.shadowBlur = 0;
-  } else if (game.cur === 1) {
-    const g = X.createLinearGradient(0, top, 0, bot);
-    g.addColorStop(0, 'rgba(120,190,240,.55)');
-    g.addColorStop(1, 'rgba(255,220,140,.35)');
-    X.fillStyle = g;
-    X.fillRect(-20, top, sw + 40, bot - top);
-    ['#e4453a', '#f0a020', '#ffe14a', '#3aaa4a', '#2f7ec4', '#7a4ec4'].forEach((c, i) => {
-      X.strokeStyle = c;
-      X.lineWidth = 22;
-      X.beginPath();
-      X.arc(cx, bot - 120, 220 + i * 28, Math.PI, 0);
-      X.stroke();
-    });
-    X.fillStyle = '#7dae5a';
-    X.beginPath();
-    X.ellipse(cx, bot - 90, 260, 50, 0, 0, 7);
-    X.fill();
-    X.fillStyle = '#8a5a2a';
-    X.fillRect(cx - 110, bot - 230, 220, 70);
-    X.beginPath();
-    X.moveTo(cx - 130, bot - 230);
-    X.lineTo(cx, bot - 310);
-    X.lineTo(cx + 130, bot - 230);
-    X.fill();
-    X.fillStyle = '#fff';
-    X.beginPath();
-    X.ellipse(cx - 220, top + 180, 22, 12, -0.5, 0, 7);
-    X.fill();
-    X.strokeStyle = '#3aaa4a';
-    X.lineWidth = 4;
-    X.beginPath();
-    X.moveTo(cx - 200, top + 176);
-    X.lineTo(cx - 176, top + 168);
-    X.stroke();
-    X.fillStyle = '#14344c';
-    X.font = 'bold 36px Palatino,Georgia,serif';
-    X.textAlign = 'center';
-    X.fillText('The rainbow promise', cx, top + 100);
-  } else {
-    X.fillStyle = 'rgba(8,14,40,.72)';
-    X.fillRect(-30, top - 10, sw + 60, bot - top + 20);
-    X.fillStyle = '#fff';
-    for (let i = 0; i < 40; i++) {
-      X.globalAlpha = 0.4 + (0.6 * ((i * 17) % 5)) / 5;
-      X.beginPath();
-      X.arc((i * 137) % sw, top + 40 + ((i * 89) % Math.max(80, bot - top - 80)), (i % 4) + 1, 0, 7);
-      X.fill();
-    }
-    X.globalAlpha = 1;
-    X.fillStyle = '#ffe14a';
-    X.shadowColor = '#ffe14a';
-    X.shadowBlur = 18;
-    for (let i = 0; i < 11; i++) {
-      const a = Math.PI + (i * Math.PI) / 10;
-      X.beginPath();
-      X.arc(cx + Math.cos(a) * 210, bot - 280 + Math.sin(a) * 170, i % 2 ? 10 : 16, 0, 7);
-      X.fill();
-    }
-    X.shadowBlur = 0;
-    X.fillStyle = '#fff8e4';
-    X.font = 'bold 34px Palatino,Georgia,serif';
-    X.textAlign = 'center';
-    X.fillText('As many as the stars', cx, top + 110);
-  }
-  X.restore();
-  X.textAlign = 'left';
-}
-
 export const GOODK = {
   b: 1,
   f: 1,
@@ -1936,7 +1381,6 @@ export const GOODK = {
   t: 1,
   rain: 1,
 };
-
 export const BADK = {
   sn: 1,
   bee: 1,
@@ -1955,7 +1399,6 @@ export const BADK = {
   flag: 1,
   curl: 1,
 };
-
 export function drawGoodGlow(x, y, r, rare) {
   const px = 1 / vScale(),
     pulse = 0.72 + 0.28 * Math.sin(game.t * 0.14 + (x || 0) * 0.01);
@@ -2004,29 +1447,6 @@ export function drawGoodGlow(x, y, r, rare) {
   }
   X.restore();
 }
-
-function drawBadRing(x, y, r) {
-  const px = 1 / vScale();
-  X.save();
-  const g = X.createRadialGradient(x, y, r * 0.35, x, y, r * 1.45);
-  g.addColorStop(0, 'rgba(226,24,16,0)');
-  g.addColorStop(0.5, 'rgba(226,28,18,.35)');
-  g.addColorStop(0.74, 'rgba(220,16,10,.9)');
-  g.addColorStop(1, 'rgba(180,8,0,0)');
-  X.fillStyle = g;
-  X.beginPath();
-  X.arc(x, y, r * 1.45, 0, 7);
-  X.fill();
-  X.strokeStyle = '#ff2a1c';
-  X.shadowColor = 'rgba(160,0,0,.85)';
-  X.shadowBlur = 5 * px;
-  X.lineWidth = 8 * px;
-  X.beginPath();
-  X.arc(x, y, r, 0, 7);
-  X.stroke();
-  X.restore();
-}
-
 export function badSpot(it) {
   if (it.k === 'vine') {
     const c = vineAt(it, 0.85);
@@ -2096,7 +1516,6 @@ export function badSpot(it) {
     r: 24,
   };
 }
-
 export function drawEdgeWarns(sw) {
   if (game.st !== 'fly' || !game.P) return;
   const px = 1 / vScale(),
@@ -2136,7 +1555,6 @@ export function drawEdgeWarns(sw) {
     if (++n >= 3) break;
   }
 }
-
 export function burstAt(x, y, n, gold) {
   if (!game.P.puffs) game.P.puffs = [];
   for (let i = 0; i < n; i++) {
@@ -2153,19 +1571,16 @@ export function burstAt(x, y, n, gold) {
     });
   }
 }
-
 export function maybeGrabTip() {
   const el = $('grabtip');
   if (!el) return;
   el.style.display = !G.grabTip && (game.st === 'aim' || game.st === 'fly') ? 'block' : 'none';
 }
-
 export function hideGrab() {
   $('grabtip').style.display = 'none';
   G.grabTip = true;
   save();
 }
-
 export function drawFlag(wx) {
   const x = wx - game.cam,
     sw = worldW();
