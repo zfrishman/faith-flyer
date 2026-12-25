@@ -44,4 +44,5 @@ sub-folder is kept), then:
 
 ```
 npm run art          # converts new or changed masters to public/art/*.webp
+python -I tools/build-map-thumbs.py   # the Level Map's small stop pictures, public/art/map/*.webp
 ```
