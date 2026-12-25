@@ -3,7 +3,8 @@ import { paintButtonIcons } from './ui/svg.js';
 import { attachEdenCatalog } from './data/items.js';
 import { closeCol, colBack, itemNote, openCol } from './ui/collection.js';
 import { loadCoreArt } from './core/assets.js';
-import { loadSavedGame } from './core/save.js';
+import { loadSavedGame, setDifficulty } from './core/save.js';
+import { getDifficulty, mountDifficultySwitch } from './ui/difficulty.js';
 import { show, wireHudButtons } from './ui/hud.js';
 import { resume, startLevel, startRun } from './flight/run.js';
 import { buyPlane, buyUp, openShop, pickPlane, shopFly } from './ui/shop.js';
@@ -42,6 +43,7 @@ Object.assign(window, {
   closePhoto,
   feelGo,
   flipCard,
+  getDifficulty,
   hideGrab,
   hideHint,
   itemNote,
@@ -60,6 +62,7 @@ Object.assign(window, {
   resume,
   resumeMatchTurn,
   retryWild,
+  setDifficulty: (id) => setDifficulty(id).id,
   shopFly,
   show,
   startLevel,
@@ -95,5 +98,6 @@ buildStoryLevels();
 loadSlingArt();
 wireFlightMenu();
 wireMenus();
+mountDifficultySwitch($('diffslot'));
 loadMiniGameArt();
 startGame();

@@ -1,5 +1,6 @@
 import { LAST_LEVEL, LEVELS } from '../data/levels.js';
 import { ARMOR_MAX, PLANES, TANK_MAX } from '../data/planes.js';
+import { DIFFICULTIES, difficultyOf } from '../data/difficulty.js';
 
 // Save data. A broken or unreadable save must never stop the game from starting:
 // the bad text is kept under 'ff_corrupt' and the player starts fresh.
@@ -123,6 +124,16 @@ export function loadSavedGame() {
     });
     if (G.wildPlane == null) G.wildPlane = G.fly | 0;
     G.wildPlane = Math.max(0, Math.min(G.owned | 0, G.wildPlane | 0));
+    G.diff = difficultyOf(G.diff).id;
+    // The hardest level each story has been finished on. A save from before there were
+    // levels played what is now Steady, so its finished stories count as Steady.
+    if (!G.won || typeof G.won !== 'object' || Array.isArray(G.won)) {
+      G.won = {};
+      const steady = difficultyOf().medal;
+      LEVELS.forEach((L, i) => {
+        if (i < G.open || G.stories.includes(L.key)) G.won[L.key] = steady;
+      });
+    }
   })();
   save();
 }
@@ -135,3 +146,27 @@ export const save = () => {
     return false;
   }
 };
+
+/** The record (data/difficulty.js) for the level the player has chosen. A flight in progress keeps the one it started on. */
+export const chosenDifficulty = () => difficultyOf(G.diff);
+
+/** Chooses a difficulty by id and saves it. Returns the record now chosen; an unknown id changes nothing. */
+export function setDifficulty(id) {
+  if (DIFFICULTIES.some((d) => d.id === id) && G.diff !== id) {
+    G.diff = id;
+    save();
+  }
+  return chosenDifficulty();
+}
+
+/** Notes that story `levelIndex` was finished on a level worth `medal`. A better medal is never lowered. */
+export function recordWin(levelIndex, medal) {
+  const key = LEVELS[levelIndex].key;
+  if (medal > (G.won[key] || 0)) G.won[key] = medal;
+}
+
+/** The best medal story `levelIndex` has been finished with: 0 none, 1 bronze (Gentle), 2 silver (Steady), 3 gold (Brave). */
+export function bestMedal(levelIndex) {
+  const L = LEVELS[levelIndex];
+  return (L && G.won[L.key]) || 0;
+}

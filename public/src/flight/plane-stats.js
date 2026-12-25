@@ -1,9 +1,27 @@
 import { ARMOR_MAX, TANK_MAX, planeBase } from '../data/planes.js';
-import { G } from '../core/save.js';
+import { G, chosenDifficulty } from '../core/save.js';
+import { game } from '../core/state.js';
+
+/**
+ * The difficulty record (data/difficulty.js) of the flight in progress. Everything in a
+ * flight that difficulty changes reads its multiplier from here.
+ */
+export const flightDiff = () => game.diff;
+
+/** Called once as a flight starts: the flight keeps this level even if the choice changes. */
+export function latchDifficulty() {
+  game.diff = chosenDifficulty();
+}
 
 export function speed() {
-  return planeBase(G.fly).speed + G.up.engine * 0.7;
+  return (planeBase(G.fly).speed + G.up.engine * 0.7) * flightDiff().speed;
 }
+
+/** Fuel burned is multiplied by this. */
+export const fuelUse = () => flightDiff().fuelUse;
+
+/** What `n` blessings are worth on this flight's level. */
+export const pay = (n) => Math.round(n * flightDiff().blessings);
 
 export function collectR() {
   return 76 + G.up.magnet * 14;
@@ -23,5 +41,5 @@ export function hpSize() {
 }
 
 export function hitFraction() {
-  return Math.max(0.08, 0.23 - (G.up.armor || 0) * 0.025);
+  return Math.max(0.08, 0.23 - (G.up.armor || 0) * 0.025) * flightDiff().damage;
 }

@@ -98,14 +98,40 @@ gentle ramp filled in at the bottom of `data/levels.js`), plane numbers on each 
 prices in `data/planes.js`. After changing any of them, run the balance lab:
 
 ```
-npm run balance            # a casual bot plays all ten stories; prints flights needed per level
-                           # (repeatable: the same code always prints the same thing)
-node tools/lab/balance.mjs 10 chaser   # the same with a skilful bot
+npm run balance            # a casual bot plays all ten stories on each difficulty; prints
+                           # flights needed per level (repeatable: the same code always prints
+                           # the same thing)
+node tools/lab/balance.mjs 10 chaser          # the same with a skilful bot
+node tools/lab/balance.mjs 10 drifter steady  # one difficulty only
 ```
 
-The casual bot should finish the first story within about three flights and never need
+On Steady the casual bot should finish the first story within about three flights and never need
 more than about six for any story. `npm run check:live` exercises the published site,
 including offline play.
+
+## Difficulty
+
+The player picks Gentle, Steady or Brave on the home screen, at any time between flights.
+
+- **A level is one record in `data/difficulty.js`**: its name, picture, medal (1 bronze, 2 silver,
+  3 gold) and plain multipliers on today's game: `speed`, `hazGap`, `damage`, `fuelUse`,
+  `blessings`. Steady is all ones and must stay so: it is the game as tuned everywhere else.
+- **A flight keeps the level it started on.** `startRun` calls `latchDifficulty()`
+  (`flight/plane-stats.js`), which copies the chosen record to `game.diff`. Flight code reads it
+  only through `flightDiff()` (and `speed()`, `hitFraction()`, `fuelUse()`, `pay()` beside it); no
+  code compares a level's id. To make a level change something new, add a multiplier to all
+  three records and read it there.
+- **Saved as `G.diff`** (missing means Steady) and **`G.won[levelKey]`**, the best medal each
+  story has been finished with, never lowered (`recordWin`, `bestMedal(levelIndex)` in
+  `core/save.js`). Stories finished before levels existed count as Steady. Opening the next story
+  does not depend on the level.
+- **The switch** is `mountDifficultySwitch(el)` in `ui/difficulty.js`, styled in
+  `css/difficulty.css`. It draws into `<span id="diffslot">` and may be called on every redraw;
+  `main.js` also mounts it once at start-up if the slot is in the page.
+- `npm run balance` plays all three and ends with a table of flights per story; `npm run feel`
+  prints the speed range of each. The bots never dodge, so they feel `speed` and `fuelUse` far
+  more than `hazGap` and `damage`: compare the rows with each other, and play Brave by hand.
+  `tests/difficulty.spec.mjs` holds Steady to the base numbers.
 
 ## Offline and updates
 
