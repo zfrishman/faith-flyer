@@ -118,13 +118,65 @@ export function drawSpeed() {
   X.restore();
 }
 
+// The finish line's chequered ribbon, painted once (see "Gradients on moving things").
+const CHECK = 32;
+let ribbon;
+addEventListener('load', () => finishRibbon());
+
+function finishRibbon() {
+  if (ribbon) return ribbon;
+  ribbon = document.createElement('canvas');
+  ribbon.width = CHECK * 2;
+  ribbon.height = CHECK * 16;
+  const g = ribbon.getContext('2d');
+  for (let r = 0; r < 16; r++)
+    for (let c = 0; c < 2; c++) {
+      g.fillStyle = (r + c) % 2 ? '#fffdf4' : '#2a2018';
+      g.fillRect(c * CHECK, r * CHECK, CHECK, CHECK);
+    }
+  return ribbon;
+}
+
+/**
+ * The finish line: a chequered ribbon from the top of the sky to the ground, between two
+ * gold posts, with FINISH written above it. It is where the flight ends, so it has to read as
+ * the goal from the moment it slides into view.
+ */
 export function drawFinMark(x) {
   if (game.st === 'cut') return;
+  // The sign is sized in screen pixels, so it can be read on a phone, and hangs below the
+  // rows where messages appear.
+  const px = 1 / vScale(),
+    fs = 24 * px,
+    sw = 128 * px,
+    sh = 38 * px,
+    sy = -vOff() + (H < 500 ? 96 : 140) * px,
+    top = sy + sh + 14,
+    w = 64,
+    wave = Math.sin(game.t * 0.08) * 6;
   X.save();
-  X.globalAlpha = 0.9;
-  X.strokeStyle = '#fff6c8';
-  X.lineWidth = 6;
-  X.strokeRect(x - 18, 250, 36, 220);
+  X.globalAlpha = 0.92;
+  X.drawImage(finishRibbon(), x - w / 2 + wave, top, w, GY - top);
+  X.globalAlpha = 1;
+  X.fillStyle = '#f0b020';
+  X.strokeStyle = '#7a4a10';
+  X.lineWidth = 3;
+  for (const dx of [-w / 2 - 12, w / 2]) {
+    X.fillRect(x + dx, top - 14, 12, GY - top + 14);
+    X.strokeRect(x + dx, top - 14, 12, GY - top + 14);
+  }
+  X.fillStyle = '#e4453a';
+  X.strokeStyle = '#fffdf4';
+  X.lineWidth = 3 * px;
+  X.beginPath();
+  if (X.roundRect) X.roundRect(x - sw / 2, sy, sw, sh, 10 * px);
+  else X.rect(x - sw / 2, sy, sw, sh);
+  X.fill();
+  X.stroke();
+  X.fillStyle = '#fffdf4';
+  X.font = `bold ${fs}px Palatino,Georgia,serif`;
+  X.textAlign = 'center';
+  X.fillText('FINISH', x, sy + sh * 0.72);
   X.restore();
 }
 
@@ -178,16 +230,22 @@ export function drawHoldTip() {
   bottomBanner('Hold to climb!');
 }
 
+/** True while the first-flight card ("Grab the gold hearts") is on screen. */
+export const tipShowing = () => !G.grabTip && (game.st === 'aim' || game.st === 'fly');
+
 export function maybeGrabTip() {
   const el = $('grabtip');
   if (!el) return;
-  el.style.display = !G.grabTip && (game.st === 'aim' || game.st === 'fly') ? 'block' : 'none';
+  const on = tipShowing();
+  el.style.display = on ? 'block' : 'none';
+  // Tells the style sheet to move toasts down a row while the card is up.
+  document.body.classList.toggle('tip-on', on);
 }
 
 export function hideGrab() {
-  $('grabtip').style.display = 'none';
   G.grabTip = true;
   save();
+  maybeGrabTip();
 }
 
 export function drawFlag(wx) {

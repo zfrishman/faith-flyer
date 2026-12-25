@@ -1,15 +1,15 @@
 import { syncTitle } from './map.js';
 import { game } from '../core/state.js';
-import { $ } from '../core/view.js';
-import { LEVEL_M } from '../data/constants.js';
-import { LEVELS } from '../data/levels.js';
+import { $, H } from '../core/view.js';
+import { LEVELS, sceneAt } from '../data/levels.js';
 import { openCol } from './collection.js';
 import { G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
-import { metersOf } from '../flight/world.js';
+import { FINISH_M, metersOf } from '../flight/world.js';
 import { doBoost, pauseGame } from '../flight/run.js';
 import { takePhoto } from './photo.js';
 import { syncFlyMenu } from './flight-menu.js';
+import { maybeGrabTip } from '../render/launch.js';
 
 export function show(id) {
   document.querySelectorAll('.ui').forEach((e) => e.classList.remove('on'));
@@ -17,15 +17,38 @@ export function show(id) {
     const n = $(id);
     if (n) n.classList.add('on');
   }
-  if ($('grabtip')) $('grabtip').style.display = 'none';
+  // The first-flight tip belongs to the flight: it goes when a screen opens and comes back
+  // when the flight does.
+  if (id) {
+    $('grabtip').style.display = 'none';
+    document.body.classList.remove('tip-on');
+  } else maybeGrabTip();
   // A message from the flight must not sit on top of a screen that has just opened.
-  if (id) $('toast').style.opacity = 0;
+  if (id) {
+    $('toast').style.opacity = 0;
+    toastUntil = 0;
+  }
   fuelHud();
   if (typeof syncFlyMenu === 'function') syncFlyMenu();
   if (id === 'title') syncTitle();
 }
 
-let toastT;
+let toastT,
+  toastUntil = 0;
+
+/** True while a toast is on screen. Drawing uses it to keep the scene title clear of it. */
+export const toastShowing = () => performance.now() < toastUntil;
+
+/**
+ * Where messages sit below the HUD, in screen pixels: the top of the first row, and the room
+ * a toast and the first-flight tip each take. The same numbers are in css/hud.css.
+ */
+export function messageRows() {
+  return H < 500 ? { top: 56, toast: 36, tip: 62 } : { top: 80, toast: 52, tip: 76 };
+}
+
+/** The last 500 m before the finish line. */
+export const NEAR_M = 500;
 
 /** Shows a short message below the HUD. Teaching tips pass a longer time, in milliseconds. */
 // The toast is always in the page and only fades in and out. Adding and removing it over the
@@ -34,8 +57,24 @@ export function toast(msg, ms = 1800) {
   const el = $('toast');
   el.textContent = msg;
   el.style.opacity = 1;
+  toastUntil = performance.now() + ms + 200;
   clearTimeout(toastT);
   toastT = setTimeout(() => (el.style.opacity = 0), ms);
+}
+
+let trackFor = -1; // the level whose scene marks are on the progress track
+
+const shown = {}; // what each part of the HUD was last set to
+/** Sets one thing on one HUD element, and touches the page only if it has changed. */
+function put(id, what, value) {
+  const key = id + '.' + what;
+  if (shown[key] === value) return;
+  shown[key] = value;
+  const el = $(id);
+  if (what === 'textContent' || what === 'hidden') el[what] = value;
+  else if (what === 'near') el.classList.toggle('near', value);
+  else if (what.startsWith('aria-')) el.setAttribute(what, value);
+  else el.style[what] = value;
 }
 
 export function hud() {
@@ -51,15 +90,30 @@ export function hud() {
     fuelHud();
     return;
   }
-  const m = metersOf(game.P.x);
-  $('dist').textContent = m.toLocaleString('en-US') + ' m';
-  $('bless').textContent = game.runB + ' ✨';
-  $('info').textContent = LEVELS[game.cur].n;
-  const kph = Math.max(0, Math.round((game.P.vx || 0) * 27));
-  $('kph').textContent = kph;
-  $('speedo').style.setProperty('--spd', Math.max(8, Math.min(230, (kph / 280) * 230)) + 'deg');
-  const into = Math.max(0, Math.min(1, m / LEVEL_M));
-  $('pplane').style.bottom = into * 100 + '%';
+  const m = metersOf(game.P.x),
+    L = LEVELS[game.cur];
+  put('bless', 'textContent', String(game.runB));
+  // The progress track: how far along, the four scenes, the best so far, and the finish.
+  if (trackFor !== game.cur) {
+    trackFor = game.cur;
+    $('pticks').innerHTML = (L.scenes || [])
+      .slice(1)
+      .map((sc) => `<i style="left:${((sc.m0 / FINISH_M) * 100).toFixed(2)}%"></i>`)
+      .join('');
+  }
+  const into = Math.max(0, Math.min(1, m / FINISH_M)) * 100,
+    left = Math.max(0, FINISH_M - m),
+    near = left <= NEAR_M,
+    scene = sceneAt(game.cur, m);
+  put('pfill', 'width', into.toFixed(1) + '%');
+  put('pplane', 'left', into.toFixed(1) + '%');
+  const best = game.runBest > 40 && game.runBest < FINISH_M ? game.runBest : 0;
+  put('pbest', 'hidden', !best);
+  if (best) put('pbest', 'left', ((best / FINISH_M) * 100).toFixed(1) + '%');
+  put('pscene', 'textContent', near ? 'Almost there!' : scene ? scene.s.title : L.n);
+  put('ptogo', 'textContent', (Math.ceil(left / 10) * 10).toLocaleString('en-US') + ' m to go');
+  put('prog', 'near', near);
+  put('prog', 'aria-valuenow', String(Math.round(into)));
   const b = $('boost');
   if (b) b.classList.toggle('off', game.st !== 'fly' || game.boostCd > 0 || game.P.fuel < 12);
   fuelHud();

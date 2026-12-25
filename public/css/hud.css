@@ -1,1 +1,340 @@
 /* hud styles. Loaded after the main styles in index.html, so rules here win. */
+
+/* ---- The in-flight HUD ---------------------------------------------------------------
+   One row along the top: Menu, fuel and health, blessings, the progress track, and the
+   three round buttons. Sizes come from the variables below: a tablet first, then a phone
+   held sideways (body.compact, set in core/view.js when the screen is under 500 px tall).
+   Nothing is smaller than 13 px, no button is smaller than 44 px, and neighbours are at
+   least 8 px apart. The row is 44 px tall on a phone; core/view.js keeps the sky below it. */
+#slim {
+  --btn: 56px; /* every button's height, and the round buttons' width */
+  --gap: 12px;
+  --fs: 22px; /* Menu and the blessings count */
+  --cap: 17px; /* the words under the progress track */
+  --bar-w: 150px;
+  --bar-h: 18px;
+  --ico: 24px;
+  --track: 22px;
+}
+body.compact #slim {
+  --btn: 44px;
+  --gap: 8px;
+  --fs: 16px;
+  --cap: 13px;
+  --bar-w: 84px;
+  --bar-h: 12px;
+  --ico: 16px;
+  --track: 16px;
+}
+#slim .cluster,
+body.compact #slim .cluster {
+  top: max(8px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  gap: var(--gap);
+  align-items: center;
+}
+body.compact #slim .cluster {
+  top: max(4px, env(safe-area-inset-top));
+  left: max(6px, env(safe-area-inset-left));
+  right: max(6px, env(safe-area-inset-right));
+}
+
+#slim #pause {
+  flex: none;
+  width: auto;
+  min-width: calc(var(--btn) * 1.4);
+  height: var(--btn);
+  min-height: var(--btn);
+  padding: 0 12px;
+  font-size: var(--fs);
+  border-radius: calc(var(--btn) * 0.3);
+  box-shadow: 0 3px 0 #d7c093;
+}
+#slim .hudbtns {
+  flex: none;
+  gap: var(--gap);
+}
+#slim #chest,
+#slim #cam,
+#slim #mute {
+  flex: none;
+  width: var(--btn);
+  height: var(--btn);
+  font-size: calc(var(--btn) * 0.44);
+  box-shadow: 0 3px 0 #d7c093;
+}
+#slim #chest {
+  border-radius: calc(var(--btn) * 0.3);
+  border-width: 2px;
+  box-shadow: 0 3px 0 #a86a20;
+}
+#slim #chest .chestsvg {
+  width: calc(var(--btn) * 0.7);
+  height: calc(var(--btn) * 0.7);
+}
+
+/* Fuel and health: the two things that end a flight. */
+#slim .meters {
+  flex: none;
+  gap: calc(var(--btn) * 0.1);
+}
+#slim .barrow {
+  gap: 5px;
+}
+#slim .miniicon {
+  width: var(--ico);
+  height: var(--ico);
+}
+#slim .thin {
+  width: var(--bar-w);
+  height: var(--bar-h);
+  box-sizing: border-box;
+  border: 2px solid #8a5a22;
+  background: rgba(255, 250, 240, 0.95);
+}
+#slim .thin.hp {
+  border-color: #b04a5c;
+}
+#hfill {
+  background: linear-gradient(#ff9aa8, #e2334a);
+}
+
+/* Blessings collected on this flight. */
+.blesspill {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: calc(var(--btn) * 0.72);
+  padding: 0 calc(var(--btn) * 0.22);
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 2px solid #e6c98a;
+  background: rgba(246, 237, 212, 0.95);
+  color: #5a3b16;
+  font-size: var(--fs);
+  line-height: 1;
+}
+.blesspill b {
+  min-width: 1.2em;
+  text-align: right;
+}
+
+/* ---- The progress track --------------------------------------------------------------
+   Left end: the start. Right end: the chequered flag. The gold fill and the plane badge show
+   how far the flight has come; three notches divide the level into its four scenes; a small
+   red marker is the player's best so far. Underneath: the scene's title and the metres left. */
+#prog {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 calc(var(--track) * 0.4);
+}
+.ptrack {
+  position: relative;
+  height: var(--track);
+  margin: calc(var(--track) * 0.3) calc(var(--track) * 1.5) 0 calc(var(--track) * 0.5);
+  box-sizing: border-box;
+  border: 2px solid #7a4e0e;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, 0.95);
+  box-shadow: 0 2px 0 rgba(90, 59, 22, 0.3);
+}
+#pfill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(#ffe27a, #f0a020);
+}
+#prog.near #pfill {
+  background: linear-gradient(#c6ee9a, #3aa84a);
+}
+#pticks i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: #7a4e0e;
+}
+#pbest {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: #e4453a;
+  box-shadow: 0 0 0 1px #fff;
+}
+#pbest[hidden] {
+  display: none;
+}
+#pplane {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: calc(var(--track) * 1.7);
+  height: calc(var(--track) * 1.7);
+  transform: translate(-50%, -50%);
+}
+#pplane svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The flag stands on a pole at the right-hand end of the track. */
+.pflag {
+  position: absolute;
+  left: 100%;
+  bottom: -2px;
+  width: calc(var(--track) * 1.25);
+  height: calc(var(--track) * 1.5);
+  margin-left: 1px;
+  box-sizing: border-box;
+  border-left: 3px solid #5a3b16;
+  transform-origin: 0 100%;
+  will-change: transform;
+}
+.pflag::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 68%;
+  border: 1px solid #222;
+  background: repeating-conic-gradient(#222 0% 25%, #fff 0% 50%) 0 0 / 50% 50%;
+}
+#prog.near .pflag {
+  animation: pflag 0.7s ease-in-out infinite alternate;
+}
+@keyframes pflag {
+  to {
+    transform: scale(1.35) rotate(-8deg);
+  }
+}
+.pcap {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: var(--cap);
+  font-weight: bold;
+  line-height: 1.2;
+  color: #5a3b16;
+}
+.pcap span,
+.pcap b {
+  padding: 0 7px;
+  border-radius: 8px;
+  background: rgba(246, 237, 212, 0.94);
+  white-space: nowrap;
+}
+#pscene {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#ptogo {
+  flex: none;
+  margin-left: auto;
+}
+#prog.near #pscene {
+  background: #3aa84a;
+  color: #fff;
+}
+/* A small phone has room for one of the two: the metres left, then "Almost there!". */
+@media (max-width: 760px) {
+  #pscene {
+    display: none;
+  }
+  #prog.near #pscene {
+    display: block;
+    margin: 0 auto;
+  }
+  #prog.near #ptogo {
+    display: none;
+  }
+}
+/* Too narrow for one row (a phone held upright): the track takes a row of its own. */
+@media (max-width: 620px) {
+  #slim {
+    --btn: 44px;
+    --gap: 8px;
+    --fs: 16px;
+    --cap: 13px;
+    --bar-w: 84px;
+    --bar-h: 12px;
+    --ico: 16px;
+    --track: 16px;
+  }
+  #slim .cluster {
+    flex-wrap: wrap;
+  }
+  #slim .hudbtns {
+    margin-left: auto;
+  }
+  #prog {
+    order: 9;
+    flex-basis: 100%;
+  }
+}
+
+#slim #boost {
+  right: max(22px, env(safe-area-inset-right));
+}
+body.compact #slim #boost {
+  right: max(10px, env(safe-area-inset-right));
+}
+
+/* ---- Messages under the HUD ----------------------------------------------------------
+   Three things can speak at once: the first-flight card, a toast, and the scene title (drawn
+   on the canvas). Each takes the first free row, in that order, so none covers another or the
+   HUD. The row heights are repeated in messageRows() in ui/hud.js. */
+#grabtip {
+  top: calc(max(8px, env(safe-area-inset-top)) + 72px);
+  padding: 6px 8px 6px 14px;
+  font-size: 18px;
+  white-space: nowrap;
+}
+#grabtip button {
+  min-height: 48px;
+  min-width: 72px;
+  font-size: 18px;
+  margin-left: 10px;
+}
+body.compact #grabtip {
+  top: calc(max(4px, env(safe-area-inset-top)) + 52px);
+  padding: 3px 4px 3px 10px;
+  font-size: 14px;
+}
+body.compact #grabtip button {
+  min-height: 44px;
+  min-width: 64px;
+  font-size: 15px;
+  box-shadow: 0 3px 0 #c4842c;
+}
+#toast {
+  top: calc(max(8px, env(safe-area-inset-top)) + 72px);
+  font-size: 24px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+body.tip-on #toast {
+  top: calc(max(8px, env(safe-area-inset-top)) + 148px);
+}
+body.compact #toast {
+  top: calc(max(4px, env(safe-area-inset-top)) + 52px);
+  padding: 3px 14px;
+  font-size: 17px;
+}
+body.compact.tip-on #toast {
+  top: calc(max(4px, env(safe-area-inset-top)) + 114px);
+}
