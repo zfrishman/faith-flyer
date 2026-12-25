@@ -14,6 +14,9 @@ npm run check        # lint + automated play-tests (do this before every deploy)
 npm run deploy       # check, then publish to Firebase Hosting
 ```
 
+Always deploy with `npm run deploy`. It names the Firebase project (`faith-flyer-game`)
+explicitly; a bare `firebase deploy` can publish to whichever project the CLI last used.
+
 There is no build step: the browser loads the files in `public/` exactly as they are.
 The only generated file is `public/sw.js` (the offline worker), which is rebuilt
 automatically by `npm test` and before every deploy.
