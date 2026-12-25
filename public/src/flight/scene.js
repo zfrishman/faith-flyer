@@ -1,6 +1,6 @@
 import { activeScene } from '../core/scenes.js';
 import { game } from '../core/state.js';
-import { C, H, X, vOff, vScale, worldH, worldW } from '../core/view.js';
+import { C, X, vOff, vScale, worldH, worldW } from '../core/view.js';
 import { AREA_M, LEVEL_M, M } from '../data/constants.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
 import { G, save } from '../core/save.js';
