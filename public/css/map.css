@@ -239,6 +239,19 @@
   width: 22px;
   height: 22px;
 }
+/* The star's metal is the hardest level the story was finished on: Gentle, Steady, Brave. */
+#map .stopbadge.medal1 .mapstar {
+  fill: #cd7f32;
+  stroke: #8a5220;
+}
+#map .stopbadge.medal2 .mapstar {
+  fill: #a9b8c8;
+  stroke: #56657a;
+}
+#map .stopbadge.medal3 .mapstar {
+  fill: #f5b324;
+  stroke: #b97a10;
+}
 #map .maplock {
   width: 20px;
   height: 20px;
@@ -602,6 +615,13 @@
   }
   #map .maphead h1,
   #map .mapprog {
+    display: none;
+  }
+}
+
+/* On the narrowest phones the banner drops the plane picture to leave room for the difficulty switch. */
+@media (max-width: 720px) {
+  #map #homeplane {
     display: none;
   }
 }

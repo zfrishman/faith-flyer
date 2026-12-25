@@ -10,7 +10,7 @@ import { LEVELS } from '../data/levels.js';
 import { LEVEL_M } from '../data/constants.js';
 import { PLANES } from '../data/planes.js';
 import { CHEST_SVG, GAMES_SVG, TOOL_SVG } from './svg.js';
-import { G } from '../core/save.js';
+import { G, bestMedal } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { show, toast } from './hud.js';
 import { openCol } from './collection.js';
@@ -71,7 +71,7 @@ function stopHtml(L, i, next, cols) {
     `<div class="mapstop ${state}" style="--i:${i + 1};--r:${row + 1};--c:${col};--z:${col % 2}">` +
     `<button type="button" class="mapnode" data-level="${i}" ${locked ? 'aria-disabled="true"' : ''} aria-label="${esc(label)}">` +
     `<span class="stoppic" style="--ink:${L.ink}"><img alt="" loading="lazy" decoding="async" src="art/map/${L.key}.webp">` +
-    `<b class="stopnum">${i + 1}</b>${done ? `<span class="stopbadge">${STAR}</span>` : ''}${locked ? `<span class="stopbadge">${LOCK}</span>` : ''}` +
+    `<b class="stopnum">${i + 1}</b>${done ? `<span class="stopbadge medal${bestMedal(i) || 2}">${STAR}</span>` : ''}${locked ? `<span class="stopbadge">${LOCK}</span>` : ''}` +
     // The lock a stop wears while the plane is still on its way there (see flyTo).
     `${i === next && !done ? `<span class="stopbadge stopkey">${LOCK}</span>` : ''}${plane}</span>` +
     `<span class="stopname">${esc(L.n)}</span>${info}</button></div>`

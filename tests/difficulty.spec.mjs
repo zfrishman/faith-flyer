@@ -193,7 +193,7 @@ for (const size of [
     }
     const whole = await page.locator('#diffslot .diffsw').boundingBox();
     expect(whole.width).toBeGreaterThanOrEqual(220);
-    expect(whole.width).toBeLessThanOrEqual(260);
+    expect(whole.width).toBeLessThanOrEqual(320);
     expect(whole.height).toBeGreaterThanOrEqual(50);
     expect(whole.height).toBeLessThanOrEqual(58);
 
