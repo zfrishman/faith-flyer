@@ -21,7 +21,7 @@ export const PLANES = [
     name: 'Glider',
     year: '1903',
     trail: '#ffffff',
-    size: { w: 196 },
+    size: { w: 230 },
     outline: '#5a3b16',
     prop: false,
   },
@@ -107,7 +107,7 @@ export const PLANES = [
     name: '747 Jumbo',
     year: 'Today',
     trail: '#ffd24a',
-    size: { w: 196 },
+    size: { w: 230 },
     prop: false,
     wake: {
       ribbons: [

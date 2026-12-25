@@ -217,8 +217,11 @@ function makePlane() {
     body.visible = false;
     const img = tex.image;
     if (img && img.width && img.height) {
-      const h = 1.35;
-      sprite.scale.set((h * img.width) / img.height / 2.7, 1, 1);
+      // Keep the picture's own shape, but never wider than 3.6: a long thin plane is
+      // drawn shorter instead of being stretched across the screen.
+      const w = Math.min((1.35 * img.width) / img.height, 3.6);
+      const h = (w * img.height) / img.width;
+      sprite.scale.set(w / 2.7, h / 1.35, 1);
     }
   });
   return g;
