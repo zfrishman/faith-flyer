@@ -139,6 +139,27 @@ hazard: write its drawing in `render/hazards.js`, add its record, and place it i
 `flight/world.js`. `tests/things.spec.mjs` checks every record and fails if a level places
 a kind that has none.
 
+## The flight HUD
+
+The HUD is one row of HTML along the top (`#slim` in `index.html`), styled in `css/hud.css` and
+kept up to date by `ui/hud.js`: Menu, fuel and health, blessings, the progress track, and the
+chest, camera and sound buttons. It shows only what a child needs while flying. Its sizes are
+CSS variables with one set for tablets and one for phones; no text is under 13 px and no button
+under 44 px, and `tests/ux-hud.spec.mjs` holds that at four screen sizes.
+
+- **The progress track** runs from the start to the chequered flag at `FINISH_M`
+  (`flight/world.js`). Its notches are the level record's `scenes`; nothing else needs to
+  change when a level's scenes do.
+- **Messages have rows.** The first-flight card, a toast and the scene title (drawn on the
+  canvas) each take the first free row under the HUD, in that order. The row heights are in
+  `messageRows()` in `ui/hud.js` and in `css/hud.css`; change both together.
+- **Blessings are placed in formations** by `placeBlessings` in `flight/world.js`, after the
+  hazards, so that a row can thread the safe gap beside one. Each carries its worth (`v`).
+  After changing the layout or `blessingValue`, run `npm run balance`.
+- **Each kind of good thing has its own look** (`look` on its record in `flight/things.js`,
+  `LOOKS` in `render/pickups.js`): plain gold hearts for blessings, green for fuel, rose for
+  healing, violet rays for anything rare.
+
 ## Gradients on moving things
 
 Do not build a new kind of gradient for something that appears mid-flight. The first time the
