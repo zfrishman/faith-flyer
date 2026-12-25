@@ -5,19 +5,29 @@ import { AREA_M, LEVEL_M, M } from '../data/constants.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
 import { G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
-import { areaIndex, ensureWorld, metersOf } from './world.js';
-import { hud, toast } from '../ui/hud.js';
+import { FINISH_M, areaIndex, ensureWorld, metersOf } from './world.js';
+import { NEAR_M, hud, messageRows, toast, toastShowing } from '../ui/hud.js';
 import { moveHazards, pickup, skid, step, stepBump } from './run.js';
 import { drawEdgeWarns } from '../render/hazards.js';
-import { drawGoodGlow } from '../render/pickups.js';
+import { drawGoodGlow, drawPlus } from '../render/pickups.js';
 import { THINGS, spotOf } from './things.js';
-import { bottomBanner, drawArc, drawFlag, drawHoldTip, drawSling, drawSpeed } from '../render/launch.js';
+import {
+  bottomBanner,
+  drawArc,
+  drawFlag,
+  drawHoldTip,
+  drawSling,
+  drawSpeed,
+  tipShowing,
+} from '../render/launch.js';
 import { drawCrash, drawPlane, drawPlaneShadow, drawTrail } from '../render/plane.js';
 import { drawDepth, drawForeground } from '../render/backdrop.js';
 import { drawCourseGate, startCut, stepCut } from './finish.js';
 export function draw() {
   const sw = worldW();
   if (!game.P) return;
+  // On a phone the world is drawn small, so things to collect are drawn a third larger there.
+  const goodScale = Math.max(1, Math.min(1.35, 0.42 / vScale()));
   if (game.P.screenShake > 0)
     X.translate((Math.random() - 0.5) * game.P.screenShake, (Math.random() - 0.5) * game.P.screenShake * 0.7);
   drawSpeed();
@@ -30,16 +40,21 @@ export function draw() {
       bad = !!(T && T.bad);
     if (good || bad) X.save();
     if (good) {
-      const by = Math.sin(game.t * 0.11 + (it.x || 0) * 0.02) * 8;
+      const plain = T.look === 'none';
+      // A formation of blessings bobs together, so its shape stays readable.
+      const by = plain
+        ? Math.sin(game.t * 0.11 + (it.x || 0) * 0.002) * 5
+        : Math.sin(game.t * 0.11 + (it.x || 0) * 0.02) * 8;
       X.translate(0, by);
       const shiny = !!(it.rare || it.tier === 'rare' || it.tier === 'super');
-      const pop = it.tier === 'super' ? 1.95 : shiny ? 1.85 : 1.7;
-      if (shiny) {
-        X.translate(x, it.y || 0);
-        X.rotate(game.t * 0.02);
-        X.translate(-x, -(it.y || 0));
-      }
-      drawGoodGlow(x, it.y || 0, (it.tier === 'super' ? 28 : shiny ? 24 : 20) * pop, shiny);
+      const pop = (plain ? 1 : it.tier === 'super' ? 1.95 : shiny ? 1.85 : 1.7) * goodScale;
+      if (!plain)
+        drawGoodGlow(
+          x,
+          it.y || 0,
+          (it.tier === 'super' ? 28 : shiny ? 24 : 20) * pop,
+          shiny ? 'rare' : T.look || 'gold',
+        );
       X.translate(x, it.y || 0);
       X.scale(pop, pop);
       X.translate(-x, -(it.y || 0));
@@ -56,9 +71,12 @@ export function draw() {
     }
     if (T && T.draw) T.draw(it, x);
     if (good && (it.rare || it.tier === 'rare' || it.tier === 'super')) {
+      X.font = 'bold 20px Palatino,Georgia,serif';
+      X.lineWidth = 4;
+      X.strokeStyle = '#4a2a80';
+      X.strokeText('★', x + 12, (it.y || 0) - 16);
       X.fillStyle = '#fff6c0';
-      X.font = 'bold 16px Palatino,Georgia,serif';
-      X.fillText('★', x + 14, (it.y || 0) - 18);
+      X.fillText('★', x + 12, (it.y || 0) - 16);
     }
     if (good || bad) {
       game.hazOn = 0;
@@ -70,6 +88,11 @@ export function draw() {
   if (game.P.puffs)
     for (const p of game.P.puffs) {
       X.save();
+      if (p.txt) {
+        drawPlus(p);
+        X.restore();
+        continue;
+      }
       X.globalAlpha = Math.max(0, p.a);
       X.fillStyle = p.c || '#f7f1e4';
       X.beginPath();
@@ -128,8 +151,11 @@ export function draw() {
 }
 function drawFlightNotes(sw) {
   // Sizes are in screen pixels divided by the zoom, so the text is readable on a phone.
+  // The scene title takes the first free row under the HUD: below the first-flight card and
+  // below a toast, when either is showing.
   const px = 1 / vScale(),
-    y0 = -vOff() + (H < 500 ? 58 : 124) * px;
+    rows = messageRows(),
+    y0 = -vOff() + (rows.top + (tipShowing() ? rows.tip : 0) + (toastShowing() ? rows.toast : 0)) * px;
   let row = 0;
   const pill = (text) => {
     if (!text) return;
@@ -156,7 +182,6 @@ function drawFlightNotes(sw) {
     pill(LEVELS[game.cur].scenes[game.sceneNote.i].title);
     X.restore();
   }
-  if (game.banner) pill(game.banner.title);
   X.textAlign = 'left';
 }
 export function update(dt) {
@@ -192,13 +217,18 @@ export function update(dt) {
       toast('You passed your best!');
       SFX.win();
     }
-    if (game.st === 'fly' && metersOf(game.P.x) > LEVEL_M - 700)
+    // The last stretch is announced once, with a sound; the HUD's track says it from then on.
+    if (game.st === 'fly' && metersOf(game.P.x) >= FINISH_M - NEAR_M) {
+      if (!game.banner) {
+        toast('Almost there! 🏁', 2600);
+        SFX.win();
+      }
       game.banner = {
-        title: 'The finish is close!',
+        title: 'Almost there!',
         line: LEVELS[game.cur].verse,
       };
-    else if (game.st !== 'fly') game.banner = null;
-    if (game.st === 'fly' && game.P.x >= (LEVEL_M - 60) * M) startCut();
+    } else if (game.st !== 'fly') game.banner = null;
+    if (game.st === 'fly' && game.P.x >= FINISH_M * M) startCut();
     const want = Math.max(0, game.P.x - worldW() * 0.26);
     game.cam += (want - game.cam) * Math.min(0.14 * k, 0.5);
     if (game.st === 'fly') {
@@ -230,9 +260,9 @@ function hudKey() {
   return [
     game.st,
     game.cur,
-    metersOf(p.x),
+    Math.floor(metersOf(p.x) / 5), // the track moves a pixel about every 10 m
     game.runB,
-    Math.round((p.vx || 0) * 27),
+    game.runBest,
     game.boostCd > 0 || p.fuel < 12 ? 1 : 0,
     p.fuelMax ? Math.round((p.fuel / p.fuelMax) * 500) : 0,
     p.hpMax ? Math.round((p.hp / p.hpMax) * 500) : 0,
