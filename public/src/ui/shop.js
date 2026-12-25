@@ -1,5 +1,5 @@
 import { $ } from '../core/view.js';
-import { PCOST, PLANES, TANK_MAX, TRACKS, capOf, costOf, planeBase } from '../data/planes.js';
+import { PCOST, PLANES, TRACKS, capOf, costOf, planeBase } from '../data/planes.js';
 import { G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { show } from './hud.js';
@@ -71,11 +71,63 @@ function showReveal(prev, then) {
   show('note');
 }
 
+// What a child sees of a plane: four bars, not four numbers. Each bar runs from the weakest
+// plane with no upgrades to the strongest with every upgrade, so buying anything moves one.
+const UP_ICON = { armor: '🛡️', fuel: '⛽', engine: '⚙️', wings: '🪶', magnet: '🧲', launch: '🏹' };
+// The same sums as flight/plane-stats.js and step() in flight/run.js; keep them in step.
+const WING_STEP = 0.4,
+  ENGINE_STEP = 0.7,
+  TANK_STEP = 40,
+  ARMOR_STEP = 10;
+
+/** How plane `i` flies with the player's upgrades. `sink` is how fast it falls: less is better. */
+function flying(i, up) {
+  const b = planeBase(i);
+  return {
+    speed: b.speed + up.engine * ENGINE_STEP,
+    sink: Math.max(b.glideFloor || 5.2, b.glide - up.wings * WING_STEP),
+    fuel: b.fuel + up.fuel * TANK_STEP,
+    hearts: b.hearts + up.armor * ARMOR_STEP,
+  };
+}
+
+let statRange = null;
+function ranges() {
+  if (statRange) return statRange;
+  const none = { engine: 0, wings: 0, fuel: 0, armor: 0 },
+    all = { engine: capOf('engine'), wings: capOf('wings'), fuel: capOf('fuel'), armor: capOf('armor') };
+  const every = PLANES.flatMap((_, i) => [flying(i, none), flying(i, all)]);
+  statRange = {};
+  for (const k of ['speed', 'sink', 'fuel', 'hearts']) {
+    const v = every.map((f) => f[k]);
+    statRange[k] = [Math.min(...v), Math.max(...v)];
+  }
+  return statRange;
+}
+
+function statBars(i) {
+  const f = flying(i, G.up),
+    r = ranges();
+  const row = (ico, name, k, cls, lessIsMore) => {
+    let t = (f[k] - r[k][0]) / (r[k][1] - r[k][0] || 1);
+    if (lessIsMore) t = 1 - t;
+    const pct = Math.round(10 + 90 * Math.max(0, Math.min(1, t)));
+    return `<div class="stat" data-stat="${k}"><i>${ico}</i><span>${name}</span><div class="statbar ${cls}" role="img" aria-label="${name} ${pct} out of 100"><div style="width:${pct}%"></div></div></div>`;
+  };
+  return (
+    row('⚡', 'Speed', 'speed', 'sp') +
+    row('🪶', 'Glide', 'sink', 'gl', true) +
+    row('⛽', 'Fuel', 'fuel', 'fu') +
+    row('❤️', 'Hearts', 'hearts', 'he')
+  );
+}
+
 let planeNote = '';
+let tab = 'ups'; // which half of the Workshop is showing: 'ups' (upgrades) or 'planes'
 
 export function pickPlane(i) {
   if (i > (G.owned | 0)) {
-    planeNote = 'Keep upgrading to unlock';
+    planeNote = 'Get the planes before it first.';
     SFX.tap();
     renderShop();
     return;
@@ -90,48 +142,70 @@ export function pickPlane(i) {
 
 export function openShop() {
   planeNote = '';
+  tab = 'ups';
   SFX.click();
   renderShop();
 }
 
+/** One upgrade: what it is, how far along it is, and a button that says plainly if it can be bought. */
+function upgradeTile(tr) {
+  const lv = G.up[tr.k],
+    cap = capOf(tr.k),
+    maxed = lv >= cap,
+    c = maxed ? 0 : costOf(tr.k, lv),
+    can = !maxed && G.b >= c,
+    soon = !maxed && !can && G.b >= c * 0.6;
+  const pips = Array.from({ length: cap }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
+  const buy = maxed
+    ? '<span class="upgmax">★ All done!</span>'
+    : can
+      ? `<button class="g" type="button" data-up="${tr.k}" aria-label="Get ${tr.n} for ${c} blessings">Get · ${c} ✨</button>`
+      : `<button type="button" disabled aria-label="${tr.n} costs ${c} blessings">${soon ? 'Almost! ' : ''}${c} ✨</button>`;
+  return `<div class="upg ${maxed ? 'max' : can ? 'can' : soon ? 'soon' : 'cant'}" data-track="${tr.k}"><div class="upgtop"><i>${UP_ICON[tr.k] || '⭐'}</i><div><b>${tr.n}</b><span>${tr.d}</span></div></div><div class="pipbar" role="img" aria-label="Level ${lv} of ${cap}">${pips}</div>${buy}</div>`;
+}
+
+/** The next plane in line: the Workshop's big prize, always in view. */
+function nextPlaneCard() {
+  const n = (G.owned | 0) + 1;
+  if (n >= PLANES.length) return '<div class="nextplane"><b>You have every plane!</b></div>';
+  const np = PLANES[n],
+    c = PCOST[n],
+    can = G.b >= c,
+    pct = Math.min(100, Math.round((G.b / c) * 100));
+  const buy = can
+    ? `<button class="g" type="button" id="planebuybtn" aria-label="Get the ${np.name} for ${c} blessings">Get · ${c} ✨</button>`
+    : `<div class="bar slimbar"><div style="width:${pct}%"></div></div><span class="need">${G.b} / ${c} ✨</span>`;
+  return `<div class="nextplane ${can ? 'can' : ''}"><div class="nphead"><img src="${np.src}" alt=""><div><small>Next plane</small><b>${np.name}</b></div></div>${buy}</div>`;
+}
+
 function renderShop() {
   const p = PLANES[G.fly] || PLANES[0];
-  const stt = planeStat(G.fly || 0);
-  $('shopplane').src = p.src;
   $('sbl').textContent = G.b;
-  const tracks = TRACKS.map((tr) => {
-    const lv = G.up[tr.k],
-      cap = capOf(tr.k),
-      c = lv >= cap ? 0 : costOf(tr.k, lv),
-      soon = lv < cap && G.b < c && G.b >= c * 0.6;
-    const aw = 64 + lv * 14,
-      ah = 74 + lv * 16;
-    const meter =
-      tr.k === 'fuel'
-        ? `<div class="tankbox"><div class="tankcap"></div><div class="tank" style="height:${36 + lv * 8}px"><i style="height:${Math.round(16 + (lv / TANK_MAX) * 80)}%"></i></div></div><span class="pips">Level ${lv} / ${cap}</span>`
-        : tr.k === 'armor'
-          ? `<svg class="shield" width="${aw}" height="${ah}" viewBox="0 0 100 120" aria-hidden="true"><path d="M50 6 L94 24 L82 78 L50 112 L18 78 L6 24 Z" fill="#e89018" stroke="#8a4e12" stroke-width="6"/><path d="M50 22 L76 34 L68 74 L50 96 L32 74 L24 34 Z" fill="#ffe08a"/></svg><span class="pips">Level ${lv} / ${cap}</span>`
-          : `<span class="pips">${'★'.repeat(lv)}${'☆'.repeat(cap - lv)}</span>`;
-    return `<div class="${tr.k === 'fuel' ? 'fuelcard' : ''}${tr.k === 'armor' ? ' armorcard' : ''}"><b>${tr.n}</b><br><span style="font-size:18px">${tr.d}</span><br>${meter}<br>${lv >= cap ? '<b>MAX!</b>' : `<button type="button" class="${soon ? 'soon' : ''}" ${G.b >= c ? '' : 'disabled'} onclick="buyUp('${tr.k}')">${c} ✨${soon ? ' · Almost!' : ''}</button>`}</div>`;
-  }).join('');
-  let planeBtn = '<b>All planes for now!</b>';
-  if ((G.owned | 0) < PLANES.length - 1) {
-    const np = PLANES[(G.owned | 0) + 1],
-      c = PCOST[(G.owned | 0) + 1],
-      soon = G.b < c && G.b >= c * 0.6;
-    planeBtn = `<img src="${np.src}" alt="" style="height:64px"><br><b>Next: ${np.name}</b><br><span style="font-size:18px">${np.year}</span><br><button type="button" class="${soon ? 'soon' : ''}" ${G.b >= c ? '' : 'disabled'} onclick="buyPlane()">${c} ✨${soon ? ' · Almost!' : ''}</button>`;
-  }
-  // A plane with a many-coloured wake shows all its colours; the rest show their trail colour.
-  const ribbons = (p.wake && p.wake.ribbons) || [];
-  const trailCss =
-    ribbons.length > 2
-      ? `background:linear-gradient(90deg,${ribbons.map((r) => r[0]).join(',')})`
-      : `background:${p.trail}`;
-  const verseLine = p.verse ? `<br><span class="pv">"${p.verse}" — ${p.ref}</span>` : '';
-  const flycard = `<div class="flycard"><img src="${p.src}" alt=""><div><b>${p.name}</b> · Flying<br>Speed ${stt.speed} · Glide sink ${stt.glide}<br>Fuel ${stt.fuel} · Hearts ${stt.hearts}<br><i class="traildot" style="${trailCss}"></i> Trail${verseLine}</div></div>${planeNote ? `<p id="planenote">${planeNote}</p>` : ''}`;
-  $('ups').innerHTML = tracks;
-  $('history').innerHTML = flycard + `<div class="planes">${historyHTML()}</div>`;
-  if (!$('planebuy')) $('ups').insertAdjacentHTML('beforebegin', '<div id="planebuy"></div>');
-  $('planebuy').innerHTML = planeBtn;
+  const verse = p.verse ? `<p class="pv">"${p.verse}" — ${p.ref}</p>` : '';
+  $('myplane').innerHTML =
+    `<div class="mphead"><img id="shopplane" src="${p.src}" alt="Your plane"><div><small>Your plane</small><b>${p.name}</b></div></div>${statBars(G.fly | 0)}${verse}`;
+  $('planebuy').innerHTML = nextPlaneCard();
+  $('ups').innerHTML = TRACKS.map(upgradeTile).join('');
+  $('history').innerHTML =
+    (planeNote ? `<p id="planenote">${planeNote}</p>` : '') + `<div class="planes">${historyHTML()}</div>`;
+  $('shop').classList.toggle('showplanes', tab === 'planes');
+  $('tabups').classList.toggle('on', tab === 'ups');
+  $('tabplanes').classList.toggle('on', tab === 'planes');
   show('shop');
+}
+
+/** Attaches the Workshop's buttons once; the tiles are redrawn often, so the clicks are caught on the screen. */
+export function wireShop() {
+  $('shop').addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('button');
+    if (!b || b.disabled) return;
+    if (b.dataset.up) buyUp(b.dataset.up);
+    else if (b.id === 'planebuybtn') buyPlane();
+    else if (b.dataset.tab) {
+      tab = b.dataset.tab;
+      planeNote = '';
+      SFX.click();
+      renderShop();
+    }
+  });
 }

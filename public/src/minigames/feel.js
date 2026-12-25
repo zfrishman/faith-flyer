@@ -10,6 +10,8 @@ import { startWave } from './wave.js';
 import { startDarts } from './darts.js';
 import { startPit } from './pit.js';
 import { MINI, startMini } from './mini.js';
+import { LEVELS } from '../data/levels.js';
+import { menuBar } from '../ui/menu-nav.js';
 
 export let FEEL = {
   hard: 0,
@@ -263,21 +265,34 @@ export function playGame(i) {
   showFeelPick(info);
 }
 
+/** One game in the list: a big Play tile once it is open, or a lock that shows how close it is. */
+function miniTile(g) {
+  const L = LEVELS[g.i];
+  if (gameUnlocked(g.i)) {
+    const n = G.starz[g.id] || 0;
+    return `<button type="button" class="mgtile" data-game="${g.i}"><b>${g.title}</b><span class="mgstars" aria-label="${n} of 3 stars">${'★'.repeat(n)}${'☆'.repeat(3 - n)}</span><span class="mgplay">▶ Play</span></button>`;
+  }
+  const p = unlockProgress(g.i),
+    have = Math.min(p.have, p.need);
+  return `<div class="mgtile lock" data-game="${g.i}"><b>${g.title}</b><span class="mgneed">🔒 <b>${have} / ${p.need}</b> treasures</span><div class="bar slimbar"><div style="width:${Math.round((have / p.need) * 100)}%"></div></div><span class="mgwhere">in ${L ? L.n : 'a story'}</span></div>`;
+}
+
 export function openMinis() {
   SFX.click();
   game.miniFrom = 'minis';
   if (!G.starz) G.starz = {};
-  const rows = FEELGAMES.map((g) => {
-    const n = G.starz[g.id] || 0;
-    const stars = '★'.repeat(n) + '☆'.repeat(3 - n);
-    const ok = gameUnlocked(g.i);
-    const p = unlockProgress(g.i),
-      have = Math.min(p.have, p.need);
-    const locked = `<p class="unlockp">🔒 <b>${have} / ${p.need}</b> treasures</p><div class="bar slimbar"><div style="width:${Math.round((have / p.need) * 100)}%"></div></div>`;
-    return `<div class="colrow"><b>${g.title}</b> <span class="starsbig">${stars}</span><br>${ok ? `<button class="g" type="button" onclick="playGame(${g.i})">Play</button>` : locked}</div>`;
-  }).join('');
+  // Games that can be played come first; the locked ones follow in story order.
+  const open = FEELGAMES.filter((g) => gameUnlocked(g.i)),
+    locked = FEELGAMES.filter((g) => !gameUnlocked(g.i));
+  const tip = open.length
+    ? 'Find 10 treasures in a story to open its game.'
+    : 'No games yet! Find 10 treasures in a story to open its game.';
+  $('note').classList.remove('dock');
   $('notec').innerHTML =
-    `<h2>Mini-Games</h2><p>Find treasures in a story to open its game. Easy is the gentle start.</p>${rows}<button type="button" onclick="show('title')">Done</button>`;
+    `<div class="mglist">${menuBar('<h2>Mini-Games</h2>')}<div class="mgtiles">${[...open, ...locked].map(miniTile).join('')}</div><p class="mgtip">${tip}</p></div>`;
+  $('notec')
+    .querySelectorAll('button.mgtile')
+    .forEach((b) => (b.onclick = () => playGame(+b.dataset.game)));
   show('note');
 }
 
