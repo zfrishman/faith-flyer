@@ -5,14 +5,8 @@ import { GY } from '../data/constants.js';
 import { itemById } from '../data/items.js';
 import { IMG, ready } from '../core/assets.js';
 
+// The lamp's green glow (the colour of the fuel bar) comes from drawGoodGlow.
 export function drawCan(x, y) {
-  const g = X.createRadialGradient(x, y, 4, x, y, 42);
-  g.addColorStop(0, 'rgba(255,214,90,.9)');
-  g.addColorStop(1, 'rgba(255,170,40,0)');
-  X.fillStyle = g;
-  X.beginPath();
-  X.arc(x, y, 42, 0, 7);
-  X.fill();
   X.fillStyle = '#f6e2a4';
   X.strokeStyle = '#c47a28';
   X.lineWidth = 3;
@@ -41,14 +35,19 @@ export function drawCan(x, y) {
   X.fill();
 }
 
+function heartPath(g, x, y, r) {
+  g.beginPath();
+  g.moveTo(x, y + r * 0.9);
+  g.bezierCurveTo(x - r * 1.5, y + r * 0.1, x - r * 1.15, y - r * 1.15, x, y - r * 0.3);
+  g.bezierCurveTo(x + r * 1.15, y - r * 1.15, x + r * 1.5, y + r * 0.1, x, y + r * 0.9);
+  g.closePath();
+}
+
 export function heart(x, y, r) {
   X.fillStyle = '#e7a52e';
   X.strokeStyle = '#3a2410';
   X.lineWidth = Math.max(2.5, r * 0.22);
-  X.beginPath();
-  X.moveTo(x, y + r * 0.9);
-  X.bezierCurveTo(x - r * 1.5, y + r * 0.1, x - r * 1.15, y - r * 1.15, x, y - r * 0.3);
-  X.bezierCurveTo(x + r * 1.15, y - r * 1.15, x + r * 1.5, y + r * 0.1, x, y + r * 0.9);
+  heartPath(X, x, y, r);
   X.fill();
   X.stroke();
 }
@@ -70,13 +69,6 @@ function drawArrow(x, y) {
 export function drawHeal(it) {
   const x = it.x - game.cam,
     y = it.y + Math.sin(game.t * 0.08 + it.x) * 6;
-  const g = X.createRadialGradient(x, y, 4, x, y, 54);
-  g.addColorStop(0, 'rgba(255,230,140,.9)');
-  g.addColorStop(1, 'rgba(255,210,80,0)');
-  X.fillStyle = g;
-  X.beginPath();
-  X.arc(x, y, 54, 0, 7);
-  X.fill();
   if (it.kind === 'fruit') {
     X.fillStyle = '#f0a050';
     X.beginPath();
@@ -114,6 +106,18 @@ export function drawHeal(it) {
     X.fill();
   }
   drawArrow(x, y);
+  // A red heart with a white cross, the same heart as the health bar's.
+  const hx = x + 26,
+    hy = y - 22;
+  X.fillStyle = '#e2334a';
+  X.strokeStyle = '#fff';
+  X.lineWidth = 3;
+  heartPath(X, hx, hy, 13);
+  X.stroke();
+  X.fill();
+  X.fillStyle = '#fff';
+  X.fillRect(hx - 2, hy - 7, 4, 13);
+  X.fillRect(hx - 6.5, hy - 2.5, 13, 4);
 }
 
 export function drawCol(x, it) {
@@ -316,78 +320,229 @@ export function drawBanner(it) {
   X.fill();
 }
 
-const GLOW_PX = 128;
-const glowSprites = {};
-// Both are painted when the game starts. Painting one on first use would only move the
-// freeze to the moment the first rare treasure comes near.
-addEventListener('load', () => [false, true].forEach(glowSprite));
+// --- Ready-made pictures -------------------------------------------------------------------
+// Glows, rays, the blessing heart and the "+3" numbers are painted once into small canvases
+// and drawn as pictures. A gradient built while flying makes the browser build a graphics
+// program the first time it is seen, which froze a flight for 0.2 s when the first rare
+// treasure appeared; a picture is also far cheaper per pickup.
 
-function glowSprite(rare) {
-  const key = rare ? 'rare' : 'gold';
-  if (glowSprites[key]) return glowSprites[key];
+const GLOW_PX = 128;
+// One look per kind of good thing, so a child can tell them apart by colour alone:
+//   gold  an ordinary treasure            rare  a rare one: white-violet, rays, sparkles
+//   fuel  green, like the fuel bar        heal  rose, like the health bar
+const LOOKS = {
+  gold: {
+    stops: [
+      [0, 'rgba(255,244,190,.95)'],
+      [0.4, 'rgba(255,214,110,.7)'],
+      [0.75, 'rgba(255,180,60,.3)'],
+      [1, 'rgba(230,150,30,0)'],
+    ],
+    ring: 'rgba(255,236,150,.98)',
+    w: 2.2,
+    sparks: 0,
+  },
+  rare: {
+    stops: [
+      [0, 'rgba(255,255,255,.98)'],
+      [0.3, 'rgba(244,222,255,.94)'],
+      [0.58, 'rgba(196,140,255,.8)'],
+      [0.8, 'rgba(150,90,235,.5)'],
+      [1, 'rgba(120,60,210,0)'],
+    ],
+    ring: 'rgba(255,255,255,.98)',
+    w: 3.4,
+    sparks: 6,
+    rays: 'rare',
+  },
+  fuel: {
+    stops: [
+      [0, 'rgba(236,255,200,.95)'],
+      [0.4, 'rgba(150,230,110,.85)'],
+      [0.75, 'rgba(70,180,80,.5)'],
+      [1, 'rgba(40,150,60,0)'],
+    ],
+    ring: 'rgba(70,200,90,.98)',
+    w: 3.4,
+    sparks: 0,
+  },
+  heal: {
+    stops: [
+      [0, 'rgba(255,240,240,.96)'],
+      [0.4, 'rgba(255,170,185,.88)'],
+      [0.75, 'rgba(235,90,115,.5)'],
+      [1, 'rgba(220,60,90,0)'],
+    ],
+    ring: 'rgba(240,80,105,.98)',
+    w: 3.4,
+    sparks: 0,
+  },
+};
+const RAY_COLOURS = {
+  rare: ['rgba(255,255,255,.75)', 'rgba(200,150,255,.6)'],
+  big: ['rgba(255,255,255,.8)', 'rgba(255,214,90,.7)'],
+};
+const HEART_PX = 96; // half the width of the blessing picture; the heart's own size in it is HEART_R
+const HEART_R = 40;
+
+const sprites = {};
+// Everything is painted when the game starts. Painting on first use would only move the
+// freeze to the moment the first rare treasure comes near.
+addEventListener('load', () => {
+  Object.keys(LOOKS).forEach(glowSprite);
+  Object.keys(RAY_COLOURS).forEach(raySprite);
+  heartSprite();
+});
+
+function blank(key, size) {
   const c = document.createElement('canvas');
-  c.width = c.height = GLOW_PX * 2;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(GLOW_PX, GLOW_PX, GLOW_PX * (0.15 / 1.85), GLOW_PX, GLOW_PX, GLOW_PX);
-  const stops = rare
-    ? [
-        [0, 'rgba(255,248,220,.98)'],
-        [0.28, 'rgba(255,210,120,.92)'],
-        [0.55, 'rgba(240,160,70,.8)'],
-        [0.78, 'rgba(232,140,60,.55)'],
-        [1, 'rgba(200,110,40,0)'],
-      ]
-    : [
-        [0, 'rgba(255,236,110,.98)'],
-        [0.32, 'rgba(255,176,24,.9)'],
-        [0.68, 'rgba(255,140,16,.55)'],
-        [1, 'rgba(200,90,0,0)'],
-      ];
-  for (const [at, col] of stops) grad.addColorStop(at, col);
+  c.width = c.height = size;
+  sprites[key] = c;
+  return c.getContext('2d');
+}
+
+function glowSprite(look) {
+  const key = 'glow-' + look;
+  if (sprites[key]) return sprites[key];
+  const g = blank(key, GLOW_PX * 2);
+  const grad = g.createRadialGradient(GLOW_PX, GLOW_PX, GLOW_PX * 0.08, GLOW_PX, GLOW_PX, GLOW_PX);
+  for (const [at, col] of LOOKS[look].stops) grad.addColorStop(at, col);
   g.fillStyle = grad;
   g.beginPath();
   g.arc(GLOW_PX, GLOW_PX, GLOW_PX, 0, 7);
   g.fill();
-  return (glowSprites[key] = c);
+  return sprites[key];
 }
 
-export function drawGoodGlow(x, y, r, rare) {
-  const px = 1 / vScale(),
+/** A burst of twelve rays, drawn slowly turning behind the things that matter most. */
+function raySprite(kind) {
+  const key = 'rays-' + kind;
+  if (sprites[key]) return sprites[key];
+  const g = blank(key, GLOW_PX * 2);
+  g.translate(GLOW_PX, GLOW_PX);
+  for (let i = 0; i < 12; i++) {
+    const long = i % 2 === 0,
+      r = GLOW_PX * (long ? 1 : 0.72);
+    g.fillStyle = RAY_COLOURS[kind][i % 2];
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(Math.cos(-0.13) * r, Math.sin(-0.13) * r);
+    g.lineTo(Math.cos(0.13) * r, Math.sin(0.13) * r);
+    g.closePath();
+    g.fill();
+    g.rotate(Math.PI / 6);
+  }
+  return sprites[key];
+}
+
+/** The blessing: a fat gold heart with a soft light behind it. */
+function heartSprite() {
+  if (sprites.heart) return sprites.heart;
+  const g = blank('heart', HEART_PX * 2),
+    c = HEART_PX;
+  const halo = g.createRadialGradient(c, c, HEART_R * 0.5, c, c, HEART_PX);
+  halo.addColorStop(0, 'rgba(255,250,210,.85)');
+  halo.addColorStop(0.55, 'rgba(255,226,130,.4)');
+  halo.addColorStop(1, 'rgba(255,200,80,0)');
+  g.fillStyle = halo;
+  g.fillRect(0, 0, c * 2, c * 2);
+  g.lineJoin = 'round';
+  heartPath(g, c, c, HEART_R);
+  g.strokeStyle = '#fffbe6';
+  g.lineWidth = 15;
+  g.stroke();
+  g.strokeStyle = '#6a3508';
+  g.lineWidth = 8;
+  g.stroke();
+  const fill = g.createLinearGradient(0, c - HEART_R, 0, c + HEART_R);
+  fill.addColorStop(0, '#ffe98a');
+  fill.addColorStop(0.55, '#ffc02e');
+  fill.addColorStop(1, '#f08a12');
+  g.fillStyle = fill;
+  g.fill();
+  g.fillStyle = 'rgba(255,255,255,.75)';
+  g.beginPath();
+  g.ellipse(c - HEART_R * 0.5, c - HEART_R * 0.3, HEART_R * 0.2, HEART_R * 0.3, -0.5, 0, 7);
+  g.fill();
+  return sprites.heart;
+}
+
+function drawRays(kind, x, y, R) {
+  X.save();
+  X.translate(x, y);
+  X.rotate(game.t * 0.012);
+  X.drawImage(raySprite(kind), -R, -R, 2 * R, 2 * R);
+  X.restore();
+}
+
+/** A blessing. A big one (the reward at the end of a formation) is larger and has rays. */
+export function drawBlessing(it, x) {
+  const r = it.big ? 42 : 30,
+    R = (r * HEART_PX) / HEART_R;
+  if (it.big) drawRays('big', x, it.y, R * 1.15);
+  X.drawImage(heartSprite(), x - R, it.y - R, 2 * R, 2 * R);
+}
+
+/** The light behind something worth flying into. `look` is one of the LOOKS above. */
+export function drawGoodGlow(x, y, r, look) {
+  const L = LOOKS[look] || LOOKS.gold,
+    px = 1 / vScale(),
     pulse = 0.72 + 0.28 * Math.sin(game.t * 0.14 + (x || 0) * 0.01);
   X.save();
-  // A ready-made picture of the glow, not a gradient built every frame: a new kind of gradient
-  // makes the browser build a graphics program the first time it is seen, which froze a flight
-  // for 0.2 s when the first rare treasure appeared. It is also far cheaper per pickup.
+  if (L.rays) drawRays(L.rays, x, y, r * 2.5);
   const R = r * 1.85;
   X.globalAlpha = 0.7 + 0.3 * pulse;
-  X.drawImage(glowSprite(rare), x - R, y - R, 2 * R, 2 * R);
+  X.drawImage(glowSprite(look in LOOKS ? look : 'gold'), x - R, y - R, 2 * R, 2 * R);
   X.globalAlpha = 1;
-  X.strokeStyle = 'rgba(32,18,6,.92)';
+  X.strokeStyle = 'rgba(32,18,6,.85)';
   X.lineWidth = 2.4 * px;
   X.beginPath();
   X.arc(x, y, r * 0.92, 0, 7);
   X.stroke();
-  X.strokeStyle = rare ? 'rgba(255,255,230,.98)' : 'rgba(255,220,70,.98)';
-  X.lineWidth = (rare ? 3.2 : 2.2) * px;
+  X.strokeStyle = L.ring;
+  X.lineWidth = L.w * px;
   X.beginPath();
   X.arc(x, y, r * (1.08 + 0.1 * pulse), 0, 7);
   X.stroke();
-  const n = rare ? 6 : 4;
-  for (let i = 0; i < n; i++) {
-    const a = game.t * (rare ? 0.22 : 0.16) + (i * 6.28) / n;
+  for (let i = 0; i < L.sparks; i++) {
+    const a = game.t * 0.22 + (i * 6.28) / L.sparks;
     X.globalAlpha = 0.55 + 0.45 * Math.abs(Math.sin(game.t * 0.25 + i));
-    X.fillStyle = rare ? (i % 2 ? '#fff' : '#ffe14a') : '#fff6c0';
+    X.fillStyle = i % 2 ? '#fff' : '#e2c4ff';
     X.beginPath();
-    X.arc(
-      x + Math.cos(a) * (r + 8 * px),
-      y + Math.sin(a * 1.3) * (r * 0.65),
-      rare ? 3.4 * px : 2.4 * px,
-      0,
-      7,
-    );
+    X.arc(x + Math.cos(a) * (r + 8 * px), y + Math.sin(a * 1.3) * (r * 0.65), 3.4 * px, 0, 7);
     X.fill();
   }
   X.restore();
+}
+
+/** A number that floats up from a blessing just collected, so its worth is seen. */
+export function plusAt(x, y, n) {
+  if (!game.P.puffs) game.P.puffs = [];
+  game.P.puffs.push({ x, y: y - 30, vx: 0, vy: -1.6, a: 1, txt: '+' + n });
+}
+
+/** Draws one floating number. `p` is a puff made by plusAt. */
+export function drawPlus(p) {
+  const key = 'plus' + p.txt;
+  let c = sprites[key];
+  if (!c) {
+    const g = blank(key, 192);
+    c = sprites[key];
+    c.height = 80;
+    g.font = 'bold 56px Palatino,Georgia,serif';
+    g.textAlign = 'center';
+    g.lineJoin = 'round';
+    g.strokeStyle = '#5a2e08';
+    g.lineWidth = 10;
+    g.strokeText(p.txt, 96, 60);
+    g.fillStyle = '#fff1a0';
+    g.fillText(p.txt, 96, 60);
+  }
+  // 30 screen pixels tall on any device.
+  const h = 30 / vScale(),
+    w = (h * c.width) / c.height;
+  X.globalAlpha = Math.max(0, Math.min(1, p.a * 2.5));
+  X.drawImage(c, p.x - game.cam - w / 2, p.y - h / 2, w, h);
 }
 
 export function burstAt(x, y, n, gold) {

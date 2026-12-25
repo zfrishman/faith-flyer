@@ -7,6 +7,10 @@ import { makeCol, pickEden } from './collectibles.js';
 import { ABR_T, BOOK, EDEN_BONUS, EDEN_MAIN, NOAH_T } from '../data/collections.js';
 import { G } from '../core/save.js';
 import { placeStoryCols, placeStoryHaz } from './story-levels.js';
+import { THINGS, spotOf } from './things.js';
+
+/** Where the flight ends: the finish line, a little before the story gate. */
+export const FINISH_M = LEVEL_M - 60;
 
 export const areaIndex = () => game.cur,
   areaId = () => LEVELS[game.cur].bg,
@@ -24,23 +28,6 @@ function buildSegment() {
   const id = game.cur,
     rnd = mulberry((id + 1) * 9973 + 17),
     hard = 1 + id * 0.18;
-  for (let m = 70; m < LEVEL_M - 220; m += 36) {
-    const x = m * M;
-    const wave = 0.5 + 0.28 * Math.sin(m * 0.035);
-    game.things.push({
-      x,
-      y: bandY(wave),
-      k: 'b',
-      got: 0,
-    });
-    if (m % 72 < 36)
-      game.things.push({
-        x: x + (18 * M) / 8,
-        y: bandY(1 - wave),
-        k: 'b',
-        got: 0,
-      });
-  }
   for (let m = 420; m < LEVEL_M - 600; m += 700)
     game.things.push({
       x: m * M,
@@ -79,13 +66,147 @@ function buildSegment() {
   placeHazards(id, hard);
   placeHeal(id);
   game.things.push({
-    x: (LEVEL_M - 120) * M,
+    x: FINISH_M * M,
     y: 360,
     k: 'fin',
     id,
     got: 0,
   });
   stampGold();
+  placeBlessings(id);
+}
+
+// --- Blessings ---------------------------------------------------------------------------
+// Blessings come in small formations with open sky between them, so that only one or two
+// shapes are on screen at a time and each one suggests a line to fly: a hill, a dip, a climb,
+// a dive, or a level row that threads the safe gap beside a hazard and ends in a big one.
+// There are about a third as many as the old unbroken wave, and each is worth more
+// (`blessingValue`), so a flight earns about what it did.
+
+/** Metres from the start of one formation to the start of the next. */
+const FORMATION_GAP = 310;
+/** A big blessing, the reward at the end of a climb or just past a hazard, is worth this many. */
+const BIG_TIMES = 2;
+// Each shape: metres along and fraction of the sky up (negative) or down, per blessing.
+const SHAPES = {
+  hill: [
+    [0, 0],
+    [26, -0.09],
+    [52, -0.12],
+    [78, -0.09],
+    [104, 0],
+  ],
+  dip: [
+    [0, 0],
+    [26, 0.09],
+    [52, 0.12],
+    [78, 0.09],
+    [104, 0],
+  ],
+  climb: [
+    [0, 0],
+    [28, -0.08],
+    [56, -0.16],
+    [84, -0.24],
+  ],
+  dive: [
+    [0, 0],
+    [28, 0.08],
+    [56, 0.16],
+    [84, 0.24],
+  ],
+};
+
+/**
+ * What one ordinary blessing is worth on level `id`: 3, 5, 8, then 10 on the last story. The
+ * old ones paid 1, 2, 3 and 4 and there were about three times as many, so a flight that
+ * drifts through the middle of the sky, or one that chases every blessing, earns a little
+ * more than it used to and never less.
+ */
+export function blessingValue(id) {
+  return Math.round(2.6 * (1 + Math.floor(id / 3)));
+}
+
+/** The stretch of sky, top to bottom, that a hazard can reach. */
+function dangerSpan(it) {
+  const s = spotOf(it);
+  if (it.boltLen) return [it.y, it.y + it.boltLen];
+  if (it.h) return [GY - it.h, GY];
+  if (it.len) return it.y0 != null ? [it.y0, it.y0 + it.len] : [s.y - it.len * 0.5, s.y + it.len * 0.5];
+  const reach = Math.max(60, (it.amp || 0) + s.r);
+  return [s.y - reach, s.y + reach];
+}
+
+function placeBlessings(id) {
+  const rnd = mulberry((id + 1) * 7919 + 5),
+    top = flightTop(),
+    span = GY - top,
+    value = blessingValue(id);
+  const bad = [],
+    goods = [];
+  for (const it of game.things) {
+    const T = THINGS[it.k];
+    if (T && T.bad) bad.push({ m: (it.x0 ?? it.x) / M, span: dangerSpan(it) });
+    else if (T && T.good) goods.push(it);
+  }
+  /** How far height `y` is from everything the hazards in `near` can reach. */
+  const clearance = (near, y) =>
+    Math.min(...near.map((h) => (y < h.span[0] ? h.span[0] - y : y > h.span[1] ? y - h.span[1] : 0)));
+  const out = [];
+  const put = (m, p, big) => {
+    const x = m * M,
+      y = bandY(Math.max(0.1, Math.min(0.88, p)));
+    // A treasure or a lamp already on the line takes the blessing's place.
+    if (goods.some((g) => Math.abs(g.x - x) < 110 && Math.abs(g.y - y) < 110)) return;
+    out.push({ x, y, k: 'b', got: 0, v: big ? value * BIG_TIMES : value, big: big ? 1 : 0 });
+  };
+  let p = 0.5; // where the last formation ended, so the next one starts within reach
+  for (let m = 190; m < FINISH_M - 360; m += FORMATION_GAP) {
+    const near = bad.filter((h) => h.m > m - 40 && h.m < m + 150);
+    if (near.length) {
+      // A level row through a safe gap beside the hazard, then the reward. Of the heights
+      // well clear of it, take the one nearest the middle and the last formation, so the row
+      // is never pressed against the ground or the top of the sky without need.
+      const aim = (p + 0.5) / 2;
+      let bestP = -1,
+        widest = -1,
+        widestP = 0.5;
+      for (let q = 0.22; q <= 0.79; q += 0.07) {
+        const c = clearance(near, bandY(q));
+        if (c > widest) {
+          widest = c;
+          widestP = q;
+        }
+        if (c >= span * 0.16 && (bestP < 0 || Math.abs(q - aim) < Math.abs(bestP - aim))) bestP = q;
+      }
+      if (bestP < 0 && widest < span * 0.1) continue; // no safe line here: leave it empty
+      p = bestP < 0 ? widestP : bestP;
+      const hm = near[0].m;
+      for (const dm of [-56, -24, 8]) put(hm + dm, p, false);
+      put(hm + 56, p, true);
+      continue;
+    }
+    const pick = rnd();
+    const name =
+      p > 0.6
+        ? 'climb'
+        : p < 0.36
+          ? 'dive'
+          : pick < 0.3
+            ? 'hill'
+            : pick < 0.6
+              ? 'dip'
+              : pick < 0.8
+                ? 'climb'
+                : 'dive';
+    const shape = SHAPES[name];
+    shape.forEach(([dm, dp], i) => put(m + dm, p + dp, name === 'climb' && i === shape.length - 1));
+    p += shape[shape.length - 1][1];
+  }
+  // The last few lead straight to the finish line.
+  for (let m = FINISH_M - 170; m < FINISH_M - 20; m += 40) put(m, 0.46, false);
+  // Drawn first, so that hazards and treasures are never hidden behind a blessing.
+  game.things = out.concat(game.things);
 }
 
 function placeFuel(id) {
@@ -187,7 +308,7 @@ function placeEden(span, hard) {
 function stampGold() {
   for (const it of game.things) {
     if (it.rare || it.tier === 'rare' || it.tier === 'super') continue;
-    if (it.k !== 'b' && it.k !== 'a' && it.k !== 't' && it.k !== 'col') continue;
+    if (it.k !== 'a' && it.k !== 't' && it.k !== 'col') continue;
     const h = Math.imul((it.x | 0) + game.cur * 17, 2654435761) >>> 0;
     if (h % 15 === 0) {
       it.rare = 'gold';

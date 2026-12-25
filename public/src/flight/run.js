@@ -17,7 +17,7 @@ import { gameUnlocked } from './collectibles.js';
 import { collectR, fuelR, hitFraction, hpSize, speed, tankSize } from './plane-stats.js';
 import { planeBase } from '../data/planes.js';
 import { hud, show, toast } from '../ui/hud.js';
-import { burstAt } from '../render/pickups.js';
+import { burstAt, plusAt } from '../render/pickups.js';
 import { maybeGrabTip } from '../render/launch.js';
 import { openFlightMenu } from '../ui/flight-menu.js';
 export function startLevel(i) {
@@ -351,7 +351,15 @@ export function stepBump(k, dt) {
   if (game.P.bump > 1.45) endRun();
 }
 export function pickup(it) {
-  const R = it.k === 'heal' ? 160 : it.k === 'f' ? fuelR() : collectR() + 8;
+  // Blessings are drawn large, so they are picked up from as far away as they look.
+  const R =
+    it.k === 'heal'
+      ? 160
+      : it.k === 'f'
+        ? fuelR()
+        : it.k === 'b'
+          ? collectR() + (it.big ? 44 : 28)
+          : collectR() + 8;
   if (it.k === 'up') {
     if (Math.abs(it.x - game.P.x) < it.r && Math.abs(it.y - game.P.y) < it.r + 40) game.P.vy -= 0.8;
     return;
@@ -373,11 +381,13 @@ export function pickup(it) {
   if (Math.abs(it.x - game.P.x) > R || Math.abs(it.y - game.P.y) > R) return;
   it.got = 1;
   if (it.k === 'b') {
-    game.runB += it.rare ? 5 : 1 + Math.floor(game.cur / 3);
-    if (it.rare) {
-      SFX.rare();
-      toast('⭐ Rare!');
-      burstAt(it.x, it.y, 14, 1);
+    // What it is worth is set where it is placed (flight/world.js).
+    const worth = it.v || 1 + Math.floor(game.cur / 3);
+    game.runB += worth;
+    plusAt(it.x, it.y, worth);
+    if (it.big) {
+      SFX.chime();
+      burstAt(it.x, it.y, 12, 1);
     } else {
       SFX.coin();
       burstAt(it.x, it.y, 6, 0);

@@ -1,6 +1,8 @@
 // Everything that can be in the sky, one record per kind.
 //
 //   good   worth flying into: drawn with a glow and a gentle bob
+//   look   which glow a good thing gets (see LOOKS in render/pickups.js); 'none' for the
+//          blessing, which is its own picture. Left out: gold, or the rare look if it is rare
 //   bad    hurts or pushes: drawn with a wobble, and announced at the screen edge
 //   big    drawn enlarged around its spot so it reads at a glance
 //   spot   where the danger is, for the enlargement and the edge warning
@@ -32,13 +34,13 @@ import {
 } from '../render/hazards.js';
 import {
   drawBanner,
+  drawBlessing,
   drawCan,
   drawCol,
   drawHeal,
   drawRainbow,
   drawTreasure,
   drawUpdraft,
-  heart,
 } from '../render/pickups.js';
 import { drawFinMark } from '../render/launch.js';
 import { drawMark } from '../render/backdrop.js';
@@ -56,9 +58,9 @@ const flyer = (rad) => ({
 
 export const THINGS = {
   // ---- worth flying into ----
-  b: { good: true, draw: (it, x) => !it.got && heart(x, it.y, 13) },
-  f: { good: true, draw: (it, x) => !it.got && drawCan(x, it.y) },
-  heal: { good: true, draw: (it) => !it.got && drawHeal(it) },
+  b: { good: true, look: 'none', draw: (it, x) => !it.got && drawBlessing(it, x) },
+  f: { good: true, look: 'fuel', draw: (it, x) => !it.got && drawCan(x, it.y) },
+  heal: { good: true, look: 'heal', draw: (it) => !it.got && drawHeal(it) },
   col: { good: true, draw: (it, x) => !it.got && drawCol(x, it) },
   a: { good: true, draw: (it, x) => !it.got && drawTreasure(it, x) },
   t: { good: true, draw: (it, x) => !it.got && drawTreasure(it, x) },
