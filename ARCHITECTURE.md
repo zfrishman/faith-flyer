@@ -221,9 +221,19 @@ strip-scrolling code is in the history (commit before this section was added) if
 - `minigames/feel.js` wraps each mini-game's functions (`xCore` + `x`). When a mini-game
   is next changed, fold the pair into one function.
 
-## Treasure Chest
+## Treasure Chest (the Collection)
 
-`ui/collection.js` and `css/chest.css`. A fixed top bar holds the title and the way out ("Keep flying"
-when opened in a flight), so it is always on screen. Below it one story is shown in full (progress
-toward its game and its treasures) and every story has a small tile that selects it. The chest
-never starts a mini-game: games are started only from the Games screen.
+`ui/collection.js` and `css/chest.css`. Treasures, Animals and Trophies are three tabs of one screen
+(`#collect`), built by `openCollection(tab, back, pick)`. A fixed top bar holds the title, the tabs
+and the way out ("Keep flying" when opened in a flight), so it is always on screen; only the tab's
+content scrolls, and the card keeps one height so the bar does not move between tabs.
+
+- **Treasures** shows one story in full (progress toward its game and its treasures) and a small
+  tile per story that selects it. It never starts a mini-game: games are started only from the
+  Games screen.
+- **Animals** (`BOOK`) and **Trophies** (the shelves in `data/collections.js`) are grids of cards
+  with a count at the top; what has not been found is a "?" card.
+- `openCol(back, pick)`, `openBook(back)` and `openTrophies()` are thin wrappers that open one tab.
+  `back` (`'play'`, `'map'`, `'title'` or `'end'`) is where `closeCol` returns to. The module
+  remembers the tab, `back` and the story picked, so a detail note's OK comes back to the same place.
+- The old `#book` and `#case` elements in `index.html` are no longer used.

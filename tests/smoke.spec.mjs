@@ -274,7 +274,8 @@ test('finishing the last story offers the Trophy Case instead of a next story', 
   await finishLevel(page, LEVEL_COUNT - 1);
   await expect(page.locator('#storyc')).toContainText('You finished every story!');
   await page.locator('#storyc button.xl').click();
-  await expect(page.locator('#case')).toHaveClass(/on/);
+  await expect(page.locator('#collect')).toHaveClass(/on/);
+  await expect(page.locator('#colc .chtab.sel')).toContainText('Trophies');
   await game.expectHealthy();
 });
 
