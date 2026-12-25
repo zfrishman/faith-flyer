@@ -169,6 +169,14 @@ a small canvas when the game starts and draw that picture instead: see `glowSpri
 `render/pickups.js`. `npm run perf 6` (and `DUR_MS=15000 npm run perf 6` for longer flights)
 shows any long frames per level.
 
+## Flight feel
+
+How the plane responds lives in one table, `FEEL` in `flight/run.js`: climb speed, how quickly a
+press or release takes effect, how much of a plane's glide figure becomes sink, speed gained in a
+dive, and how far the picture tilts. `npm run feel` flies a fixed hold-and-release pattern and
+prints the resulting speeds, tilt and response times; run it before and after changing a number,
+then `npm run balance`, because feel changes difficulty.
+
 ## Flight backgrounds
 
 A flight shows one painting per scene (`render/panorama.js`, `drawFlightScenes`). The painting is

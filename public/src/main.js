@@ -29,7 +29,7 @@ import { startMini } from './minigames/mini.js';
 import { loadSlingArt } from './minigames/sling.js';
 import { wireFlightMenu } from './ui/flight-menu.js';
 import { loadMiniGameArt } from './minigames/paint.js';
-import { prepareBackdropArt } from './render/backdrop.js';
+import { prepareBackdropArt, prepareDepthArt } from './render/backdrop.js';
 import { wireMenus } from './ui/menus.js';
 
 // Buttons in the page markup, and the 3-D flight module, reach these by name.
@@ -85,6 +85,7 @@ attachEdenCatalog();
 paintButtonIcons();
 loadCoreArt();
 prepareBackdropArt();
+prepareDepthArt();
 loadSavedGame();
 listenForTouch();
 wireHudButtons();

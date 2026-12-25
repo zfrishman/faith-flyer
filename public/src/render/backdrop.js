@@ -134,30 +134,87 @@ export function prepareBackdropArt() {
   });
 }
 
+// ---- Depth: things that slide past at different speeds, so the world seems to have distance.
+// Each is painted once on a small canvas (see "Gradients on moving things" in ARCHITECTURE.md).
+
+let cloudPic = null;
+function cloudSprite() {
+  if (cloudPic) return cloudPic;
+  const c = document.createElement('canvas');
+  c.width = 320;
+  c.height = 128;
+  const g = c.getContext('2d');
+  const puff = (x, y, r) => {
+    const gr = g.createRadialGradient(x, y - r * 0.2, r * 0.15, x, y, r);
+    gr.addColorStop(0, 'rgba(255,255,255,.95)');
+    gr.addColorStop(0.65, 'rgba(255,255,255,.7)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(x, y, r, 0, 7);
+    g.fill();
+  };
+  puff(90, 78, 46);
+  puff(150, 62, 58);
+  puff(215, 76, 50);
+  puff(262, 88, 34);
+  puff(52, 90, 30);
+  cloudPic = c;
+  return c;
+}
+
+// Where the n-th of `count` things sits on screen for a layer moving at `speed`.
+function slideX(n, count, gap, speed, sw) {
+  const span = Math.max(sw + gap, count * gap);
+  return ((((n * gap - game.cam * speed) % span) + span) % span) - gap * 0.6;
+}
+
+/** Start-up step: paint the depth pictures before any flight needs them. */
+export function prepareDepthArt() {
+  cloudSprite();
+}
+
 export function drawDepth() {
   const sw = worldW(),
-    top = -vOff();
-  const haze = X.createLinearGradient(0, top, 0, top + worldH());
+    top = -vOff(),
+    wh = worldH();
+  const haze = X.createLinearGradient(0, top, 0, top + wh);
   haze.addColorStop(0, 'rgba(255,255,255,.1)');
   haze.addColorStop(0.45, 'rgba(255,236,200,.12)');
   haze.addColorStop(1, 'rgba(255,236,200,0)');
   X.fillStyle = haze;
-  X.fillRect(-30, top, sw + 60, worldH());
-  X.fillStyle = 'rgba(255,255,255,.42)';
-  for (let i = 0; i < 6; i++) {
-    const x = ((((i * 260 - game.cam * 0.22) % (sw + 240)) + (sw + 240)) % (sw + 240)) - 50,
-      y = top + 30 + (i % 3) * 36;
-    X.beginPath();
-    X.ellipse(x, y, 46, 14, 0, 0, 7);
-    X.ellipse(x + 28, y + 4, 30, 12, 0, 0, 7);
-    X.fill();
+  X.fillRect(-30, top, sw + 60, wh);
+  const cloud = cloudSprite();
+  // Far clouds: small, faint and slow. Near clouds: bigger and quicker.
+  X.globalAlpha = 0.34;
+  for (let i = 0; i < 5; i++) {
+    const w = 210 + (i % 3) * 40;
+    X.drawImage(
+      cloud,
+      slideX(i, 5, 430, 0.1, sw) - w / 2,
+      top + wh * (0.06 + ((i * 7) % 5) * 0.045),
+      w,
+      w * 0.4,
+    );
   }
+  X.globalAlpha = 0.5;
+  for (let i = 0; i < 4; i++) {
+    const w = 380 + (i % 2) * 110;
+    X.drawImage(
+      cloud,
+      slideX(i, 4, 760, 0.34, sw) - w / 2,
+      top + wh * (0.12 + ((i * 3) % 4) * 0.085),
+      w,
+      w * 0.4,
+    );
+  }
+  X.globalAlpha = 1;
 }
 
 export function drawForeground() {
   const sw = worldW();
   for (let i = 0; i < 9; i++) {
-    const x = ((((i * 150 - game.cam * 1.2) % (sw + 200)) + (sw + 200)) % (sw + 200)) - 40;
+    const x = slideX(i, 9, 150, 1.2, sw);
     X.fillStyle = i % 2 ? '#3c8a42' : '#2d6a34';
     X.beginPath();
     X.ellipse(x, GY + 4, 34, 16, 0, 0, 7);
@@ -168,6 +225,14 @@ export function drawForeground() {
     X.ellipse(x + 10, GY - 12, 8, 14, 0.4, 0, 7);
     X.fill();
   }
+  // Wisps of mist close to the eye that rush past low down. They suit grass, sand and sea alike.
+  const cloud = cloudSprite();
+  X.globalAlpha = 0.3;
+  for (let i = 0; i < 4; i++) {
+    const w = 620 + (i % 2) * 200;
+    X.drawImage(cloud, slideX(i, 4, 980, 1.8, sw) - w / 2, GY - 40 - (i % 2) * 26, w, w * 0.2);
+  }
+  X.globalAlpha = 1;
 }
 
 /** A landmark standing on the ground at the start of an area. */

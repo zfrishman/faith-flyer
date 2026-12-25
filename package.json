@@ -16,7 +16,8 @@
     "check:live": "node tools/lab/live-check.mjs",
     "perf": "node tools/lab/perf.mjs",
     "world": "node tools/lab/world-snapshot.mjs",
-    "ux": "node tools/lab/ux-audit.mjs"
+    "ux": "node tools/lab/ux-audit.mjs",
+    "feel": "node tools/lab/feel.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

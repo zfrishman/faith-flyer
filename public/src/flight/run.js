@@ -116,6 +116,16 @@ export function launchFrom(a) {
   game.touch = null;
   SFX.twang();
 }
+// How the plane feels in the hand. A glider should float when the finger lifts and lean into
+// a climb when it presses, not flip between a full climb and a full dive.
+const FEEL = {
+  climb: 7.4, // rise speed while holding
+  climbEase: 0.095, // how quickly a press turns into a climb (1 = at once)
+  sink: 0.56, // share of a plane's glide figure that becomes its sink speed
+  sinkEase: 0.06, // how quickly a release turns into a descent
+  diveSpeed: 0.13, // forward speed gained per unit of descent (and lost per unit of climb)
+  tilt: 0.62, // how much of the true flight angle the picture leans
+};
 // Extra fuel burned per second while flying through desert heat.
 const HEAT_FUEL_DRAIN = 4;
 
@@ -125,19 +135,20 @@ export function step(k, dt) {
     climbing = powered && (hold || game.P.assist > 0);
   const hpF = game.P.hpMax ? Math.max(0, Math.min(1, game.P.hp / game.P.hpMax)) : 1;
   if (powered) {
-    const spd = speed() + (game.P.boost > 0 ? 1.6 : 0);
+    // Diving trades height for speed and climbing gives some back.
+    const spd = speed() + (game.P.boost > 0 ? 1.6 : 0) + game.P.vy * FEEL.diveSpeed;
     game.P.vx += (spd - game.P.vx) * 0.08 * k;
   } else game.P.vx += (3.2 - game.P.vx) * 0.035 * k;
   const climbMul = 0.7 + 0.3 * hpF;
   const base = planeBase(G.fly),
     wingN = G.up.wings || 0;
   const target = climbing
-    ? -10.4 * climbMul
+    ? -FEEL.climb * climbMul
     : powered
-      ? Math.max(base.glideFloor || 5.2, base.glide - wingN * 0.4)
+      ? Math.max(base.glideFloor || 5.2, base.glide - wingN * 0.4) * FEEL.sink
       : Math.max(1.2, (base.deadGlide || 2.35) - wingN * 0.08);
   const steer = game.P.wobT > 0 ? 0.42 : 1;
-  game.P.vy += (target - game.P.vy) * (climbing ? 0.22 : powered ? 0.2 : 0.1) * k * steer;
+  game.P.vy += (target - game.P.vy) * (climbing ? FEEL.climbEase : powered ? FEEL.sinkEase : 0.1) * k * steer;
   const vmax = powered ? 11.4 : 2.6;
   game.P.vy = Math.max(-vmax, Math.min(vmax, game.P.vy));
   if (!powered && game.P.vy < 0) game.P.vy += (0.25 - game.P.vy) * 0.14 * k;
@@ -197,20 +208,10 @@ export function step(k, dt) {
       });
     }
   }
-  if (game.P.puffs)
-    game.P.puffs = game.P.puffs.filter((p) => {
-      p.a -= dt * (p.spark ? 1.5 : 1);
-      p.x += p.vx || 0;
-      p.y += (p.vy || 0) - (p.spark ? 6 : 14) * dt;
-      if (p.vx) {
-        p.vx *= 0.96;
-        p.vy *= 0.96;
-      }
-      return p.a > 0;
-    });
+  driftPuffs(dt);
   checkHazards();
   const wob = (1 - hpF) * Math.sin(game.t * 0.2) * 0.1;
-  const want = Math.max(-0.75, Math.min(0.68, Math.atan2(game.P.vy, Math.max(3.2, game.P.vx))));
+  const want = Math.max(-0.5, Math.min(0.46, Math.atan2(game.P.vy, Math.max(3.2, game.P.vx)) * FEEL.tilt));
   game.P.ang += (want + wob - game.P.ang) * 0.16 * k;
   const gy = GY;
   if (game.P.y > gy) {
@@ -222,6 +223,20 @@ export function step(k, dt) {
       SFX.bump();
     } else startBump();
   }
+}
+// Smoke, dust and sparks left behind the plane fade and float away.
+function driftPuffs(dt) {
+  if (!game.P.puffs) return;
+  game.P.puffs = game.P.puffs.filter((p) => {
+    p.a -= dt * (p.spark ? 1.5 : 1);
+    p.x += p.vx || 0;
+    p.y += (p.vy || 0) - (p.spark ? 6 : 14) * dt;
+    if (p.vx) {
+      p.vx *= 0.96;
+      p.vy *= 0.96;
+    }
+    return p.a > 0;
+  });
 }
 export function stormMode(it) {
   const cyc = (game.t / 60 + it.phase) % it.period;
@@ -244,6 +259,9 @@ function hurt(kind) {
   game.P.screenShake = 12;
   game.P.flash = 0;
   game.P.wobT = kind === 'storm' ? 0.7 : 0.28;
+  // The knock is visible: the nose is thrown up and the plane drops a little.
+  game.P.ang -= 0.55;
+  game.P.vy += 1.6;
   game.P.hits = (game.P.hits || 0) + 1;
   game.P.last = kind;
   if (!game.P.puffs) game.P.puffs = [];
@@ -328,6 +346,17 @@ function startBump() {
       rot: 0.2,
     },
   ];
+  // A puff of dust where it touches down.
+  if (!game.P.puffs) game.P.puffs = [];
+  for (let i = 0; i < 7; i++)
+    game.P.puffs.push({
+      x: game.P.x - 30 + i * 12,
+      y: GY - 4,
+      vx: (i - 3) * 0.9,
+      vy: -0.6 - (i % 3) * 0.5,
+      a: 0.8,
+      c: '#e9dcc0',
+    });
   game.P.stars = [];
   for (let i = 0; i < 6; i++)
     game.P.stars.push({
@@ -338,6 +367,7 @@ function startBump() {
 }
 export function stepBump(k, dt) {
   game.P.bump += dt;
+  driftPuffs(dt);
   game.P.y = GY - Math.abs(Math.sin(Math.min(1.2, game.P.bump) * 6)) * Math.max(0, 96 - game.P.bump * 55);
   game.P.ang = Math.sin(game.P.bump * 5) * 0.5;
   game.P.vx *= Math.pow(0.88, k);

@@ -241,7 +241,7 @@ export const LEVELS = [
     key: 'jericho',
     // Banners and falling stones sit right on the usual flight line here, so keep them further
     // apart than the ramp would: a player who never dodges was failing four flights in a row.
-    hazGap: 430,
+    hazGap: 400,
     n: 'Jericho',
     bg: 5,
     play: 1,
@@ -497,7 +497,7 @@ LEVELS.forEach((L, i) => {
   // Stays easy for the first few stories, then widens faster.
   if (L.fuelSpread == null) L.fuelSpread = +(0.13 + 0.14 * Math.pow(ramp, 1.6)).toFixed(3);
   if (!L.fuelGap) L.fuelGap = [Math.round(190 + 30 * ramp), Math.round(300 + 80 * ramp)];
-  if (!L.hazGap) L.hazGap = Math.round(440 - 160 * ramp);
+  if (!L.hazGap) L.hazGap = Math.round(370 - 150 * ramp);
 });
 
 /** Index of the last level. */

@@ -176,7 +176,7 @@ export function placeStoryHaz(id) {
           w: 150,
           pow: 1,
         });
-      m += Math.max(200, L.hazGap - si * 20);
+      m += Math.max(170, L.hazGap - si * 20);
       step++;
     }
   });
