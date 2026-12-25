@@ -59,7 +59,7 @@ button:disabled{background:#cfc3ae;box-shadow:0 6px 0 #b3a690;color:#fff}
 .traildot{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid #5a3b16;vertical-align:-3px}
 body.compact .hist .era{min-height:96px;font-size:12px}
 body.compact .hist .era img{height:48px}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 96px);transform:translateX(-50%);background:#fff8e4;border:2px solid #e6c98a;border-radius:16px;padding:6px 16px;font-size:clamp(18px,3vw,26px);font-weight:bold;color:#5a3b16;display:none;z-index:20;pointer-events:none;max-width:min(92vw,calc(100vw - 2*env(safe-area-inset-left) - 24px));text-align:center}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 96px);transform:translateX(-50%);background:#fff8e4;border:2px solid #e6c98a;border-radius:16px;padding:6px 16px;font-size:clamp(18px,3vw,26px);font-weight:bold;color:#5a3b16;opacity:0;will-change:opacity;z-index:20;pointer-events:none;max-width:min(92vw,calc(100vw - 2*env(safe-area-inset-left) - 24px));text-align:center}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40}
 #flash.go{animation:ffflash .28s ease-out}
 @keyframes ffflash{0%{opacity:.9}100%{opacity:0}}
@@ -245,7 +245,7 @@ body.compact .chestsvg{width:26px;height:26px}
 <button id="flymenu" type="button" aria-label="Menu">Menu</button>
 <div class="ui" id="flightmenu"><div class="card"><h2>Menu</h2><p>The sky will wait.</p><button class="g xl" type="button" id="fmresume">Resume</button><button class="xl" type="button" id="fmrestart">Restart level</button><button class="b xl" type="button" id="fmmap">Level map</button><button class="xl" type="button" id="fmhome">Planes / Home</button></div></div>
 <button id="mgback" type="button" data-leave="1" aria-label="Back to the chest">Back</button>
-<div id="toast"></div><div id="flash"></div>
+<div id="toast">&nbsp;</div><div id="flash"></div>
 <div id="grabtip">Grab the gold ✨ &nbsp; Steer around the rest ⚠️ <button type="button" onclick="hideGrab()">OK</button></div>
 <div id="hint">📱 Tip: tap <b>Share</b> <span style="font-size:24px">⬆️</span> then <b>Add to Home Screen</b> to play full-screen! <button onclick="hideHint()">OK</button></div>
 <script type="module" src="src/main.js"></script><script>

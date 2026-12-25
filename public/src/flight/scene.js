@@ -1,6 +1,6 @@
 import { activeScene } from '../core/scenes.js';
 import { game } from '../core/state.js';
-import { C, H, X, vOff, vScale, worldH, worldW } from '../core/view.js';
+import { C, H, X, vOff, worldH, worldW } from '../core/view.js';
 import { AREA_M, LEVEL_M, M } from '../data/constants.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
 import { AREAS } from '../data/collections.js';
@@ -80,8 +80,6 @@ export function draw() {
         X.scale(1.85, 1.85);
         X.translate(-(sp0.x - game.cam), -sp0.y);
       }
-      X.shadowColor = 'rgba(16,24,40,.28)';
-      X.shadowBlur = 2 / vScale();
     }
     if (it.k === 'b' && !it.got) heart(x, it.y, 13);
     else if (it.k === 'f' && !it.got) drawCan(x, it.y);
@@ -414,7 +412,8 @@ function noteScene(dt) {
   if (game.sceneNote.t > 0) game.sceneNote.t -= dt;
 }
 function fuelTip() {
-  if (G.fuelTip || game.st !== 'fly') return;
+  // One tip at a time: the first-flight card goes first.
+  if (G.fuelTip || !G.grabTip || game.st !== 'fly') return;
   const sw = worldW();
   for (const it of game.things) {
     if (it.k !== 'f' || it.got) continue;

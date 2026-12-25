@@ -19,7 +19,7 @@ export function show(id) {
   }
   if ($('grabtip')) $('grabtip').style.display = 'none';
   // A message from the flight must not sit on top of a screen that has just opened.
-  if (id) $('toast').style.display = 'none';
+  if (id) $('toast').style.opacity = 0;
   fuelHud();
   if (typeof syncFlyMenu === 'function') syncFlyMenu();
   if (id === 'title') syncTitle();
@@ -28,12 +28,14 @@ export function show(id) {
 let toastT;
 
 /** Shows a short message below the HUD. Teaching tips pass a longer time, in milliseconds. */
+// The toast is always in the page and only fades in and out. Adding and removing it over the
+// game canvas made the browser rebuild its layers, which stalled a flight for 0.1-0.2 s.
 export function toast(msg, ms = 1800) {
   const el = $('toast');
   el.textContent = msg;
-  el.style.display = 'block';
+  el.style.opacity = 1;
   clearTimeout(toastT);
-  toastT = setTimeout(() => (el.style.display = 'none'), ms);
+  toastT = setTimeout(() => (el.style.opacity = 0), ms);
 }
 
 export function hud() {

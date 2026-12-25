@@ -117,6 +117,13 @@ the title screen is showing. Never edit `sw.js` by hand.
 
 ## Known debts
 
+- One stall of 0.1-0.2 s can still happen once per session in a flight (seen on Eden about
+  390 m in, and on Red Sea when the first spray burst appears). A browser trace shows the
+  graphics driver building a drawing pipeline the first time a new kind of draw is used; no
+  script, image or page work is involved. A warm-up pass during the aim phase that draws one
+  of everything the level can show would move the cost to a moment when nothing is moving.
+  `npm run perf 6` reproduces it.
+
 - Plane-specific drawing in `render/plane.js` still switches on the plane's number
   (`flyN === 12`); it should move onto the plane records like the flight numbers did.
 - `render/hazards.js` and `flight/world.js` are large. Each hazard's placement, behaviour

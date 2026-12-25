@@ -30,7 +30,11 @@ await cdp.send('Profiler.enable');
 await cdp.send('Profiler.start');
 console.log(`CPU slowed ${slow}x, 844x390 at 2x pixels. Budget per frame at 60 fps: 16.7 ms`);
 console.log('level        median   95%    worst   frames>16.7ms  long gaps(>33ms)');
-for (let lv = 0; lv < 10; lv++) {
+// A player spends a few seconds on the title screen; start-up work finishes in that time.
+await page.waitForTimeout(Number(process.env.SETTLE_MS || 4000));
+const first = Number(process.env.FIRST || 0); // FIRST=n starts with a different level
+for (let n = 0; n < 10; n++) {
+  const lv = (n + first) % 10;
   await page.evaluate((i) => window.startLevel(i), lv);
   await page.waitForTimeout(600);
   await page.mouse.move(420, 200);
