@@ -5,7 +5,8 @@ import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
+// The site is the top folder of the repository, exactly as GitHub Pages publishes it.
+const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT) || 4517;
 const TYPES = {
   '.html': 'text/html; charset=utf-8',

@@ -4,17 +4,16 @@ import globals from 'globals';
 export default [
   {
     ignores: [
-      'public/vendor/**',
-      'public/sw.js',
+      'vendor/**',
+      'sw.js',
       'node_modules/**',
       'test-results/**',
       'tools/migrate/**',
-      'handoff/**',
     ],
   },
   js.configs.recommended,
   {
-    files: ['public/**/*.js'],
+    files: ['src/**/*.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',

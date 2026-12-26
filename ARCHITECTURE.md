@@ -8,13 +8,13 @@ change, and update it when the structure changes.
 - **No framework, no build step.** Plain JavaScript modules, Canvas 2D for the game,
   three.js for the 3-D bonus flights, synthesised sound. Keep it that way: it is why the
   game is small, free to host and easy to debug.
-- **One page.** `public/index.html` holds the markup and CSS. All behaviour is in
-  `public/src/`.
+- **One page.** `index.html` holds the markup and CSS. All behaviour is in
+  `src/`.
 - **Start-up is explicit.** `src/main.js` imports every module and then runs a short,
   ordered list of start-up steps. Nothing else runs at import time except registering a
   scene (see below).
 
-## Folders in `public/src/`
+## Folders in `src/`
 
 | Folder       | Purpose                                                                                                                                                                                | May import from                                                 |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -169,7 +169,7 @@ address has a different save, so the address must not change.
 
 ## Offline and updates
 
-`tools/build-sw.mjs` writes `public/sw.js` with a fingerprint of every published file.
+`tools/build-sw.mjs` writes `sw.js` with a fingerprint of every published file.
 A small core is stored at install; everything else is stored the first time it is used and
 topped up in the background, so the game ends up fully playable offline. When files change,
 only the changed ones are downloaded again, and the new version is switched in only while
@@ -177,12 +177,13 @@ the home screen (the map) is showing. Never edit `sw.js` by hand.
 
 ## Publishing
 
-Publish only with `npm run deploy`. It runs the checks, then `tools/deploy.mjs`, which refuses
-unless `.firebaserc`, `firebase.json` (`hosting.site`) and the page title all say Faith Flyer,
-names the project and site on the command line, and confirms the live page afterwards.
-Never run `firebase deploy` by hand: the Firebase CLI remembers an active project per folder,
-a parent folder's choice applies to everything inside it, and a bare deploy from here once
-published this game over another site.
+GitHub Pages publishes the top folder of `main` at https://zfrishman.github.io/faith-flyer/;
+a push or merge to `main` is the release. That is why the game's files (`index.html`, `css/`,
+`src/`, `art/`, `vendor/`, `sw.js`) sit at the top of the repository beside the tools and
+tests, and why `sw.js` is committed: nothing runs on the way to the site. `.nojekyll` tells
+Pages to publish the files as they are. `tools/hooks/pre-commit` rebuilds `sw.js` at every
+commit (`git config core.hooksPath tools/hooks`); run `npm run check` before pushing.
+The address must not change: a player's progress is kept by the browser under that address.
 
 ## Planes
 
@@ -270,7 +271,7 @@ strip-scrolling code is in the history (commit before this section was added) if
 ## Menus
 
 - **Styles for the Workshop, Games, Flight Report and the turn-your-tablet card are in
-  `public/css/menus.css`.** Its base sizes are for a tablet held sideways; a phone held
+  `css/menus.css`.** Its base sizes are for a tablet held sideways; a phone held
   sideways is short rather than narrow, so the phone rules sit under `(max-height:520px)`.
 - **Every menu has one way out, Home, in its top-left corner; it leads to the map.** Build the
   bar with `menuBar(middle)` from `ui/menu-nav.js`; the button carries `data-go="home"` and one

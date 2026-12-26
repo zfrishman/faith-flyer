@@ -2,7 +2,7 @@
 // Checks the published site the way a player meets it: first visit, a flight, a 3-D flight,
 // then again with no connection. Usage: node tools/lab/live-check.mjs [url]
 import { chromium } from '@playwright/test';
-const url = process.argv[2] || 'https://faith-flyer-game.web.app/';
+const url = process.argv[2] || 'https://zfrishman.github.io/faith-flyer/';
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 900, height: 420 } });
 const page = await ctx.newPage();

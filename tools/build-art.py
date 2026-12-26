@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn the master art into the small WebP files the game ships.
 
-  art-src/masters/**/*.png|jpg   ->   public/art/**/*.webp   (same name, same folders)
+  art-src/masters/**/*.png|jpg   ->   art/**/*.webp   (same name, same folders)
 
 Masters are the full-quality originals and are never deployed. Run this after
 adding or changing a master:
@@ -17,7 +17,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTERS = ROOT / "art-src" / "masters"
-OUT = ROOT / "public" / "art"
+OUT = ROOT / "art"
 
 # Sprites with see-through edges need a little more quality than full-frame paintings.
 QUALITY_SPRITE = 86

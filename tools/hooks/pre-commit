@@ -1,0 +1,6 @@
+#!/bin/sh
+# Rebuilds sw.js (the offline worker's list of files) and includes it in the commit, so the
+# published game never ships a list that does not match its files.
+# Turn it on once per checkout:  git config core.hooksPath tools/hooks
+node tools/build-sw.mjs >/dev/null || exit 1
+git add sw.js

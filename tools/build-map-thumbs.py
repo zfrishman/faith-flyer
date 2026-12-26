@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the small square pictures the Level Map shows at each story stop.
 
-  public/art/<scene painting>.webp   ->   public/art/map/<level key>.webp
+  art/<scene painting>.webp   ->   art/map/<level key>.webp
 
 The scene paintings are 1280x720 and 100-200 KB each; the map needs ten at once, so it gets
 its own small crops instead. Each row of STOPS names the painting that best says "this is
@@ -17,7 +17,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-ART = ROOT / "public" / "art"
+ART = ROOT / "art"
 OUT = ART / "map"
 SIZE = 320  # shown at up to about 180 CSS px across, so sharp on a 2x screen
 QUALITY = 68

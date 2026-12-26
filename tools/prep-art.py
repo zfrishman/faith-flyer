@@ -2,7 +2,7 @@
 """Prepare Faith Flyer art: compress backgrounds and crop transparent plane sprites.
 
 Reads the painted sheets in art-src/sheets and writes:
-  public/art/bg-*.webp, end-*.webp      full scenes, ready for the game
+  art/bg-*.webp, end-*.webp      full scenes, ready for the game
   art-src/masters/*.png                 cut-out sprites (planes, animals, trophies)
 
 Sprites are masters: run tools/build-art.py afterwards to ship them as WebP.
@@ -13,7 +13,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "art-src" / "sheets"
-OUT = ROOT / "public" / "art"
+OUT = ROOT / "art"
 MASTERS = ROOT / "art-src" / "masters"
 
 SCENES = {

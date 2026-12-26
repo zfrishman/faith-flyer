@@ -1,6 +1,6 @@
-public/vendor/
-public/sw.js
-public/index.html
+vendor/
+sw.js
+index.html
 node_modules/
 test-results/
 package-lock.json

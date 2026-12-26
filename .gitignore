@@ -1,6 +1,4 @@
-.firebase/
 *.log
 node_modules/
 test-results/
 playwright-report/
-public/sw.js

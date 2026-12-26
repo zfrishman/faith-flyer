@@ -1,16 +1,23 @@
 #!/usr/bin/env node
-// Writes public/sw.js: the offline worker plus a fingerprint of every shipped file.
+// Writes sw.js: the offline worker plus a fingerprint of every file the game ships.
 //
-// Run automatically before every deploy (see "predeploy" in firebase.json) and by
-// `npm run build`. Nothing here is edited by hand: add or change a file under
-// public/ and the list, and the players' update, follow from its contents.
+// The site is published by GitHub Pages straight from the top folder of `main`, with no
+// build step there, so sw.js is committed. `npm run build` and `npm test` rewrite it, and
+// the pre-commit hook (tools/hooks/pre-commit) does too, so it cannot be committed stale.
+// Nothing here is edited by hand: add or change a game file and the list, and the players'
+// update, follow from its contents.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PUBLIC = join(ROOT, 'public');
+const PUBLIC = ROOT;
+
+// What the game ships. Everything else in the repository (tools, tests, art masters) is
+// not part of the game and is left out of the worker.
+const SHIPPED_DIRS = ['art', 'css', 'src', 'vendor'];
+const SHIPPED_FILES = ['index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 // Files the game cannot start without. They are downloaded together at install.
 // Everything else is fetched the first time it is needed, then kept for offline play.
@@ -27,7 +34,11 @@ function walk(dir) {
 }
 
 const files = {};
-for (const full of walk(PUBLIC).sort()) {
+const shipped = [
+  ...SHIPPED_FILES.map((f) => join(PUBLIC, f)),
+  ...SHIPPED_DIRS.flatMap((d) => walk(join(PUBLIC, d))),
+];
+for (const full of shipped.sort()) {
   const path = relative(PUBLIC, full).split('\\').join('/');
   if (path === 'sw.js') continue;
   files[path] = createHash('sha256').update(readFileSync(full)).digest('hex').slice(0, 12);
@@ -42,7 +53,7 @@ for (const path of Object.keys(files).filter((p) => /\.(html|js)$/.test(p) && !p
   }
 }
 if (missing.size) {
-  console.error('Art named in the code but not found in public/:\n  ' + [...missing].join('\n  '));
+  console.error('Art named in the code but not found in art/:\n  ' + [...missing].join('\n  '));
   process.exit(1);
 }
 for (const p of CORE)
