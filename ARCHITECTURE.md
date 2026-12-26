@@ -133,6 +133,30 @@ The player picks Gentle, Steady or Brave on the home screen, at any time between
   more than `hazGap` and `damage`: compare the rows with each other, and play Brave by hand.
   `tests/difficulty.spec.mjs` holds Steady to the base numbers.
 
+## Stars, score and what is in the sky
+
+- **Three stars per story, per difficulty** (`STAR` in `core/save.js`): reach the gate; gather
+  `BLESS_SHARE` (60%) of the story's blessings in one flight; catch the story's star and carry
+  it to the gate. Saved as bits in `G.rate[levelKey][difficultyId]` and never taken away
+  (`recordStars`, `starBits`, `bestStars`, `totalStars`). `G.hi[levelKey]` is the best score:
+  the blessings one flight to the gate earned (`recordScore`, `bestScore`).
+- **During a flight** `game.blessAll` is what every blessing placed is worth, `game.blessGot`
+  what has been gathered, `game.star` 0 not caught, 1 carried, 2 dropped. A bump drops the
+  star unless the difficulty has `keepStar` (Gentle). `startCut` in `flight/finish.js` works
+  out the stars and puts what the flight earned in `game.result` for the finish card.
+- **Story planes are prizes.** Planes with a `story` in `data/planes.js` are not sold: three
+  stars in that story on any one difficulty win it (the Chariot of Fire takes
+  `CHARIOT_STARS` stars in all). `G.owned` is the last Workshop plane bought, `G.gift` the
+  story planes won; ask `ownsPlane(i)`. A story plane flies with the numbers of the best
+  plane bought (`fliesLike`), so winning one early does not upset the tuning.
+- **What a flight places** (`flight/world.js`): blessings in formations, fuel lamps, two
+  healing gifts, the power-ups of `powerUpsOf(id)` (rainbow from story 1, shield from 3,
+  magnet from 6), the star at `STAR_M`, and `TREASURES_PER_FLIGHT` of the story's treasures,
+  a different handful each flight (`thinTreasures`, turned by `G.flights`).
+- **Every story has the same shape**: `LEVEL_SHAPE` stretches or squeezes hazard gaps in each
+  of the four scenes: calm opening, one hazard taught, challenge stretch, easy run-in.
+- `npm run balance` prints, per flight, the share of blessings gathered and the stars earned.
+
 ## Offline and updates
 
 `tools/build-sw.mjs` writes `public/sw.js` with a fingerprint of every published file.

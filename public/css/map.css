@@ -625,3 +625,43 @@
     display: none;
   }
 }
+
+/* ---- Stars ---------------------------------------------------------------------------
+   A finished stop shows its three stars for the difficulty chosen on the switch, in that
+   difficulty's metal (bronze, silver, gold); a star not yet won is a pale outline. */
+#map .stopinfo {
+  flex-direction: column;
+  gap: 1px;
+}
+#map .stopstars {
+  display: inline-flex;
+  gap: 2px;
+}
+#map .stopstars i {
+  display: inline-flex;
+}
+#map .stopstars .mapstar {
+  width: 1.45em;
+  height: 1.45em;
+  fill: rgba(255, 255, 255, 0.55);
+  stroke: #b9a682;
+}
+#map .stopstars.medal1 .on .mapstar {
+  fill: #cd7f32;
+  stroke: #8a5220;
+}
+#map .stopstars.medal2 .on .mapstar {
+  fill: #a9b8c8;
+  stroke: #56657a;
+}
+#map .stopstars.medal3 .on .mapstar {
+  fill: #f5b324;
+  stroke: #b97a10;
+}
+#map .stopbest {
+  font-size: 0.86em;
+}
+#map .stopinfo.stopgo,
+#map .lock .stopinfo {
+  flex-direction: row;
+}

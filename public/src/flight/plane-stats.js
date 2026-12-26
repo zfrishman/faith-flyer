@@ -1,5 +1,5 @@
 import { ARMOR_MAX, TANK_MAX, planeBase } from '../data/planes.js';
-import { G, chosenDifficulty } from '../core/save.js';
+import { G, chosenDifficulty, fliesLike } from '../core/save.js';
 import { game } from '../core/state.js';
 
 /**
@@ -14,7 +14,7 @@ export function latchDifficulty() {
 }
 
 export function speed() {
-  return (planeBase(G.fly).speed + G.up.engine * 0.7) * flightDiff().speed;
+  return (planeBase(fliesLike(G.fly)).speed + G.up.engine * 0.7) * flightDiff().speed;
 }
 
 /** Fuel burned is multiplied by this. */
@@ -33,11 +33,11 @@ export function fuelR() {
 }
 
 export function tankSize() {
-  return planeBase(G.fly).fuel + Math.min(TANK_MAX, G.up.fuel) * 40;
+  return planeBase(fliesLike(G.fly)).fuel + Math.min(TANK_MAX, G.up.fuel) * 40;
 }
 
 export function hpSize() {
-  return planeBase(G.fly).hearts + Math.min(ARMOR_MAX, G.up.armor || 0) * 10;
+  return planeBase(fliesLike(G.fly)).hearts + Math.min(ARMOR_MAX, G.up.armor || 0) * 10;
 }
 
 export function hitFraction() {

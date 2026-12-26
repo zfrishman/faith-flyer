@@ -649,3 +649,140 @@ export function drawRainbow(it, x) {
     X.fill();
   }
 }
+
+// ---- the star, and the two later power-ups ----
+
+function starPath(x, y, r) {
+  X.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5,
+      q = i % 2 ? r * 0.46 : r;
+    i
+      ? X.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q)
+      : X.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+  }
+  X.closePath();
+}
+
+/** A five-point star in the story's one star colour, with a dark edge so it reads on any sky. */
+function paintStar(x, y, r, dim) {
+  starPath(x, y, r);
+  X.fillStyle = dim ? 'rgba(255,255,255,.5)' : '#ffd23c';
+  X.strokeStyle = dim ? 'rgba(90,70,30,.6)' : '#8a5a08';
+  X.lineWidth = Math.max(2, r * 0.12);
+  X.lineJoin = 'round';
+  X.stroke();
+  X.fill();
+  if (dim) return;
+  starPath(x - r * 0.08, y - r * 0.1, r * 0.5);
+  X.fillStyle = 'rgba(255,250,210,.75)';
+  X.fill();
+}
+
+/** The star of a story: large, slowly turning rays behind it, and a gentle bob. */
+export function drawStarGift(it, x) {
+  const y = it.y + Math.sin(game.t * 0.07) * 6;
+  drawRays('big', x, y, 140);
+  paintStar(x, y, 58);
+}
+
+/** The star riding above the plane while it is being carried home. */
+export function drawCarriedStar() {
+  if (game.star !== 1 || !game.P) return;
+  const x = game.P.x - game.cam - 6,
+    y = game.P.y - 74 + Math.sin(game.t * 0.12) * 4;
+  paintStar(x, y, 20);
+}
+
+/** The shield power-up: a blue bubble with a shield in it. */
+export function drawShieldGift(it, x) {
+  const y = it.y + Math.sin(game.t * 0.08 + 1) * 5;
+  drawRays('big', x, y, 100);
+  X.fillStyle = 'rgba(120,190,255,.45)';
+  X.strokeStyle = '#2f7ec4';
+  X.lineWidth = 4;
+  X.beginPath();
+  X.arc(x, y, 46, 0, 7);
+  X.fill();
+  X.stroke();
+  X.fillStyle = '#2f7ec4';
+  X.strokeStyle = '#fff';
+  X.lineWidth = 3;
+  X.beginPath();
+  X.moveTo(x, y - 28);
+  X.lineTo(x + 24, y - 18);
+  X.quadraticCurveTo(x + 24, y + 14, x, y + 30);
+  X.quadraticCurveTo(x - 24, y + 14, x - 24, y - 18);
+  X.closePath();
+  X.fill();
+  X.stroke();
+}
+
+/** The bubble round the plane while the shield lasts; it blinks as it runs out. */
+export function drawShieldBubble() {
+  const P = game.P;
+  if (!P || !(P.shield > 0)) return;
+  if (P.shield < 3 && (game.t | 0) % 14 < 5) return;
+  const x = P.x - game.cam,
+    y = P.y;
+  X.save();
+  X.fillStyle = 'rgba(120,190,255,.2)';
+  X.strokeStyle = 'rgba(60,140,220,.9)';
+  X.lineWidth = 4;
+  X.beginPath();
+  X.ellipse(x, y, 104, 70, 0, 0, 7);
+  X.fill();
+  X.stroke();
+  X.strokeStyle = 'rgba(255,255,255,.8)';
+  X.lineWidth = 3;
+  X.beginPath();
+  X.ellipse(x, y, 92, 58, 0, Math.PI * 1.1, Math.PI * 1.45);
+  X.stroke();
+  X.restore();
+}
+
+/** The magnet power-up: a red horseshoe magnet with silver tips. */
+export function drawMagnetGift(it, x) {
+  const y = it.y + Math.sin(game.t * 0.08 + 2) * 5;
+  drawRays('big', x, y, 100);
+  X.save();
+  X.translate(x, y);
+  X.rotate(-0.5);
+  X.lineCap = 'butt';
+  X.strokeStyle = '#7a1414';
+  X.lineWidth = 26;
+  X.beginPath();
+  X.moveTo(-24, 30);
+  X.lineTo(-24, -4);
+  X.arc(0, -4, 24, Math.PI, 0);
+  X.lineTo(24, 30);
+  X.stroke();
+  X.strokeStyle = '#e2334a';
+  X.lineWidth = 19;
+  X.stroke();
+  X.fillStyle = '#e8ecf2';
+  X.strokeStyle = '#5c6570';
+  X.lineWidth = 2.5;
+  for (const sx of [-1, 1]) {
+    X.beginPath();
+    X.rect(sx * 24 - 11.5, 18, 23, 14);
+    X.fill();
+    X.stroke();
+  }
+  X.restore();
+}
+
+/** A ring pulsing out from the plane while the magnet lasts. */
+export function drawMagnetRing() {
+  const P = game.P;
+  if (!P || !(P.mag > 0)) return;
+  const k = (((game.t * 0.02) % 1) + 1) % 1;
+  X.save();
+  X.globalAlpha = (1 - k) * 0.5;
+  X.strokeStyle = '#e2334a';
+  X.lineWidth = 4;
+  X.beginPath();
+  X.arc(P.x - game.cam, P.y, 60 + k * 230, 0, 7);
+  X.stroke();
+  X.restore();
+}

@@ -1,7 +1,8 @@
 import { $ } from '../core/view.js';
-import { PLANES } from '../data/planes.js';
+import { PLANES, SHOP_LAST } from '../data/planes.js';
+import { LEVELS } from '../data/levels.js';
 import { STORIES } from '../data/stories.js';
-import { G } from '../core/save.js';
+import { CHARIOT_STARS, G, ownsPlane, totalStars } from '../core/save.js';
 import { show } from './hud.js';
 import { openCollection } from './collection.js';
 
@@ -9,9 +10,15 @@ export { trophyNote } from './collection.js';
 
 export function historyHTML() {
   return PLANES.map((p, i) => {
-    const own = i <= (G.owned | 0),
+    const own = ownsPlane(i),
       on = i === (G.fly | 0);
     const verse = p.verse ? `<span class="pv">"${p.verse}"<br>${p.ref}</span>` : '';
+    if (!own && i > SHOP_LAST) {
+      // A story plane is won, not bought: say how.
+      const L = LEVELS.find((x) => x.key === p.story);
+      const how = L ? `Win 3 stars in ${L.n}` : `Win ${CHARIOT_STARS} stars (you have ${totalStars()})`;
+      return `<button type="button" class="era lock prize" onclick="pickPlane(${i})" aria-label="${p.name}. ${how}."><img src="${p.src}" alt=""><b>${p.name}</b><span class="howto">⭐ ${how}</span></button>`;
+    }
     if (!own)
       return `<button type="button" class="era lock" onclick="pickPlane(${i})" aria-label="Locked ${p.name}"><span class="q">🔒</span><b>${p.name}</b>${verse}</button>`;
     return `<button type="button" class="era${on ? ' on' : ''}" onclick="pickPlane(${i})" aria-label="Fly ${p.name}"><img src="${p.src}" alt="">${on ? '<em>✓ Flying</em>' : ''}<b>${p.name}</b>${verse}</button>`;

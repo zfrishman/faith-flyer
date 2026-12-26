@@ -129,7 +129,7 @@ body.compact #slim .cluster {
   align-items: center;
   gap: 4px;
   height: calc(var(--btn) * 0.72);
-  padding: 0 calc(var(--btn) * 0.22);
+  padding: 0 calc(var(--btn) * 0.17);
   box-sizing: border-box;
   border-radius: 999px;
   border: 2px solid #e6c98a;
@@ -386,4 +386,147 @@ body.compact #toast {
 }
 body.compact.tip-on #toast {
   top: calc(max(4px, env(safe-area-inset-top)) + 114px);
+}
+
+/* ---- Stars in the air ------------------------------------------------------------------
+   Beside the blessing count: one star that fills from the bottom as blessings are gathered
+   and turns gold when there are enough, and one that lights when the story's star is caught
+   and goes dark with a line through it if a bump shakes it loose. */
+#hudstars {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 3px;
+}
+#hudstars .hs {
+  --p: 0%;
+  width: var(--fs);
+  height: var(--fs);
+  clip-path: polygon(50% 2%, 63% 35%, 98% 38%, 71% 60%, 80% 96%, 50% 76%, 20% 96%, 29% 60%, 2% 38%, 37% 35%);
+  background: linear-gradient(to top, #f0a51a var(--p), #cdbf9f var(--p));
+}
+#hudstars .hs[data-s='on'] {
+  background: #f5b324;
+  animation: hspop 0.5s ease-out;
+}
+#hudstars .hs[data-s='off'] {
+  background: #cdbf9f;
+}
+#hudstars .hs[data-s='lost'] {
+  background: linear-gradient(135deg, #b8ab8f 44%, #7a4a2a 44%, #7a4a2a 56%, #b8ab8f 56%);
+}
+@keyframes hspop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.7);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hudstars .hs[data-s='on'] {
+    animation: none;
+  }
+}
+
+/* ---- Stars on the finish card ----------------------------------------------------------
+   Three big stars, each with one word saying what it is for. Won on this flight: bright, in
+   the difficulty's metal. Won before: the same metal, quieter. Not yet: a pale outline. */
+.fresult {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px clamp(16px, 4vw, 44px);
+  margin: 2px 0;
+}
+.fresult .bigstat {
+  margin: 0;
+}
+.fstars {
+  display: flex;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 20px);
+}
+.fstar small {
+  font-size: 14px;
+}
+.fstar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 15px;
+  color: #7a5a2c;
+}
+.fstar svg {
+  width: clamp(38px, 7.5vh, 60px);
+  height: clamp(38px, 7.5vh, 60px);
+  fill: rgba(255, 255, 255, 0.6);
+  stroke: #b9a682;
+  stroke-width: 1.4px;
+  stroke-linejoin: round;
+}
+.fstars.medal1 .on svg,
+.fstars.medal1 .kept svg {
+  fill: #cd7f32;
+  stroke: #8a5220;
+}
+.fstars.medal2 .on svg,
+.fstars.medal2 .kept svg {
+  fill: #a9b8c8;
+  stroke: #56657a;
+}
+.fstars.medal3 .on svg,
+.fstars.medal3 .kept svg {
+  fill: #f5b324;
+  stroke: #b97a10;
+}
+.fstar.kept svg {
+  opacity: 0.55;
+}
+.fstar.on svg {
+  animation: hspop 0.6s ease-out backwards;
+}
+.fstar.on:nth-child(2) svg {
+  animation-delay: 0.25s;
+}
+.fstar.on:nth-child(3) svg {
+  animation-delay: 0.5s;
+}
+.newbest {
+  color: #b5461e;
+}
+#story .prize {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #fff3c4;
+  border: 3px solid #e6b422;
+  border-radius: 16px;
+  padding: 8px 12px;
+  margin: 8px auto;
+  max-width: 420px;
+}
+#story .prize img {
+  height: 70px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fstar.on svg {
+    animation: none;
+  }
+}
+
+/* A story plane still to be won, in the Workshop: its picture, dimmed, and how to win it. */
+.hist .era.prize img {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+.hist .era.prize .howto {
+  display: block;
+  font-size: 12px;
+  font-weight: normal;
+  line-height: 1.15;
+  margin-top: 2px;
 }

@@ -33,6 +33,11 @@ export const game = {
   runB: 0, // blessings (coins) picked up
   winB: 0, // everything the last finished level paid, shown on the finish card
   runCol: 0, // collectibles picked up
+  blessAll: 0, // what every blessing placed in this story is worth together
+  blessGot: 0, // what the blessings picked up on this flight were worth (before difficulty pay)
+  blessStar: 0, // set once this flight has gathered enough blessings for the second star
+  star: 0, // the story's star: 0 not caught, 1 being carried, 2 dropped
+  result: null, // what the flight that reached the gate earned (flight/finish.js)
   runBest: 0, // best distance before this flight started
   passed: 0, // set once the finish line has been crossed
   runAreas: [], // names of the areas flown through

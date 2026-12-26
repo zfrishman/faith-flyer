@@ -100,7 +100,7 @@ for (const [device, viewport] of [
     test('the home screen says where the player is, and has one Play and three doors', async ({ page }) => {
       const game = await openGame(page);
       await expect(page.locator('#map')).toHaveClass(/on/);
-      await expect(page.locator('#homestories')).toHaveText('4 of 10 stories');
+      await expect(page.locator('#homestories')).toHaveText('4 of 30 stars');
       await expect(page.locator('#homebless')).toHaveText('180');
       const play = page.locator('#map .stopgo');
       await expect(play).toHaveCount(1);

@@ -6,7 +6,8 @@ import { G, save } from './save.js';
 import { ensureWorld } from '../flight/world.js';
 import { hpSize } from '../flight/plane-stats.js';
 import { hud, show } from '../ui/hud.js';
-import { launchFrom, stormMode } from '../flight/run.js';
+import { hurt, launchFrom, stormMode } from '../flight/run.js';
+import { PLANES } from '../data/planes.js';
 import { FEELGAMES, drawFeelScreen, feelGo, showFeelPick } from '../minigames/feel.js';
 import { draw, publish, update } from '../flight/scene.js';
 import { drawMenu } from '../render/menu.js';
@@ -98,6 +99,15 @@ export function startDevHooks() {
       },
       g() {
         return G;
+      },
+      /** The shared state of the flight in progress (core/state.js). */
+      game,
+      /** Bumps the plane as hazard `kind` would. */
+      hurt(kind) {
+        hurt(kind);
+      },
+      planes() {
+        return PLANES;
       },
       jump(x, y) {
         if (!game.P) return;

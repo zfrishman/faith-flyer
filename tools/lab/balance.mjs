@@ -78,8 +78,13 @@ const flyOnce = (level, aimBand) =>
       const meters = Math.round(p.x / 8);
       // let the finish cutscene or the crash settle so rewards are banked
       for (let i = 0; i < 60 * 12 && FF.st() === 'cut'; i++) FF.tick(1);
-      const g = FF.g();
+      const g = FF.g(),
+        res = finished && FF.game.result;
       return {
+        // How the flight did against the three stars: blessings gathered as a share of the
+        // story's, and which stars a finish earned (1 gate, 2 blessings, 4 star carried).
+        share: FF.game.blessAll ? Math.round((100 * FF.game.blessGot) / FF.game.blessAll) : 0,
+        stars: res ? res.bits : 0,
         finished,
         meters: Math.min(5000, meters),
         seconds: Math.round(frames / 60),
@@ -135,7 +140,7 @@ async function playThrough(diff) {
       totalSeconds += r.seconds;
       totalTries++;
       console.log(
-        `  L${level + 1} try ${String(n).padStart(2)}: ${String(r.meters).padStart(4)} m in ${String(r.seconds).padStart(3)} s  fuel ${String(r.fuel).padStart(3)}  hp ${String(r.hp).padStart(3)}  hits ${r.hits}  coins ${String(r.coins).padStart(4)}${r.finished ? '  FINISHED' : ''}${bought.length ? '  bought ' + bought.join(',') : ''}`,
+        `  L${level + 1} try ${String(n).padStart(2)}: ${String(r.meters).padStart(4)} m in ${String(r.seconds).padStart(3)} s  fuel ${String(r.fuel).padStart(3)}  hp ${String(r.hp).padStart(3)}  hits ${r.hits}  coins ${String(r.coins).padStart(4)}  bless ${String(r.share).padStart(3)}%${r.finished ? `  FINISHED stars ${r.stars & 1 ? '*' : '-'}${r.stars & 2 ? '*' : '-'}${r.stars & 4 ? '*' : '-'}` : ''}${bought.length ? '  bought ' + bought.join(',') : ''}`,
       );
       if (r.finished) break;
     }

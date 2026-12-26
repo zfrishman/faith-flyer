@@ -2,7 +2,7 @@ import { game } from '../core/state.js';
 import { $ } from '../core/view.js';
 import { LEVELS } from '../data/levels.js';
 import { PLANES } from '../data/planes.js';
-import { G, save } from '../core/save.js';
+import { G, ownsPlane, save } from '../core/save.js';
 import { show } from '../ui/hud.js';
 import { openMinis } from '../minigames/feel.js';
 export const WILD3 = [
@@ -117,7 +117,7 @@ function wildPlaneChoices() {
   const owned = Math.max(0, G.owned | 0);
   const picks = [];
   const add = (i) => {
-    i = Math.max(0, Math.min(owned, i | 0));
+    i = ownsPlane(i | 0) ? i | 0 : owned;
     if (!picks.includes(i)) picks.push(i);
   };
   add(G.fly | 0);
@@ -154,7 +154,7 @@ function loadWild() {
   return wildLoading;
 }
 export function chooseWildPlane(i) {
-  G.wildPlane = Math.max(0, Math.min(G.owned | 0, i | 0));
+  G.wildPlane = ownsPlane(i | 0) ? i | 0 : G.owned | 0;
   save();
   startWild(wildTheme);
 }

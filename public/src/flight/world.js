@@ -64,9 +64,11 @@ function buildSegment() {
   });
   placeFuel(id);
   placeCols(id);
+  thinTreasures();
   placeHazards(id, hard);
   placeHeal(id);
-  placeRainbows();
+  placePowerUps(id);
+  placeStar(id);
   game.things.push({
     x: FINISH_M * M,
     y: 360,
@@ -76,6 +78,31 @@ function buildSegment() {
   });
   stampGold();
   placeBlessings(id);
+  // What every blessing in the story is worth together: the second star is a share of this.
+  game.blessAll = game.things.reduce((n, it) => n + (it.k === 'b' ? it.v : 0), 0);
+  game.blessGot = 0;
+}
+
+// --- The shape of a story ------------------------------------------------------------------
+// Every story has four scenes and the same rhythm: a calm opening, one new hazard met on its
+// own terms, a challenge stretch where the hazards crowd in, and an easy run to the gate.
+// Each number stretches (above 1) or squeezes the gaps between hazards in that scene.
+export const LEVEL_SHAPE = [1.3, 1.05, 0.82, 1.25];
+
+/** How many story treasures one flight shows. The rest take their turn on later flights. */
+export const TREASURES_PER_FLIGHT = 7;
+
+/**
+ * Leaves only a handful of the story's treasures in the sky, a different handful each flight,
+ * so that a treasure is a find and not wallpaper. Every treasure comes round in a few flights.
+ */
+function thinTreasures() {
+  const cols = game.things.filter((it) => it.k === 'col').sort((a, b) => a.x - b.x);
+  const stride = Math.ceil(cols.length / TREASURES_PER_FLIGHT);
+  if (stride < 2) return;
+  const turn = (G.flights || 0) % stride;
+  const drop = new Set(cols.filter((_, n) => n % stride !== turn));
+  game.things = game.things.filter((it) => !drop.has(it));
 }
 
 // --- Blessings ---------------------------------------------------------------------------
@@ -233,7 +260,7 @@ function placeEden(span, hard) {
   scenes.forEach((sc, si) => {
     const a = sc.m0 + 120,
       b = Math.min(sc.m1 - 40, LEVEL_M - 700),
-      wide = flightDiff().hazGap, // every gap below is stretched or squeezed by the difficulty
+      wide = flightDiff().hazGap * LEVEL_SHAPE[si], // every gap is stretched or squeezed by the difficulty and the scene
       step = (m) => Math.max(220, (560 - si * 50 - m * 0.02) / hard);
     if (sc.haz.includes('bee')) {
       let m = a;
@@ -437,11 +464,45 @@ function placeHeal(id) {
   );
 }
 
-/** Where the rainbows are: the game's one power-up, twice in every story. */
-export const RAINBOW_AT = [1350, 3450];
+/**
+ * The power-ups of story `id`, as kind and metres along. They arrive one at a time: the
+ * rainbow from the first story, the shield from the third, the magnet from the sixth. The
+ * shield sits just before the star, where a bump would cost the most.
+ */
+export function powerUpsOf(id) {
+  const out = [{ k: 'rain', m: 1350 }];
+  if (id >= 5) out.push({ k: 'mag', m: 2050 });
+  out.push(id >= 2 ? { k: 'shield', m: 2900 } : { k: 'rain', m: 3450 });
+  return out;
+}
 
-function placeRainbows() {
-  for (const m of RAINBOW_AT) game.things.push({ k: 'rain', x: m * M, y: bandY(clearHeight(m)), got: 0 });
+function placePowerUps(id) {
+  for (const p of powerUpsOf(id))
+    game.things.push({ k: p.k, x: p.m * M, y: bandY(clearHeight(p.m)), got: 0 });
+}
+
+/** Where the star is: in the challenge stretch, so it must be carried a long way home. */
+export const STAR_M = 3250;
+
+/**
+ * One star in every story, the third of its three. It hangs out of the way, high in one
+ * story and low in the next, so reaching it is a choice; if a hazard owns that corner it
+ * takes the clearest height instead.
+ */
+function placeStar(id) {
+  const near = game.things.filter((it) => THINGS[it.k]?.bad && Math.abs((it.x0 ?? it.x) / M - STAR_M) < 110);
+  const room = (p) =>
+    Math.min(
+      999,
+      ...near.map((it) => {
+        const [a, b] = dangerSpan(it),
+          y = bandY(p);
+        return y < a ? a - y : y > b ? y - b : 0;
+      }),
+    );
+  const want = id % 2 ? [0.8, 0.14] : [0.14, 0.8];
+  const p = want.find((q) => room(q) >= 90) ?? clearHeight(STAR_M);
+  game.things.push({ k: 'star', x: STAR_M * M, y: bandY(p), got: 0 });
 }
 
 let pruneIn = 0; // steps until things far behind the plane are next cleared away

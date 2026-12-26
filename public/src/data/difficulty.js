@@ -13,6 +13,7 @@
 //   damage     health lost per hit
 //   fuelUse    fuel burned per second
 //   blessings  blessings earned, from pickups, distance and the finish prize
+//   keepStar   true if a bump does not shake loose the star being carried to the gate
 // After changing a number run `npm run balance` (it plays all three) and `npm run feel`.
 export const DIFFICULTIES = [
   {
@@ -29,6 +30,7 @@ export const DIFFICULTIES = [
     damage: 0.6,
     fuelUse: 0.6,
     blessings: 1,
+    keepStar: true,
   },
   {
     id: 'steady',

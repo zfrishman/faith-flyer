@@ -10,13 +10,12 @@ import { LEVELS } from '../data/levels.js';
 import { LEVEL_M } from '../data/constants.js';
 import { PLANES } from '../data/planes.js';
 import { CHEST_SVG, GAMES_SVG, TOOL_SVG } from './svg.js';
-import { G, bestMedal } from '../core/save.js';
+import { G, bestMedal, bestScore, chosenDifficulty, starBits, totalStars } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { show, toast } from './hud.js';
 import { openCol } from './collection.js';
 import { openShop } from './shop.js';
 import { startLevel } from '../flight/run.js';
-import { foundCount } from '../flight/collectibles.js';
 import { openMinis } from '../minigames/feel.js';
 
 const STAR =
@@ -38,14 +37,22 @@ function nextLevel() {
   return Math.max(0, Math.min(LEVELS.length - 1, G.open | 0));
 }
 
-/** What a finished stop shows as earned: how many of the story's treasures are found. */
-function treasureLine(i) {
-  const L = LEVELS[i];
-  const have = foundCount(i);
-  if (!L.catalog) return have ? `${have} treasures` : 'Finished';
-  const total = L.catalog.items.length;
-  if (!have) return `${total} treasures to find`;
-  return have >= total ? `All ${total} treasures!` : `${have} of ${total} treasures`;
+/**
+ * What a finished stop shows as earned: its three stars on the chosen difficulty, in that
+ * difficulty's metal, and the best score.
+ */
+function starsLine(i) {
+  const bits = starBits(i),
+    d = chosenDifficulty(),
+    n = [1, 2, 4].filter((b) => bits & b).length,
+    best = bestScore(i);
+  return {
+    html:
+      `<span class="stopstars medal${d.medal}">` +
+      [1, 2, 4].map((b) => `<i class="${bits & b ? 'on' : ''}">${STAR}</i>`).join('') +
+      `</span>${best ? `<span class="stopbest">Best ${best} ✨</span>` : ''}`,
+    text: `${n} of 3 stars on ${d.name}${best ? `, best score ${best}` : ''}`,
+  };
 }
 
 function stopHtml(L, i, next, cols) {
@@ -63,8 +70,9 @@ function stopHtml(L, i, next, cols) {
     info = `<span class="stopinfo stopgo">${PLAY}Play</span>`;
     label = `Play ${L.n}`;
   } else {
-    info = `<span class="stopinfo">${STAR}${treasureLine(i)}</span>`;
-    label = `${L.n}. Finished. ${treasureLine(i)}. Play again.`;
+    const s = starsLine(i);
+    info = `<span class="stopinfo">${s.html}</span>`;
+    label = `${L.n}. Finished. ${s.text}. Play again.`;
   }
   const plane = i === next ? `<img class="stopplane" alt="" src="${PLANES[G.fly | 0].src}">` : '';
   return (
@@ -226,6 +234,10 @@ function wireMap() {
   $('mapc').addEventListener('click', onMapTap);
   // A story with no map picture yet shows as a plain coloured stop, not a broken image.
   $('mapc').addEventListener('error', (e) => e.target.tagName === 'IMG' && e.target.remove(), true);
+  // Changing the difficulty changes which stars the stops show.
+  document.addEventListener('ff-difficulty', () => {
+    if ($('mapbody').firstChild && $('map').classList.contains('on')) paintMap();
+  });
   if (window.ResizeObserver) new ResizeObserver(drawTrail).observe($('mapc'));
   else addEventListener('resize', drawTrail);
 }
@@ -249,7 +261,11 @@ export function paintMap() {
   const plane = (PLANES[G.fly | 0] || PLANES[0]).src;
   if (!$('homeplane').src.endsWith(plane)) $('homeplane').src = plane;
   $('homebless').textContent = G.b | 0;
-  $('homestories').innerHTML = `${STAR}<b>${finished}</b> of ${LEVELS.length}<span> stories</span>`;
+  $('homestories').innerHTML = `${STAR}<b>${totalStars()}</b> of ${LEVELS.length * 3}<span> stars</span>`;
+  $('homestories').setAttribute(
+    'aria-label',
+    `${totalStars()} of ${LEVELS.length * 3} stars; ${finished} of ${LEVELS.length} stories finished`,
+  );
   $('mapbody').innerHTML =
     `<div class="maptrack"><div class="mapway" style="--cols:${cols};--n:${LEVELS.length}"><svg class="maptrail" aria-hidden="true"></svg>` +
     LEVELS.map((L, i) => stopHtml(L, i, next, cols)).join('') +

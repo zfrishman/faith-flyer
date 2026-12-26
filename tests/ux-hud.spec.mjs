@@ -270,7 +270,9 @@ test('a low tank is announced: a message, a beating bar, and again when nearly e
   await fly(page);
   const state = () =>
     page.evaluate(() => ({
-      toast: +document.getElementById('toast').style.opacity ? document.getElementById('toast').textContent : '',
+      toast: +document.getElementById('toast').style.opacity
+        ? document.getElementById('toast').textContent
+        : '',
       cls: document.getElementById('fuelhud').className,
     }));
   const setFuel = (share) =>
@@ -338,7 +340,9 @@ test('a rainbow is the one power-up: faster for a few seconds and no fuel burned
   await game.expectHealthy();
 });
 
-test('every story has a healing gift half-way as well as near the end, clear of hazards', async ({ page }) => {
+test('every story has a healing gift half-way as well as near the end, clear of hazards', async ({
+  page,
+}) => {
   const game = await openGame(page);
   for (const level of [0, 3, 6, 9]) {
     const heals = await page.evaluate((level) => {
@@ -354,7 +358,8 @@ test('every story has a healing gift half-way as well as near the end, clear of 
           m: Math.round(h.x / 8),
           // a hazard whose resting place is within reach of the gift
           crowded: all.some(
-            (it) => it !== h && 'phase' in it && Math.abs(it.x - h.x) < 120 && Math.abs((it.y || 0) - h.y) < 70,
+            (it) =>
+              it !== h && 'phase' in it && Math.abs(it.x - h.x) < 120 && Math.abs((it.y || 0) - h.y) < 70,
           ),
         }));
     }, level);
@@ -362,4 +367,183 @@ test('every story has a healing gift half-way as well as near the end, clear of 
     expect(heals[0].crowded).toBe(false);
   }
   await game.expectHealthy();
+});
+
+// ---- stars, the star to carry, and the later power-ups ----
+
+const starSave = { muted: true, hint: true, grabTip: true, open: 9 };
+
+async function openWith(page, save) {
+  await page.addInitScript((s) => {
+    if (!localStorage.getItem('ff')) localStorage.setItem('ff', JSON.stringify(s));
+  }, save);
+  await page.goto('/?playtest&nosw');
+  await page.waitForFunction(() => window.FF);
+}
+
+/** Starts story `level`, catches (or not) its star, and flies through the gate. Returns what was saved. */
+const flyToGate = (page, level, { star = true, bump = false, bless = false } = {}) =>
+  page.evaluate(
+    ([level, star, bump, bless]) => {
+      const FF = window.FF;
+      window.startLevel(level);
+      FF.launch(-150, 100);
+      FF.tick(20);
+      // The star first: things far behind the plane are cleared away as it flies on.
+      if (star) {
+        const it = FF.items().find((i) => i.k === 'star');
+        FF.p().inv = 5;
+        FF.jump(it.x, it.y);
+        FF.tick(2);
+      }
+      if (bless)
+        for (const it of FF.items().filter((i) => i.k === 'b')) {
+          FF.p().inv = 5;
+          FF.jump(it.x, it.y);
+          FF.tick(1);
+        }
+      const carried = FF.game.star;
+      if (bump) {
+        FF.p().inv = 0;
+        FF.p().shield = 0;
+        const bad = FF.items().find(
+          (i) => i.k === 'bee' || i.k === 'fall' || i.k === 'pillar' || i.k === 'bird',
+        );
+        FF.hurt('bee', bad);
+      }
+      const after = FF.game.star;
+      FF.p().inv = 60;
+      FF.jump(4935 * 8, 300);
+      for (let i = 0; i < 60 * 30 && FF.st() !== 'win'; i++) FF.tick(1);
+      const g = FF.g();
+      return { carried, after, st: FF.st(), rate: g.rate, hi: g.hi, gift: g.gift, result: FF.game.result };
+    },
+    [level, star, bump, bless],
+  );
+
+test('reaching the gate is one star; the blessings and the carried star are the other two', async ({
+  page,
+}) => {
+  await openWith(page, starSave);
+  const plain = await flyToGate(page, 0, { star: false });
+  expect(plain.st).toBe('win');
+  expect(plain.rate.eden.steady).toBe(1);
+  await expect(page.locator('#storyc .fstar.on')).toHaveCount(1);
+  await expect(page.locator('#storyc .fresult')).toContainText(`Score: ${plain.hi.eden} ✨`);
+
+  const full = await flyToGate(page, 0, { star: true, bless: true });
+  expect(full.carried).toBe(1);
+  expect(full.rate.eden.steady).toBe(7);
+  expect(full.hi.eden).toBeGreaterThan(plain.hi.eden);
+  await expect(page.locator('#storyc .fstar.on')).toHaveCount(3);
+  await expect(page.locator('#storyc .newbest')).toHaveCount(1);
+  // Stars are kept: a plain finish afterwards takes none away.
+  const again = await flyToGate(page, 0, { star: false });
+  expect(again.rate.eden.steady).toBe(7);
+  await expect(page.locator('#storyc .fstar.kept')).toHaveCount(2);
+});
+
+test('a bump shakes the star loose on Steady, and Gentle lets it stay', async ({ page }) => {
+  await openWith(page, starSave);
+  const steady = await flyToGate(page, 0, { star: true, bump: true });
+  expect([steady.carried, steady.after]).toEqual([1, 2]);
+  expect(steady.rate.eden.steady & 4).toBe(0);
+  await page.evaluate(() => window.setDifficulty('gentle'));
+  const gentle = await flyToGate(page, 0, { star: true, bump: true });
+  expect([gentle.carried, gentle.after]).toEqual([1, 1]);
+  expect(gentle.rate.eden.gentle & 4).toBe(4);
+});
+
+test('three stars in a story win its plane, which flies like the best plane bought', async ({ page }) => {
+  await openWith(page, starSave);
+  const r = await flyToGate(page, 1, { star: true, bless: true });
+  const ark = await page.evaluate(() => window.FF.planes().findIndex((p) => p.name === "Noah's Ark"));
+  expect(r.rate.noah.steady).toBe(7);
+  expect(r.gift).toEqual([ark]);
+  await expect(page.locator('#storyc .prize')).toContainText("You won the Noah's Ark!");
+  await page.evaluate(() => {
+    window.openShop();
+    document.getElementById('tabplanes').click();
+  });
+  await page.locator(`#history .era >> nth=${ark}`).click();
+  expect(await page.evaluate(() => window.FF.g().fly)).toBe(ark);
+  // A story plane cannot be bought and one not yet won says how to win it.
+  await expect(page.locator('#history .era.prize').first()).toContainText('Win 3 stars in');
+  const speeds = await page.evaluate(async () => {
+    const { speed } = await import('./src/flight/plane-stats.js');
+    const g = window.FF.g(),
+      asArk = speed();
+    const was = g.fly;
+    g.fly = g.owned;
+    const asBought = speed();
+    g.fly = was;
+    return [asArk, asBought];
+  });
+  expect(speeds[0]).toBe(speeds[1]);
+});
+
+test('power-ups arrive one at a time: rainbow, then the shield, then the magnet', async ({ page }) => {
+  await openWith(page, starSave);
+  const kinds = (level) =>
+    page.evaluate((level) => {
+      window.startLevel(level);
+      return window.FF.items()
+        .filter((i) => ['rain', 'shield', 'mag', 'star'].includes(i.k))
+        .sort((a, b) => a.x - b.x)
+        .map((i) => i.k);
+    }, level);
+  expect(await kinds(0)).toEqual(['rain', 'star', 'rain']);
+  expect(await kinds(2)).toEqual(['rain', 'shield', 'star']);
+  expect(await kinds(5)).toEqual(['rain', 'mag', 'shield', 'star']);
+
+  // The shield takes one bump and is gone; the next bump hurts.
+  const shield = await page.evaluate(() => {
+    const FF = window.FF;
+    FF.launch(-150, 100);
+    FF.tick(20);
+    const it = FF.items().find((i) => i.k === 'shield');
+    FF.p().inv = 0;
+    FF.jump(it.x, it.y);
+    FF.tick(2);
+    const on = FF.p().shield > 0,
+      hp0 = FF.p().hp;
+    FF.p().inv = 0;
+    FF.hurt('bee');
+    const saved = FF.p().hp === hp0 && !(FF.p().shield > 0);
+    FF.p().inv = 0;
+    FF.hurt('bee');
+    return { on, saved, hurtNext: FF.p().hp < hp0 };
+  });
+  expect(shield).toEqual({ on: true, saved: true, hurtNext: true });
+
+  // The magnet draws in blessings the plane would otherwise miss.
+  const pulled = await page.evaluate(() => {
+    const FF = window.FF;
+    const it = FF.items().find((i) => i.k === 'mag');
+    FF.p().inv = 60;
+    FF.jump(it.x, it.y);
+    FF.tick(2);
+    const b = FF.items().find((i) => i.k === 'b' && !i.got && i.x > FF.p().x + 400);
+    FF.jump(b.x - 200, b.y + 250);
+    const gap0 = Math.hypot(b.x - FF.p().x, b.y - FF.p().y);
+    FF.tick(6);
+    return { on: FF.p().mag > 0, closer: !!b.got || Math.hypot(b.x - FF.p().x, b.y - FF.p().y) < gap0 - 60 };
+  });
+  expect(pulled).toEqual({ on: true, closer: true });
+});
+
+test('a flight shows a handful of story treasures, and a different handful next time', async ({ page }) => {
+  await openWith(page, starSave);
+  const cols = () =>
+    page.evaluate(() => {
+      window.startLevel(3);
+      return window.FF.items()
+        .filter((i) => i.k === 'col')
+        .map((i) => Math.round(i.x));
+    });
+  const a = await cols(),
+    b = await cols();
+  expect(a.length).toBeGreaterThanOrEqual(5);
+  expect(a.length).toBeLessThanOrEqual(8);
+  expect(b).not.toEqual(a);
 });

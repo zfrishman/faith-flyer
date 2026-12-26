@@ -9,7 +9,14 @@ import { FINISH_M, areaIndex, ensureWorld, metersOf } from './world.js';
 import { NEAR_M, hud, messageRows, toast, toastShowing } from '../ui/hud.js';
 import { fuelAlarm, moveHazards, pickup, skid, step, stepBump } from './run.js';
 import { drawEdgeWarns } from '../render/hazards.js';
-import { drawFuelCue, drawGoodGlow, drawPlus } from '../render/pickups.js';
+import {
+  drawCarriedStar,
+  drawFuelCue,
+  drawGoodGlow,
+  drawMagnetRing,
+  drawPlus,
+  drawShieldBubble,
+} from '../render/pickups.js';
 import { THINGS, spotOf } from './things.js';
 import {
   bottomBanner,
@@ -109,7 +116,10 @@ export function draw() {
   if (game.st === 'cut' || (game.P && game.P.x > (LEVEL_M - 500) * M)) drawCourseGate();
   drawTrail();
   drawPlaneShadow();
+  drawMagnetRing();
   drawPlane();
+  drawShieldBubble();
+  drawCarriedStar();
   drawFuelCue(fuelAlarm());
   drawForeground();
   drawCrash();
@@ -265,6 +275,8 @@ function hudKey() {
     game.cur,
     Math.floor(metersOf(p.x) / 5), // the track moves a pixel about every 10 m
     game.runB,
+    game.blessGot,
+    game.star,
     game.runBest,
     p.fuelMax ? Math.round((p.fuel / p.fuelMax) * 500) : 0,
     p.hpMax ? Math.round((p.hp / p.hpMax) * 500) : 0,
@@ -393,6 +405,24 @@ function areaTips() {
       G.tips.rain = true;
       save();
       toast('A rainbow! Fly through it to zoom!', TIP_MS);
+      return;
+    }
+    if (it.k === 'star' && !it.got && !G.tips.star) {
+      G.tips.star = true;
+      save();
+      toast('A star! Catch it and carry it to the gate!', TIP_MS);
+      return;
+    }
+    if (it.k === 'shield' && !it.got && !G.tips.shield) {
+      G.tips.shield = true;
+      save();
+      toast('A shield! It saves you from one bump.', TIP_MS);
+      return;
+    }
+    if (it.k === 'mag' && !it.got && !G.tips.mag) {
+      G.tips.mag = true;
+      save();
+      toast('A magnet! It pulls blessings to you.', TIP_MS);
       return;
     }
     if (it.k === 'heal' && !it.got && !G.tips.heal) {

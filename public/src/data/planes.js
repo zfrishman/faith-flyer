@@ -1,4 +1,7 @@
 // Every plane, in the order they are unlocked.
+//   story   on a story plane: the key of the story whose three stars win it ('' for the
+//           Chariot of Fire, which is won with stars from every story). Story planes are not
+//           sold; they fly with the numbers of the best plane the player has bought.
 //   stats   how it flies. Planes without stats follow the gentle formula in planeBase():
 //           each one a little faster, with a little more fuel and health than the last.
 //           speed: cruising speed   glide: how fast it sinks when not climbing
@@ -124,6 +127,7 @@ export const PLANES = [
   {
     src: 'art/plane-david.webp',
     name: 'David Jet',
+    story: 'david',
     year: 'Bible',
     trail: '#c8b8a4',
     verse: "The battle is the Lord's.",
@@ -136,6 +140,7 @@ export const PLANES = [
   {
     src: 'art/plane-noah.webp',
     name: "Noah's Ark",
+    story: 'noah',
     year: 'Bible',
     trail: '#7ec8ea',
     verse: 'I set My rainbow in the cloud.',
@@ -153,6 +158,7 @@ export const PLANES = [
   {
     src: 'art/plane-jonah.webp',
     name: 'Jonah Fish',
+    story: 'jonah',
     year: 'Bible',
     trail: '#3ec6e4',
     verse: 'You are a gracious and merciful God.',
@@ -165,6 +171,7 @@ export const PLANES = [
   {
     src: 'art/plane-elijah.webp',
     name: 'Chariot of Fire',
+    story: '',
     year: 'Bible',
     trail: '#f0a030',
     verse: 'A chariot of fire appeared.',
@@ -182,6 +189,7 @@ export const PLANES = [
   {
     src: 'art/plane-joseph.webp',
     name: 'Coat of Colors',
+    story: 'joseph',
     year: 'Bible',
     trail: '#e24b40',
     verse: 'God meant it for good.',
@@ -201,6 +209,7 @@ export const PLANES = [
   {
     src: 'art/plane-manger.webp',
     name: 'Manger Glider',
+    story: 'beth',
     year: 'Bible',
     trail: '#ffe14a',
     verse: 'For unto you is born this day a Saviour, which is Christ the Lord.',
@@ -211,6 +220,13 @@ export const PLANES = [
     stats: { speed: 13.6, glide: 6.4, fuel: 250, hearts: 230 },
   },
 ];
+
+/** The last plane the Workshop sells; the ones after it are story planes, won with stars. */
+export const SHOP_LAST = PLANES.findIndex((p) => p.story != null) - 1;
+
+/** The story planes: `i` is the index into PLANES, `story` the level key that wins it. */
+export const giftPlanes = () =>
+  PLANES.map((p, i) => ({ i, story: p.story, name: p.name })).filter((g) => g.story != null);
 
 export const PCOST = [
   0, 36, 70, 110, 160, 230, 320, 430, 580, 760, 980, 1100, 1320, 1500, 1800, 2100, 2400, 2700, 3000,

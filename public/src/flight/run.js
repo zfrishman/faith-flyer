@@ -7,15 +7,16 @@ import { LAST_LEVEL, LEVELS } from '../data/levels.js';
 import { paintIco } from '../render/item-icons.js';
 import { itemById } from '../data/items.js';
 import { ALL_T, AREAS } from '../data/collections.js';
-import { PCOST, PLANES, TRACKS, capOf, costOf } from '../data/planes.js';
+import { PCOST, PLANES, SHOP_LAST, TRACKS, capOf, costOf } from '../data/planes.js';
 import { buyPlane, buyUp } from '../ui/shop.js';
 import { STORIES } from '../data/stories.js';
-import { G, save } from '../core/save.js';
+import { BLESS_SHARE, G, fliesLike, save } from '../core/save.js';
 import { SFX, ac, tone } from '../core/audio.js';
 import { ensureWorld, metersOf } from './world.js';
 import { gameUnlocked } from './collectibles.js';
 import {
   collectR,
+  flightDiff,
   fuelR,
   fuelUse,
   hitFraction,
@@ -67,6 +68,8 @@ export function startRun() {
     assist: 0,
     air: 0,
     boost: 0,
+    shield: 0,
+    mag: 0,
     bounces: 0,
     puffs: [],
     sput: 0,
@@ -80,6 +83,10 @@ export function startRun() {
   game.nextSeg = 0;
   game.runB = 0;
   game.runCol = 0;
+  game.star = 0;
+  game.blessStar = 0;
+  // Counted so that each flight shows a different handful of the story's treasures.
+  G.flights = (G.flights || 0) + 1;
   game.runBest = G.lb[game.cur] || 0;
   game.passed = 0;
   game.runAreas = [LEVELS[game.cur].n];
@@ -111,7 +118,7 @@ export function pullOf(a) {
 }
 export function launchPower(dist) {
   const pull = Math.min(1, Math.max(0, dist) / 260),
-    mult = 1 + (G.up.launch || 0) * 0.16 + (G.fly || 0) * 0.02;
+    mult = 1 + (G.up.launch || 0) * 0.16 + fliesLike(G.fly) * 0.02;
   return (8.4 + pull * 10) * mult;
 }
 export function launchFrom(a) {
@@ -156,6 +163,24 @@ function rainbowTrail(dt) {
   });
 }
 
+// The shield forgives one bump and then is gone; unused, it fades after `seconds`.
+const SHIELD = { seconds: 14 };
+// The magnet draws in every blessing within `reach` pixels for `seconds`.
+const MAGNET = { seconds: 7, reach: 330 };
+
+function magnetPull(dt) {
+  const P = game.P,
+    k = Math.min(1, dt * 7);
+  for (const it of game.things) {
+    if (it.k !== 'b' || it.got) continue;
+    const dx = P.x - it.x,
+      dy = P.y - it.y;
+    if (Math.abs(dx) > MAGNET.reach || Math.abs(dy) > MAGNET.reach) continue;
+    it.x += dx * k;
+    it.y += dy * k;
+  }
+}
+
 // Extra fuel burned per second while flying through desert heat.
 const HEAT_FUEL_DRAIN = 4;
 
@@ -170,7 +195,7 @@ export function step(k, dt) {
     game.P.vx += (spd - game.P.vx) * 0.08 * k;
   } else game.P.vx += (3.2 - game.P.vx) * 0.035 * k;
   const climbMul = 0.7 + 0.3 * hpF;
-  const base = planeBase(G.fly),
+  const base = planeBase(fliesLike(G.fly)),
     wingN = G.up.wings || 0;
   const target = climbing
     ? -FEEL.climb * climbMul
@@ -212,6 +237,11 @@ export function step(k, dt) {
   if (game.P.boost > 0) {
     game.P.boost -= dt;
     rainbowTrail(dt);
+  }
+  if (game.P.shield > 0) game.P.shield -= dt;
+  if (game.P.mag > 0) {
+    game.P.mag -= dt;
+    magnetPull(dt);
   }
   if (game.P.inv > 0) game.P.inv -= dt;
   if (game.P.flash > 0) game.P.flash = Math.max(0, game.P.flash - dt * 1.5);
@@ -308,8 +338,18 @@ export function stormMode(it) {
 // Blessings dropped when the plane is hit.
 const HIT_COST = 3;
 
-function hurt(kind) {
+export function hurt(kind) {
   if (!game.P || game.P.inv > 0 || game.P.hp <= 0 || game.st !== 'fly') return;
+  if (game.P.shield > 0) {
+    // The shield takes this one, and is gone.
+    game.P.shield = 0;
+    game.P.inv = 1.2;
+    game.P.flash = 0.2;
+    burstAt(game.P.x, game.P.y, 10, 0);
+    toast('The shield took the bump!');
+    SFX.pop();
+    return;
+  }
   const frac = hitFraction();
   game.P.hp = Math.max(0, game.P.hp - game.P.hpMax * frac);
   game.P.inv = 1.5;
@@ -334,7 +374,12 @@ function hurt(kind) {
   const lost = Math.min(HIT_COST, game.runB);
   game.runB -= lost;
   if (lost) burstAt(game.P.x, game.P.y, 5, 1);
-  toast(lost ? `Ouch! −${lost} ✨` : 'Ouch!');
+  // On Steady and Brave a bump shakes the star loose; Gentle lets it stay.
+  if (game.star === 1 && !flightDiff().keepStar) {
+    game.star = 2;
+    burstAt(game.P.x, game.P.y - 70, 12, 1);
+    toast('Ouch! The star slipped away!', 2200);
+  } else toast(lost ? `Ouch! −${lost} ✨` : 'Ouch!');
   SFX.hit();
   try {
     navigator.vibrate?.(60);
@@ -445,13 +490,15 @@ export function pickup(it) {
   const R =
     it.k === 'heal'
       ? 160
-      : it.k === 'rain'
+      : it.k === 'rain' || it.k === 'shield' || it.k === 'mag'
         ? 130 // as wide as it is drawn
-        : it.k === 'f'
-        ? fuelR()
-        : it.k === 'b'
-          ? collectR() + (it.big ? 44 : 28)
-          : collectR() + 8;
+        : it.k === 'star'
+          ? 96
+          : it.k === 'f'
+            ? fuelR()
+            : it.k === 'b'
+              ? collectR() + (it.big ? 44 : 28)
+              : collectR() + 8;
   if (it.k === 'up') {
     if (Math.abs(it.x - game.P.x) < it.r && Math.abs(it.y - game.P.y) < it.r + 40) game.P.vy -= 0.8;
     return;
@@ -477,6 +524,12 @@ export function pickup(it) {
     const worth = pay(it.v || 1 + Math.floor(game.cur / 3));
     game.runB += worth;
     plusAt(it.x, it.y, worth);
+    game.blessGot += it.v || 0;
+    if (!game.blessStar && game.blessAll && game.blessGot >= game.blessAll * BLESS_SHARE) {
+      game.blessStar = 1;
+      SFX.rare();
+      toast('⭐ Blessing star!', 2200);
+    }
     if (it.big) {
       SFX.chime();
       burstAt(it.x, it.y, 12, 1);
@@ -527,6 +580,24 @@ export function pickup(it) {
       if (first) toast((meta ? meta.name : 'A treasure') + '!');
     }
     burstAt(it.x, it.y, it.rare ? 14 : 7, !!it.rare);
+  } else if (it.k === 'star') {
+    game.star = 1;
+    SFX.rare();
+    burstAt(it.x, it.y, 14, 1);
+    toast(
+      flightDiff().keepStar ? 'You caught the star!' : 'You caught the star! Carry it to the gate!',
+      2400,
+    );
+  } else if (it.k === 'shield') {
+    game.P.shield = SHIELD.seconds;
+    SFX.heal();
+    burstAt(it.x, it.y, 8, 0);
+    toast('Shield on!');
+  } else if (it.k === 'mag') {
+    game.P.mag = MAGNET.seconds;
+    SFX.chime();
+    burstAt(it.x, it.y, 8, 0);
+    toast('Magnet! Blessings come to you!');
   } else if (it.k === 'rain') {
     game.runB += pay(RAINBOW.bless);
     game.P.boost = RAINBOW.seconds;
@@ -663,7 +734,7 @@ function nextGoal() {
         key: tr.k,
       };
   }
-  if ((G.owned | 0) < PLANES.length - 1) {
+  if ((G.owned | 0) < SHOP_LAST) {
     const c = PCOST[(G.owned | 0) + 1];
     if (!best || c < best.cost)
       best = {

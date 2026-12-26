@@ -1,6 +1,7 @@
 import { $ } from '../core/view.js';
-import { PCOST, PLANES, TRACKS, capOf, costOf, planeBase } from '../data/planes.js';
-import { G, save } from '../core/save.js';
+import { PCOST, PLANES, SHOP_LAST, TRACKS, capOf, costOf, planeBase } from '../data/planes.js';
+import { LEVELS } from '../data/levels.js';
+import { CHARIOT_STARS, G, fliesLike, ownsPlane, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { show } from './hud.js';
 import { historyHTML } from './book.js';
@@ -35,7 +36,7 @@ export function buyUp(k, stay) {
 
 /** Buys the next plane and shows it off; `then` says where "Nice!" leads (the Workshop if not given). */
 export function buyPlane(then) {
-  if ((G.owned | 0) >= PLANES.length - 1) return;
+  if ((G.owned | 0) >= SHOP_LAST) return;
   const c = PCOST[(G.owned | 0) + 1];
   if (G.b < c) return;
   const prev = G.owned | 0;
@@ -49,7 +50,7 @@ export function buyPlane(then) {
 }
 
 function planeStat(i) {
-  const b = planeBase(i);
+  const b = planeBase(fliesLike(i));
   return {
     speed: b.speed.toFixed(1),
     glide: b.glide.toFixed(1),
@@ -82,7 +83,7 @@ const WING_STEP = 0.4,
 
 /** How plane `i` flies with the player's upgrades. `sink` is how fast it falls: less is better. */
 function flying(i, up) {
-  const b = planeBase(i);
+  const b = planeBase(fliesLike(i));
   return {
     speed: b.speed + up.engine * ENGINE_STEP,
     sink: Math.max(b.glideFloor || 5.2, b.glide - up.wings * WING_STEP),
@@ -96,7 +97,16 @@ function ranges() {
   if (statRange) return statRange;
   const none = { engine: 0, wings: 0, fuel: 0, armor: 0 },
     all = { engine: capOf('engine'), wings: capOf('wings'), fuel: capOf('fuel'), armor: capOf('armor') };
-  const every = PLANES.flatMap((_, i) => [flying(i, none), flying(i, all)]);
+  const every = PLANES.slice(0, SHOP_LAST + 1).flatMap((_, i) => {
+    const b = planeBase(i);
+    const at = (up) => ({
+      speed: b.speed + up.engine * ENGINE_STEP,
+      sink: Math.max(b.glideFloor || 5.2, b.glide - up.wings * WING_STEP),
+      fuel: b.fuel + up.fuel * TANK_STEP,
+      hearts: b.hearts + up.armor * ARMOR_STEP,
+    });
+    return [at(none), at(all)];
+  });
   statRange = {};
   for (const k of ['speed', 'sink', 'fuel', 'hearts']) {
     const v = every.map((f) => f[k]);
@@ -126,8 +136,15 @@ let planeNote = '';
 let tab = 'ups'; // which half of the Workshop is showing: 'ups' (upgrades) or 'planes'
 
 export function pickPlane(i) {
-  if (i > (G.owned | 0)) {
-    planeNote = 'Get the planes before it first.';
+  if (!ownsPlane(i)) {
+    const p = PLANES[i],
+      L = LEVELS.find((x) => x.key === p.story);
+    planeNote =
+      i <= SHOP_LAST
+        ? 'Get the planes before it first.'
+        : L
+          ? `Win all 3 stars in ${L.n} to fly the ${p.name}.`
+          : `Win ${CHARIOT_STARS} stars to fly the ${p.name}.`;
     SFX.tap();
     renderShop();
     return;
@@ -167,7 +184,8 @@ function upgradeTile(tr) {
 /** The next plane in line: the Workshop's big prize, always in view. */
 function nextPlaneCard() {
   const n = (G.owned | 0) + 1;
-  if (n >= PLANES.length) return '<div class="nextplane"><b>You have every plane!</b></div>';
+  if (n > SHOP_LAST)
+    return '<div class="nextplane"><b>You have every Workshop plane!</b><small>Story planes are won with ⭐ stars.</small></div>';
   const np = PLANES[n],
     c = PCOST[n],
     can = G.b >= c,

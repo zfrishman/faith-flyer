@@ -256,7 +256,7 @@ test('finishing pays at least as much as crashing at the gate, and shows the tot
   const paid = await page.evaluate(() => window.FF.g().b);
   // A crash at 5000 m pays 100 for distance; the finish adds the level's prize on top.
   expect(paid).toBeGreaterThanOrEqual(108);
-  await expect(page.locator('#storyc')).toContainText(`Blessings earned: ${paid} ✨`);
+  await expect(page.locator('#storyc')).toContainText(`Score: ${paid} ✨`);
   await game.expectHealthy();
 });
 

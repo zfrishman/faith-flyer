@@ -38,7 +38,10 @@ import {
   drawCan,
   drawCol,
   drawHeal,
+  drawMagnetGift,
   drawRainbow,
+  drawShieldGift,
+  drawStarGift,
   drawTreasure,
   drawUpdraft,
 } from '../render/pickups.js';
@@ -66,6 +69,11 @@ export const THINGS = {
   t: { good: true, draw: (it, x) => !it.got && drawTreasure(it, x) },
   // The rainbow is its own picture, rays and all, so it gets no ring of light.
   rain: { good: true, look: 'none', draw: (it, x) => !it.got && drawRainbow(it, x) },
+  // The star is the third of a story's three: caught here and carried to the gate.
+  star: { good: true, look: 'none', draw: (it, x) => !it.got && drawStarGift(it, x) },
+  // Power-ups that arrive in later stories: one bump forgiven, and blessings drawn in.
+  shield: { good: true, look: 'none', draw: (it, x) => !it.got && drawShieldGift(it, x) },
+  mag: { good: true, look: 'none', draw: (it, x) => !it.got && drawMagnetGift(it, x) },
 
   // ---- scenery and helpers ----
   up: { draw: drawUpdraft },

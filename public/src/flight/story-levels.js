@@ -5,7 +5,7 @@ import { LEVELS, sceneAt } from '../data/levels.js';
 import { makeCol } from './collectibles.js';
 import { flightDiff } from './plane-stats.js';
 import { IMG, loadArt, ready } from '../core/assets.js';
-import { metersOf } from './world.js';
+import { LEVEL_SHAPE, metersOf } from './world.js';
 import { drawBackdrop } from '../render/backdrop.js';
 import { SHAPES, drawTreasure, hookInk } from '../render/treasure.js';
 /** Builds each story level's treasure list and starts loading its scene paintings. */
@@ -177,7 +177,7 @@ export function placeStoryHaz(id) {
           w: 150,
           pow: 1,
         });
-      m += Math.max(170, L.hazGap - si * 20) * flightDiff().hazGap;
+      m += Math.max(170, L.hazGap - si * 20) * LEVEL_SHAPE[si] * flightDiff().hazGap;
       step++;
     }
   });

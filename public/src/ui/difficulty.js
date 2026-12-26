@@ -24,6 +24,8 @@ function onPick(e) {
   const d = setDifficulty(b.dataset.diff);
   SFX.click();
   syncSwitches();
+  // The map shows each story's stars for the chosen level.
+  document.dispatchEvent(new Event('ff-difficulty'));
   // Say what it means every time, so tapping the lit button answers "what is this?".
   toast(d.about, 2200);
 }

@@ -4,4 +4,4 @@ export const M = 8,
   AREA = AREA_M * M,
   BLEND = 320 * M,
   GY = 732,
-  COL_NEED = 30;
+  COL_NEED = 12;

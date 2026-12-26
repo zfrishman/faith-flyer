@@ -3,7 +3,18 @@ import { $, X, bandY, vOff, worldH, worldW } from '../core/view.js';
 import { LEVEL_M, M } from '../data/constants.js';
 import { LAST_LEVEL, LEVELS } from '../data/levels.js';
 import { IMG, ready } from '../core/assets.js';
-import { G, recordWin, save } from '../core/save.js';
+import {
+  BLESS_SHARE,
+  G,
+  STAR,
+  bestScore,
+  recordScore,
+  recordStars,
+  recordWin,
+  save,
+  starBits,
+} from '../core/save.js';
+import { PLANES } from '../data/planes.js';
 import { paintIco } from '../render/item-icons.js';
 import { SFX } from '../core/audio.js';
 import { show } from '../ui/hud.js';
@@ -32,6 +43,22 @@ export function startCut() {
   const key = LEVELS[game.cur].key;
   if (!G.stories.includes(key)) G.stories.push(key);
   recordWin(game.cur, flightDiff().medal);
+  // The three stars: the gate itself, enough of the story's blessings, and the star carried home.
+  const had = starBits(game.cur, flightDiff().id);
+  const bits =
+    STAR.gate |
+    (game.blessAll && game.blessGot >= game.blessAll * BLESS_SHARE ? STAR.bless : 0) |
+    (game.star === 1 ? STAR.carry : 0);
+  const oldBest = bestScore(game.cur);
+  game.result = {
+    bits,
+    had,
+    score: game.winB,
+    oldBest,
+    newBest: recordScore(game.cur, game.winB) && oldBest > 0,
+    planes: recordStars(game.cur, flightDiff().id, bits),
+    diff: flightDiff(),
+  };
   save();
   game.P.cut = 0;
   game.P.gateX = finishX();
@@ -117,6 +144,40 @@ export function drawCourseGate() {
   X.restore();
 }
 
+const STAR_SVG =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7-6.3-3.4-6.3 3.4 1.3-7L1.8 9.2l7.1-.9z"/></svg>';
+
+/**
+ * The stars a flight to the gate earned: three, each lit or not, with one word under it
+ * saying what it is for, then the score and whether it beat the best.
+ */
+function starsHtml(r) {
+  const one = (bit, word) => {
+    const now = r.bits & bit,
+      kept = !now && r.had & bit;
+    return `<span class="fstar ${now ? 'on' : kept ? 'kept' : 'off'}" data-star="${bit}">${STAR_SVG}<small>${word}</small></span>`;
+  };
+  const n = [1, 2, 4].filter((b) => (r.bits | r.had) & b).length;
+  const best = r.newBest
+    ? '<b class="newbest">New best!</b>'
+    : r.oldBest > r.score
+      ? `<small>Best: ${r.oldBest}</small>`
+      : '';
+  const prizes = r.planes
+    .map(
+      (i) =>
+        `<p class="prize"><img alt="" src="${PLANES[i].src}"><b>You won the ${PLANES[i].name}!</b><small>It is waiting in the Workshop.</small></p>`,
+    )
+    .join('');
+  return (
+    `<div class="fresult"><div class="fstars medal${r.diff.medal}" role="img" aria-label="${n} of 3 stars on ${r.diff.name}">` +
+    one(STAR.gate, 'Gate') +
+    one(STAR.bless, 'Blessings') +
+    one(STAR.carry, 'Star') +
+    `</div><p class="bigstat">Score: <b>${r.score}</b> ✨ ${best}</p></div>${prizes}`
+  );
+}
+
 function openFinishStory() {
   game.st = 'win';
   const L = LEVELS[game.cur];
@@ -137,7 +198,7 @@ function openFinishStory() {
     ? `${onward}<div class="minirow">${again}<button class="b" type="button" data-ico="tool" onclick="openShop()">Workshop</button></div>`
     : `<p class="bigstat"><b>You finished every story!</b></p><button class="g xl" type="button" onclick="openTrophies()">Trophy Case</button><div class="minirow"><button class="b" type="button" onclick="openMap()">🏠 Home</button>${again}</div>`;
   $('storyc').innerHTML =
-    `${art}<h2>You finished ${L.n}!</h2><p><b>${title}</b></p>${extra}${tale}<p class="verse">"${L.verse}"<br><b>— ${L.ref}</b></p><p class="bigstat">Blessings earned: <b>${game.winB}</b> ✨</p>${next}`;
+    `${art}<h2>You finished ${L.n}!</h2>${game.result ? starsHtml(game.result) : `<p class="bigstat">Blessings earned: <b>${game.winB}</b> ✨</p>`}<p><b>${title}</b></p>${extra}${tale}<p class="verse">"${L.verse}"<br><b>— ${L.ref}</b></p>${next}`;
   show('story');
   paintIco();
 }

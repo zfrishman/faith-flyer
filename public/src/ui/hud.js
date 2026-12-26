@@ -3,7 +3,7 @@ import { game } from '../core/state.js';
 import { $, H } from '../core/view.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
 import { openCol } from './collection.js';
-import { G, save } from '../core/save.js';
+import { BLESS_SHARE, G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { FINISH_M, metersOf } from '../flight/world.js';
 import { FUEL_CRIT, FUEL_LOW, pauseGame } from '../flight/run.js';
@@ -76,7 +76,8 @@ function put(id, what, value) {
   const el = $(id);
   if (what === 'textContent' || what === 'hidden') el[what] = value;
   else if (what === 'near') el.classList.toggle('near', value);
-  else if (what.startsWith('aria-')) el.setAttribute(what, value);
+  else if (what.startsWith('aria-') || what.startsWith('data-')) el.setAttribute(what, value);
+  else if (what.startsWith('--')) el.style.setProperty(what, value);
   else el.style[what] = value;
 }
 
@@ -96,6 +97,13 @@ export function hud() {
   const m = metersOf(game.P.x),
     L = LEVELS[game.cur];
   put('bless', 'textContent', String(game.runB));
+  // Two of the three stars are won in the air: one fills as blessings are gathered, the
+  // other lights when the story's star is caught and goes dark if it is dropped.
+  const goal = game.blessAll * BLESS_SHARE,
+    part = goal ? Math.max(0, Math.min(1, game.blessGot / goal)) : 0;
+  put('hsbless', '--p', Math.round(part * 100) + '%');
+  put('hsbless', 'data-s', part >= 1 ? 'on' : 'fill');
+  put('hscarry', 'data-s', game.star === 1 ? 'on' : game.star === 2 ? 'lost' : 'off');
   // The progress track: how far along, the four scenes, the best so far, and the finish.
   if (trackFor !== game.cur) {
     trackFor = game.cur;

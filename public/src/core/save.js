@@ -1,5 +1,5 @@
 import { LAST_LEVEL, LEVELS } from '../data/levels.js';
-import { ARMOR_MAX, PLANES, TANK_MAX } from '../data/planes.js';
+import { ARMOR_MAX, PLANES, SHOP_LAST, TANK_MAX, giftPlanes } from '../data/planes.js';
 import { DIFFICULTIES, difficultyOf } from '../data/difficulty.js';
 
 // Save data. A broken or unreadable save must never stop the game from starting:
@@ -49,8 +49,15 @@ export function loadSavedGame() {
     if (G.holdTip == null) G.holdTip = false;
     if (G.owned == null) G.owned = G.plane | 0;
     G.owned = Math.max(0, Math.min(PLANES.length - 1, G.owned | 0));
+    // Story planes were once the last ones in the shop. They are now prizes for stars; a
+    // save that had bought some keeps them as gifts.
+    if (!Array.isArray(G.gift)) G.gift = [];
+    for (let i = SHOP_LAST + 1; i <= G.owned; i++) if (!G.gift.includes(i)) G.gift.push(i);
+    G.owned = Math.min(SHOP_LAST, G.owned);
+    G.gift = G.gift.filter((i) => i > SHOP_LAST && i < PLANES.length);
     if (G.fly == null) G.fly = G.owned;
-    G.fly = Math.max(0, Math.min(G.owned, G.fly | 0));
+    G.fly = G.fly | 0;
+    if (!ownsPlane(G.fly)) G.fly = G.owned;
     G.plane = G.fly;
     if (!G.tips) G.tips = {};
     for (const k of ['snake', 'bolt', 'heat', 'heal']) if (G.tips[k] == null) G.tips[k] = false;
@@ -123,7 +130,7 @@ export function loadSavedGame() {
       if (G.wild3[k].done == null) G.wild3[k].done = 0;
     });
     if (G.wildPlane == null) G.wildPlane = G.fly | 0;
-    G.wildPlane = Math.max(0, Math.min(G.owned | 0, G.wildPlane | 0));
+    if (!ownsPlane(G.wildPlane | 0)) G.wildPlane = G.owned | 0;
     G.diff = difficultyOf(G.diff).id;
     // The hardest level each story has been finished on. A save from before there were
     // levels played what is now Steady, so its finished stories count as Steady.
@@ -134,9 +141,92 @@ export function loadSavedGame() {
         if (i < G.open || G.stories.includes(L.key)) G.won[L.key] = steady;
       });
     }
+    // Stars: for each story and difficulty, which of the three have been earned (see STAR).
+    // A save from before there were stars has its finishes: each is the first star.
+    if (!G.rate || typeof G.rate !== 'object' || Array.isArray(G.rate)) {
+      G.rate = {};
+      for (const key in G.won) {
+        const d = DIFFICULTIES.find((x) => x.medal === G.won[key]);
+        if (d) G.rate[key] = { [d.id]: STAR.gate };
+      }
+    }
+    // The most blessings one flight to the gate has earned, per story.
+    if (!G.hi || typeof G.hi !== 'object' || Array.isArray(G.hi)) G.hi = {};
+    grantStarPlanes();
   })();
   save();
 }
+
+/** True if the player has plane `i`: bought in the Workshop, or won with stars. */
+export function ownsPlane(i) {
+  return i >= 0 && (i <= Math.min(SHOP_LAST, G.owned | 0) || (G.gift || []).includes(i));
+}
+
+/** The plane whose numbers plane `i` flies with. A story plane flies like the best plane bought. */
+export const fliesLike = (i) => (i > SHOP_LAST ? Math.min(SHOP_LAST, G.owned | 0) : i | 0);
+
+// ---- stars ----
+
+/** The three stars of a story, as bits: reach the gate, gather the blessings, carry the star home. */
+export const STAR = { gate: 1, bless: 2, carry: 4 };
+/** The share of a story's blessings that earns the second star. */
+export const BLESS_SHARE = 0.6;
+/** How many stars, over every story, win the Chariot of Fire. */
+export const CHARIOT_STARS = 20;
+
+const countBits = (b) => (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1);
+
+/** Which stars story `levelIndex` has on difficulty `diffId` (the chosen one if not given), as bits. */
+export function starBits(levelIndex, diffId = G.diff) {
+  const L = LEVELS[levelIndex];
+  return (L && G.rate[L.key] && G.rate[L.key][diffId]) || 0;
+}
+
+/** How many of the three stars story `levelIndex` has on difficulty `diffId`. */
+export const starCount = (levelIndex, diffId) => countBits(starBits(levelIndex, diffId));
+
+/** The most stars story `levelIndex` has on any one difficulty. */
+export const bestStars = (levelIndex) => Math.max(...DIFFICULTIES.map((d) => starCount(levelIndex, d.id)));
+
+/** Every star the player has, counting each story at its best difficulty: 30 at most. */
+export const totalStars = () => LEVELS.reduce((n, _, i) => n + bestStars(i), 0);
+
+/**
+ * Adds the stars a flight earned (`bits`) to story `levelIndex` on difficulty `diffId`. Stars
+ * are never taken away. Returns the planes newly won, as indexes into PLANES.
+ */
+export function recordStars(levelIndex, diffId, bits) {
+  const key = LEVELS[levelIndex].key;
+  if (!G.rate[key]) G.rate[key] = {};
+  G.rate[key][diffId] = (G.rate[key][diffId] || 0) | bits;
+  return grantStarPlanes();
+}
+
+/** Gives every story plane whose stars are in. Returns the ones given just now. */
+function grantStarPlanes() {
+  const won = [];
+  for (const g of giftPlanes()) {
+    if (G.gift.includes(g.i)) continue;
+    const li = LEVELS.findIndex((L) => L.key === g.story);
+    const ok = g.story ? li >= 0 && bestStars(li) >= 3 : totalStars() >= CHARIOT_STARS;
+    if (ok) {
+      G.gift.push(g.i);
+      won.push(g.i);
+    }
+  }
+  return won;
+}
+
+/** Notes a flight's score for story `levelIndex`. Returns true if it is a new best. */
+export function recordScore(levelIndex, score) {
+  const key = LEVELS[levelIndex].key;
+  if (score <= (G.hi[key] || 0)) return false;
+  G.hi[key] = score;
+  return true;
+}
+
+/** The best score story `levelIndex` has been finished with, or 0. */
+export const bestScore = (levelIndex) => G.hi[LEVELS[levelIndex].key] || 0;
 /** Writes the save. Saving can fail (storage full, private browsing); the game then keeps running from memory. */
 export const save = () => {
   try {

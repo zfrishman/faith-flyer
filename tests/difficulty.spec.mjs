@@ -127,8 +127,9 @@ for (const level of [0, 5, 9]) {
     // Exactly the base values: not "close to".
     expect(steady.speed).toBe(steady.baseSpeed);
     expect(steady.hit).toBe(0.23);
-    // Eden places its hazards by hand; every other story's first gap is the record's hazGap.
-    if (level > 0) expect(steady.gap).toBe(steady.baseGap);
+    // Eden places its hazards by hand; every other story's first gap is the record's hazGap,
+    // stretched by the calm opening scene (LEVEL_SHAPE[0] in flight/world.js).
+    if (level > 0) expect(steady.gap).toBeCloseTo(steady.baseGap * 1.3, 6);
 
     expect(gentle.flying).toBe('gentle');
     expect(gentle.speed).toBeLessThan(steady.speed);

@@ -151,12 +151,24 @@ test('the stop to play next says Play and starts its story', async ({ page }) =>
   expect(problems).toEqual([]);
 });
 
-test('finished stops show treasures found, and can be played again', async ({ page }) => {
-  await openMapWith(page, SAVES['mid-game']);
+test('finished stops show their stars and best score, and can be played again', async ({ page }) => {
+  // Eden has all three stars on Steady and a best score; the others only their finish.
+  await openMapWith(page, {
+    ...SAVES['mid-game'],
+    rate: { eden: { steady: 7, brave: 1 } },
+    hi: { eden: 140 },
+  });
   const done = page.locator('#map .mapstop.done');
   await expect(done).toHaveCount(4);
-  await expect(done.first().locator('.stopinfo')).toHaveText('3 of 18 treasures');
-  await expect(page.locator('#map .mapprog')).toHaveText('4 of 10 stories');
+  await expect(done.first().locator('.stopstars i')).toHaveCount(3);
+  await expect(done.first().locator('.stopstars i.on')).toHaveCount(3);
+  await expect(done.first().locator('.stopbest')).toHaveText('Best 140 ✨');
+  await expect(done.nth(1).locator('.stopstars i.on')).toHaveCount(0);
+  await expect(page.locator('#map .mapprog')).toHaveText('3 of 30 stars');
+  // The stars shown are the chosen difficulty's: on Brave, Eden has only the gate.
+  await page.locator('.diffsw [data-diff="brave"]').click();
+  await expect(done.first().locator('.stopstars.medal3 i.on')).toHaveCount(1);
+  await page.locator('.diffsw [data-diff="steady"]').click();
   await done.nth(1).locator('.mapnode').click();
   expect(await page.evaluate(() => window.FF.view().level)).toBe(1);
 });
@@ -180,7 +192,7 @@ test('the game opens straight on the map, with its banner', async ({ page }) => 
   await expect(page.locator('#map .maphead h1')).toHaveText('Faith Flyer');
   await expect(page.locator('#homeplane')).toHaveAttribute('src', 'art/plane-eden-2.webp');
   await expect(page.locator('#homebless')).toHaveText('180');
-  await expect(page.locator('#homestories')).toHaveText('4 of 10 stories');
+  await expect(page.locator('#homestories')).toHaveText('4 of 30 stars');
   // One Play on the whole screen, at the plane.
   await expect(page.locator('#map .stopgo')).toHaveCount(1);
   await expect(page.locator('#map .mapstop.next .stopplane')).toHaveCount(1);
