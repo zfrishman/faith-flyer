@@ -263,7 +263,8 @@ function placeEden(span, hard) {
       wide = flightDiff().hazGap * LEVEL_SHAPE[si], // every gap is stretched or squeezed by the difficulty and the scene
       step = (m) => Math.max(220, (560 - si * 50 - m * 0.02) / hard);
     if (sc.haz.includes('bee')) {
-      let m = a;
+      // The first swarm waits until the plane is well clear of the launch.
+      let m = a + (si ? 0 : 200);
       while (m < b) {
         const y = bandY(0.32 + (m % 3) * 0.14);
         game.things.push({
@@ -273,23 +274,35 @@ function placeEden(span, hard) {
           y0: y,
           y,
           phase: m * 0.03,
-          amp: span * 0.055,
+          amp: span * 0.1,
         });
         m += step(m) * wide;
       }
     }
-    if (sc.haz.includes('vine')) {
-      let m = a + 180;
-      while (m < b) {
+    // The serpent's bough reaches down from the top, the rearing serpent up from the grass.
+    // Where a scene has both they take turns, half a spacing apart, so the plane goes under
+    // one and then over the other and never meets the two at once.
+    const both = sc.haz.includes('bough') && sc.haz.includes('rear'),
+      turn = (step(a) + (both ? 60 : 160)) * wide,
+      first = a + (both ? 100 : 180);
+    if (sc.haz.includes('bough')) {
+      for (let m = first; m < b; m += turn)
         game.things.push({
-          k: 'vine',
+          k: 'bough',
           x: m * M,
-          y0: bandY(0.02),
+          y0: flightTop(),
           phase: m * 0.02,
-          len: span * (0.26 + si * 0.03),
+          len: span * (0.4 + si * 0.04),
         });
-        m += (step(m) + 80) * wide;
-      }
+    }
+    if (sc.haz.includes('rear')) {
+      for (let m = first + (both ? turn / 2 : 0); m < b; m += turn)
+        game.things.push({
+          k: 'rear',
+          x: m * M,
+          phase: m * 0.03,
+          h: span * (0.3 + si * 0.035),
+        });
     }
     if (sc.haz.includes('leaf')) {
       let m = a + 80;

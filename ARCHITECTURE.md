@@ -321,3 +321,23 @@ content scrolls, and the card keeps one height so the bar does not move between 
 - The old `#book` and `#case` elements in `index.html` are no longer used.
 The Animal Book and the Trophy Case are the Animals and Trophies tabs here, reached through the
 home screen's Collection door.
+
+## Hazards in three sizes (Garden of Eden first)
+
+A story's hazards come in three sizes so the sky is not all one scale:
+
+- **Signature**: one large, themed thing the child plans a route around. Eden's is the
+  serpent's bough (`bough`), a limb reaching down from the top of the sky: fly under it.
+- **Mid-size**: Eden's rearing serpent (`rear`), up from the grass: fly over it; and the bee
+  swarm (`bee`), six bees round a drifting spot: fly round it.
+- **Small**: gusts of leaves, which only push.
+
+The three are painted in `render/eden-hazards.js` like stickers (cream edge, dark outline)
+in colours the backdrop does not use, and carry `mark: false` in `flight/things.js` because
+they need no danger ring. Each one's touch test covers what is painted. `placeEden` in
+`flight/world.js` sets them out: swarms in scene 1, boughs in scene 2, rearing serpents in
+scene 3, then a bough followed by a serpent in scene 4. The other nine stories still use the
+older small hazards with the danger ring.
+
+`node tools/lab/balance.mjs 1 dodger` plays Eden with a bot that looks ahead and steers
+round these three; use it to check a layout can be flown clean.

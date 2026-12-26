@@ -5,8 +5,9 @@
 // Two bots bracket real children:
 //   drifter  holds to climb when below the middle of the sky and lets go above it; ignores everything
 //   chaser   steers for every fuel lamp
-// Both ignore hazards and spend coins on the first upgrade they can afford between flights.
-// Usage: node tools/lab/balance.mjs [levels] [drifter|chaser] [gentle|steady|brave|all].
+//   dodger   a drifter that looks ahead and steers round Eden's large hazards
+// The first two ignore hazards; all spend coins on the first upgrade they can afford between flights.
+// Usage: node tools/lab/balance.mjs [levels] [drifter|chaser|dodger] [gentle|steady|brave|all].
 // With no difficulty (or `all`) it plays all three, each from a new save, and ends with a table
 // of flights needed per story. A rough guide, not the truth: the bots are weak players who
 // never dodge, so read the three columns against each other, not as what a child will need.
@@ -65,6 +66,35 @@ const flyOnce = (level, aimBand) =>
               (it) => it.k === 'f' && !it.got && it.x > p.x + 20 && it.x < p.x + 1300,
             );
             if (lamp) want = lamp.y;
+          }
+          if (skill === 'dodger') {
+            // like a child who looks ahead: go under a bough, over a rearing serpent, and
+            // round a swarm, starting a couple of seconds before reaching it
+            const near = FF.items().find(
+              (it) =>
+                (it.k === 'bough' || it.k === 'rear' || it.k === 'bee') &&
+                it.x > p.x - 150 &&
+                it.x < p.x + 1100,
+            );
+            if (near) {
+              const span =
+                near.k === 'bough'
+                  ? [v.top, near.y0 + near.len]
+                  : near.k === 'rear'
+                    ? [v.ground - near.h, v.ground]
+                    : [near.y0 - near.amp - 95, near.y0 + near.amp + 95];
+              const over = span[0] - 110,
+                under = span[1] + 110;
+              if (want > over && want < under)
+                want =
+                  under > v.ground - 40
+                    ? over
+                    : over < v.top + 40
+                      ? under
+                      : want - over < under - want
+                        ? over
+                        : under;
+            }
           }
           const hold = p.y > want + 12;
           FF.hold(hold);

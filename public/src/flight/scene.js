@@ -76,8 +76,10 @@ export function draw() {
     if (bad) {
       X.translate(Math.sin(game.t * 0.9 + (it.x || 0)) * 5, Math.sin(game.t * 1.5 + (it.x || 0)) * 2.5);
       const sp0 = T.markAt ? T.markAt(it) : spotOf(it);
-      mark = [sp0.x - game.cam, sp0.y, sp0.r * (T.big ? 1.3 : 1)];
-      drawDangerMark(...mark);
+      if (T.mark !== false) {
+        mark = [sp0.x - game.cam, sp0.y, sp0.r * (T.big ? 1.3 : 1)];
+        drawDangerMark(...mark);
+      }
       if (T.big) {
         X.translate(sp0.x - game.cam, sp0.y);
         X.scale(1.85, 1.85);
@@ -393,10 +395,16 @@ function areaTips() {
   for (const it of game.things) {
     const sx = (it.x || 0) - game.cam;
     if (sx < 28 || sx > sw - 12) continue;
-    if (it.k === 'sn' && !G.tips.snake) {
+    if (it.k === 'bough' && !G.tips.bough) {
+      G.tips.bough = true;
+      save();
+      toast('The serpent! Fly under its branch!', TIP_MS);
+      return;
+    }
+    if (it.k === 'rear' && !G.tips.snake) {
       G.tips.snake = true;
       save();
-      toast('Watch out for the snakes!', TIP_MS);
+      toast('The serpent! Fly over it!', TIP_MS);
       return;
     }
     if (it.k === 'storm' && !G.tips.bolt) {

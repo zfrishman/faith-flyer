@@ -7,6 +7,7 @@
 //   big    drawn enlarged around its spot so it reads at a glance
 //   spot   where the danger is, for the enlargement and the edge warning
 //   markAt where the danger mark is drawn, when that differs from the spot (a moving hazard)
+//   mark   false for a hazard large and bold enough to need no danger mark
 //   draw   (it, x) paints it; x is its position on screen
 //   near   (it, P) an effect that applies even while the plane is briefly untouchable
 //   touch  (it, P) returns what hit the plane (a name passed to hurt), or nothing.
@@ -17,7 +18,6 @@
 import { game } from '../core/state.js';
 import { GY } from '../data/constants.js';
 import {
-  drawBee,
   drawBurst,
   drawCurl,
   drawDebris,
@@ -46,6 +46,7 @@ import {
   drawTreasure,
   drawUpdraft,
 } from '../render/pickups.js';
+import { drawBough, drawRear, drawSwarm } from '../render/eden-hazards.js';
 import { drawFinMark } from '../render/launch.js';
 import { drawMark } from '../render/backdrop.js';
 import { cycMode, stormMode } from './run.js';
@@ -88,12 +89,30 @@ export const THINGS = {
     draw: drawSnake,
     touch: (it, P) => within(it, P, 34, 30) && 'sn',
   },
+  // A swarm: six bees circling a spot that drifts up and down. Fly round it.
   bee: {
     bad: true,
-    big: true,
-    spot: (it) => at(it, 30),
-    draw: drawBee,
-    touch: (it, P) => within(it, P, 26, 22) && 'bee',
+    mark: false,
+    spot: (it) => at(it, 90),
+    draw: drawSwarm,
+    touch: (it, P) => within(it, P, 112, 92) && 'bee',
+  },
+  // Eden's great hazard: a limb reaching down from the top of the sky with the serpent
+  // coiled on it. Solid from the top down to the serpent's chin. Fly under it.
+  bough: {
+    bad: true,
+    mark: false,
+    spot: (it) => ({ x: it.x, y: it.y0 + it.len * 0.7, r: 70 }),
+    draw: drawBough,
+    touch: (it, P) => P.x > it.x - 110 && P.x < it.x + 84 && P.y < it.y0 + it.len + 6 && 'bough',
+  },
+  // The serpent rearing out of the grass. Solid from the ground up to its head. Fly over it.
+  rear: {
+    bad: true,
+    mark: false,
+    spot: (it) => ({ x: it.x, y: GY - it.h * 0.7, r: 70 }),
+    draw: drawRear,
+    touch: (it, P) => P.x > it.x - 84 && P.x < it.x + 76 && P.y > GY - it.h + 8 && 'rear',
   },
   bird: flyer(30),
   hawk: flyer(30),
