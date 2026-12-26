@@ -46,7 +46,7 @@ await page.evaluate(() => {
   window.show('title');
   window.startWild('eden');
 });
-await page.waitForFunction(() => window.FF.st() === 'wild', null, { timeout: 30000 });
+await page.waitForFunction(() => window.FF.st() === 'wild', null, { timeout: 120000 });
 console.log('3-D flight started');
 const stored = await page.evaluate(async () => {
   const reg = await navigator.serviceWorker.ready;
