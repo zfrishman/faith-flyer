@@ -6,6 +6,7 @@
 //   bad    hurts or pushes: drawn with a wobble, and announced at the screen edge
 //   big    drawn enlarged around its spot so it reads at a glance
 //   spot   where the danger is, for the enlargement and the edge warning
+//   markAt where the danger mark is drawn, when that differs from the spot (a moving hazard)
 //   draw   (it, x) paints it; x is its position on screen
 //   near   (it, P) an effect that applies even while the plane is briefly untouchable
 //   touch  (it, P) returns what hit the plane (a name passed to hurt), or nothing.
@@ -192,6 +193,8 @@ export const THINGS = {
     bad: true,
     big: true,
     spot: (it) => at(it, 28),
+    // The wave rides up and down; its mark rides with it and is wide enough to show round it.
+    markAt: (it) => ({ x: it.x, y: it.y + Math.sin(game.t * 0.08 + it.phase) * it.amp, r: 46 }),
     draw: drawCurl,
     touch: (it, P) =>
       Math.abs(it.x - P.x) < 42 &&
@@ -202,6 +205,8 @@ export const THINGS = {
     bad: true,
     big: true,
     spot: (it) => at(it, 22),
+    // The danger is the pennant's tip, which swings; the mark follows it.
+    markAt: (it) => ({ x: it.x + Math.sin(it.ang || 0) * it.len, y: it.y, r: 22 }),
     draw: drawBanner,
     touch(it, P) {
       const tip = it.x + Math.sin(it.ang || 0) * it.len;

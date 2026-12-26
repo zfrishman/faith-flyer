@@ -66,14 +66,13 @@ export function drawPlaneShadow() {
 
 const DEFAULT_SIZE = { w: 136 };
 
-// A plane's picture with a thin coloured edge, made once and kept.
+// Every plane wears a cream edge, like a sticker, so it stands clear of whatever is painted
+// behind it: sand, sheep, a crowd. A pale plane has a thin dark edge inside that as well.
+// The edged picture is made once per plane and kept.
 const outlinedPics = new Map();
+const STICKER = '#fffdf2';
 
-function outlined(im, color) {
-  let pic = outlinedPics.get(im);
-  if (pic) return pic;
-  const edge = Math.max(2, Math.round(im.width * 0.012));
-  // The edge is part of the picture, so the result keeps the picture's proportions.
+function silhouette(im, color) {
   const shape = document.createElement('canvas');
   shape.width = im.width;
   shape.height = im.height;
@@ -82,6 +81,15 @@ function outlined(im, color) {
   sg.globalCompositeOperation = 'source-in';
   sg.fillStyle = color;
   sg.fillRect(0, 0, im.width, im.height);
+  return shape;
+}
+
+function outlined(im, color) {
+  let pic = outlinedPics.get(im);
+  if (pic) return pic;
+  const inner = color ? Math.max(2, Math.round(im.width * 0.012)) : 0,
+    edge = inner + Math.max(3, Math.round(im.width * 0.02));
+  // The edge is part of the picture, so the result keeps the picture's proportions.
   pic = document.createElement('canvas');
   pic.width = im.width;
   pic.height = im.height;
@@ -89,8 +97,12 @@ function outlined(im, color) {
   const k = (im.width - 2 * edge) / im.width;
   g.translate(edge, (im.height * (1 - k)) / 2);
   g.scale(k, k);
-  for (let a = 0; a < 16; a++)
-    g.drawImage(shape, (Math.cos((a * Math.PI) / 8) * edge) / k, (Math.sin((a * Math.PI) / 8) * edge) / k);
+  const ring = (shape, r) => {
+    for (let a = 0; a < 24; a++)
+      g.drawImage(shape, (Math.cos((a * Math.PI) / 12) * r) / k, (Math.sin((a * Math.PI) / 12) * r) / k);
+  };
+  ring(silhouette(im, STICKER), edge);
+  if (inner) ring(silhouette(im, color), inner);
   g.drawImage(im, 0, 0);
   outlinedPics.set(im, pic);
   return pic;
@@ -134,7 +146,7 @@ export function drawPlane() {
       w *= size.minH / h;
       h = size.minH;
     }
-    X.drawImage(plane.outline ? outlined(im, plane.outline) : im, -w * 0.5, -h * 0.5, w, h);
+    X.drawImage(outlined(im, plane.outline), -w * 0.5, -h * 0.5, w, h);
     X.shadowBlur = 0;
     X.shadowOffsetY = 0;
     if (plane.prop !== false) spinProp(w, h);

@@ -8,7 +8,7 @@ import { SFX } from '../core/audio.js';
 import { FINISH_M, areaIndex, ensureWorld, metersOf } from './world.js';
 import { NEAR_M, hud, messageRows, toast, toastShowing } from '../ui/hud.js';
 import { fuelAlarm, moveHazards, pickup, skid, step, stepBump } from './run.js';
-import { drawEdgeWarns } from '../render/hazards.js';
+import { drawDangerMark, drawEdgeWarns } from '../render/hazards.js';
 import {
   drawBoostBehind,
   drawBoostFront,
@@ -48,6 +48,7 @@ export function draw() {
     const T = THINGS[it.k];
     const good = !!(T && T.good && !it.got),
       bad = !!(T && T.bad);
+    let mark = null;
     if (good || bad) X.save();
     if (good) {
       const plain = T.look === 'none';
@@ -74,8 +75,10 @@ export function draw() {
     }
     if (bad) {
       X.translate(Math.sin(game.t * 0.9 + (it.x || 0)) * 5, Math.sin(game.t * 1.5 + (it.x || 0)) * 2.5);
+      const sp0 = T.markAt ? T.markAt(it) : spotOf(it);
+      mark = [sp0.x - game.cam, sp0.y, sp0.r * (T.big ? 1.3 : 1)];
+      drawDangerMark(...mark);
       if (T.big) {
-        const sp0 = spotOf(it);
         X.translate(sp0.x - game.cam, sp0.y);
         X.scale(1.85, 1.85);
         X.translate(-(sp0.x - game.cam), -sp0.y);
@@ -95,6 +98,7 @@ export function draw() {
       game.goldOn = 0;
       X.restore();
     }
+    if (mark) drawDangerMark(...mark, true);
   }
   if (game.runBest > 40) drawFlag(game.runBest * M);
   if (game.P.puffs)

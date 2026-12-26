@@ -511,7 +511,8 @@ export function drawFall(it) {
 
 export function drawCurl(it) {
   const x = it.x - game.cam,
-    y = it.y + Math.sin(game.t * 0.1 + it.phase) * (it.amp || 12);
+    // The same rise and fall as the wave's touch test in flight/things.js.
+    y = it.y + Math.sin(game.t * 0.08 + it.phase) * (it.amp || 12);
   if (ready(IMG.hazWave)) {
     const w = 120,
       h = (w * IMG.hazWave.height) / IMG.hazWave.width;
@@ -543,6 +544,54 @@ export function drawCurl(it) {
     X.arc(x + Math.cos(game.t * 0.2 + i) * 20, y + Math.sin(game.t * 0.2 + i) * 12, 3, 0, 7);
     X.fill();
   }
+}
+
+/**
+ * The mark every hazard wears: a pale disc with a ring in the story's warning colour and a
+ * small "!" on its shoulder, the same colour and sign as the warning at the screen's edge.
+ * Things to collect glow gold; things to avoid wear this.
+ */
+export function drawDangerMark(x, y, r, front) {
+  const px = 1 / vScale(),
+    beat = 1 + Math.sin(game.t * 0.18 + x * 0.01) * 0.05,
+    R = Math.max(r * 1.9, 30 * px) * beat;
+  X.save();
+  // The ring goes behind the hazard's picture and the "!" in front of it, so a large picture
+  // can never hide the sign.
+  if (front) dangerSign(x, y, R, px);
+  else dangerRing(x, y, R, px);
+  X.restore();
+}
+
+function dangerRing(x, y, R, px) {
+  X.fillStyle = 'rgba(255,255,255,.5)';
+  X.beginPath();
+  X.arc(x, y, R, 0, 7);
+  X.fill();
+  X.strokeStyle = '#fff';
+  X.lineWidth = Math.max(7, 7 * px);
+  X.stroke();
+  X.strokeStyle = hazCol();
+  X.lineWidth = Math.max(4, 4 * px);
+  X.stroke();
+}
+
+function dangerSign(x, y, R, px) {
+  const br = Math.max(13, 13 * px),
+    bx = x + R * 0.72,
+    by = y - R * 0.72;
+  X.fillStyle = hazCol();
+  X.strokeStyle = '#fff';
+  X.lineWidth = Math.max(2, 2 * px);
+  X.beginPath();
+  X.arc(bx, by, br, 0, 7);
+  X.fill();
+  X.stroke();
+  X.fillStyle = '#fff';
+  X.font = 'bold ' + br * 1.5 + 'px Palatino,Georgia,serif';
+  X.textAlign = 'center';
+  X.textBaseline = 'middle';
+  X.fillText('!', bx, by + br * 0.08);
 }
 
 export function drawEdgeWarns(sw) {
