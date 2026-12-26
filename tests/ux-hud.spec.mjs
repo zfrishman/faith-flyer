@@ -496,13 +496,26 @@ test('power-ups arrive one at a time: rainbow, then the shield, then the magnet'
   expect(await kinds(2)).toEqual(['rain', 'shield', 'star']);
   expect(await kinds(5)).toEqual(['rain', 'mag', 'shield', 'star']);
 
-  // The shield takes one bump and is gone; the next bump hurts.
-  const shield = await page.evaluate(() => {
+  // One flight, in the order the plane meets them (things far behind are cleared away).
+  const seen = await page.evaluate(() => {
     const FF = window.FF;
     FF.launch(-150, 100);
     FF.tick(20);
+    // The magnet draws in a blessing the plane would otherwise miss.
+    const mag = FF.items().find((i) => i.k === 'mag');
+    FF.p().inv = 60;
+    FF.jump(mag.x, mag.y);
+    FF.tick(2);
+    const b = FF.items().find((i) => i.k === 'b' && !i.got && i.x > FF.p().x + 400);
+    FF.jump(b.x - 200, b.y + 250);
+    const gap0 = Math.hypot(b.x - FF.p().x, b.y - FF.p().y);
+    FF.tick(6);
+    const pulled = {
+      on: FF.p().mag > 0,
+      closer: !!b.got || Math.hypot(b.x - FF.p().x, b.y - FF.p().y) < gap0 - 60,
+    };
+    // The shield takes one bump and is gone; the next bump hurts.
     const it = FF.items().find((i) => i.k === 'shield');
-    FF.p().inv = 0;
     FF.jump(it.x, it.y);
     FF.tick(2);
     const on = FF.p().shield > 0,
@@ -512,24 +525,10 @@ test('power-ups arrive one at a time: rainbow, then the shield, then the magnet'
     const saved = FF.p().hp === hp0 && !(FF.p().shield > 0);
     FF.p().inv = 0;
     FF.hurt('bee');
-    return { on, saved, hurtNext: FF.p().hp < hp0 };
+    return { pulled, shield: { on, saved, hurtNext: FF.p().hp < hp0 } };
   });
-  expect(shield).toEqual({ on: true, saved: true, hurtNext: true });
-
-  // The magnet draws in blessings the plane would otherwise miss.
-  const pulled = await page.evaluate(() => {
-    const FF = window.FF;
-    const it = FF.items().find((i) => i.k === 'mag');
-    FF.p().inv = 60;
-    FF.jump(it.x, it.y);
-    FF.tick(2);
-    const b = FF.items().find((i) => i.k === 'b' && !i.got && i.x > FF.p().x + 400);
-    FF.jump(b.x - 200, b.y + 250);
-    const gap0 = Math.hypot(b.x - FF.p().x, b.y - FF.p().y);
-    FF.tick(6);
-    return { on: FF.p().mag > 0, closer: !!b.got || Math.hypot(b.x - FF.p().x, b.y - FF.p().y) < gap0 - 60 };
-  });
-  expect(pulled).toEqual({ on: true, closer: true });
+  expect(seen.shield).toEqual({ on: true, saved: true, hurtNext: true });
+  expect(seen.pulled).toEqual({ on: true, closer: true });
 });
 
 test('a flight shows a handful of story treasures, and a different handful next time', async ({ page }) => {
