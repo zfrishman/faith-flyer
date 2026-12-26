@@ -473,3 +473,45 @@ test('a missing save comes back from the backup, and an empty save never replace
   await page2.waitForFunction(() => window.FF);
   expect(await page2.evaluate(() => localStorage.getItem('ff_bak1'))).toBe('{"open":5,"b":7}');
 });
+
+test('a save code carries progress to another device, and a damaged code is refused', async ({
+  page,
+  browser,
+}) => {
+  await bootWith(page, { ff: JSON.stringify({ ...PROGRESS, rate: { eden: { steady: 7 } } }) });
+  // There is no button for this: a grown-up adds ?save to the address.
+  await page.goto('/?nosw&playtest&save');
+  await expect(page.locator('#notec .bknow')).toContainText('story 4 of 10, 3 stars, 120 blessings');
+  const code = await page.evaluate(async () => {
+    const { makeSaveCode } = await import('./src/core/save.js');
+    return makeSaveCode();
+  });
+  expect(code).toMatch(/^FF1\.[zj][A-Za-z0-9_-]+\.[a-z0-9]+$/);
+
+  // Another device: a new player, who pastes the code in.
+  const other = await (await browser.newContext({ viewport: { width: 844, height: 390 } })).newPage();
+  await other.addInitScript(() => {
+    if (!localStorage.getItem('ff')) localStorage.setItem('ff', '{"muted":true,"hint":true,"b":3}');
+  });
+  await other.goto(new URL('/?nosw&playtest&save', page.url()).href);
+  await other.waitForFunction(() => window.FF);
+  // A code with its end missing is refused and nothing changes.
+  await other.locator('#bkcode').fill(code.slice(0, -9));
+  await other.locator('#bkrestore').click();
+  await expect(other.locator('#bkmsg')).toHaveClass(/bad/);
+  expect(await other.evaluate(() => window.FF.g().open)).toBe(0);
+  // The whole code: asked once, then restored. Line breaks from an email do not matter.
+  await other.locator('#bkcode').fill(code.replace(/(.{40})/g, '$1\n'));
+  await other.locator('#bkrestore').click();
+  await expect(other.locator('#bkmsg')).toContainText('story 4 of 10');
+  await expect(other.locator('#bkrestore')).toHaveText('Yes, replace');
+  await other.locator('#bkrestore').click();
+  await other.waitForFunction(() => window.FF && window.FF.g().open === 3);
+  const g = await other.evaluate(() => ({
+    b: window.FF.g().b,
+    rate: window.FF.g().rate.eden.steady,
+    before: localStorage.getItem('ff_before_restore'),
+  }));
+  expect([g.b, g.rate]).toEqual([120, 7]);
+  expect(JSON.parse(g.before).b).toBe(3);
+});

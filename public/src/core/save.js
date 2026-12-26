@@ -315,3 +315,76 @@ export function bestMedal(levelIndex) {
   const L = LEVELS[levelIndex];
   return (L && G.won[L.key]) || 0;
 }
+
+// ---- save codes ----
+// A save code is the whole save as text a grown-up can keep: "FF1." then a letter for how it
+// is packed (z squeezed, j plain), the save itself, and a check so that a code with a piece
+// missing is refused instead of half-restored.
+
+const b64 = (bytes) => {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+const unb64 = (text) => {
+  const s = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+};
+/** A short check of a piece of text (FNV-1a), as letters and digits. */
+function checkOf(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+}
+async function pipe(bytes, stream) {
+  const out = new Blob([bytes]).stream().pipeThrough(stream);
+  return new Uint8Array(await new Response(out).arrayBuffer());
+}
+
+/** The save on this device as a save code. */
+export async function makeSaveCode() {
+  save();
+  const bytes = new TextEncoder().encode(JSON.stringify(G));
+  let body;
+  try {
+    body = 'z' + b64(await pipe(bytes, new CompressionStream('deflate-raw')));
+  } catch (e) {
+    body = 'j' + b64(bytes); // an older browser: the same save, not squeezed
+  }
+  return `FF1.${body}.${checkOf(body)}`;
+}
+
+/** The save inside a save code, or null if the text is not a whole, unchanged code. */
+export async function readSaveCode(text) {
+  const m = /^FF1\.([zj])([A-Za-z0-9_-]+)\.([a-z0-9]+)$/.exec(String(text || '').replace(/\s+/g, ''));
+  if (!m || checkOf(m[1] + m[2]) !== m[3]) return null;
+  try {
+    let bytes = unb64(m[2]);
+    if (m[1] === 'z') bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
+    return parseSave(new TextDecoder().decode(bytes));
+  } catch (e) {
+    return null;
+  }
+}
+
+/** One line a grown-up can check a save by: stories opened, stars and blessings. */
+export function saveSummary(g = G) {
+  const stars = g === G ? totalStars() : null;
+  const open = Math.min(LEVELS.length, (g.open | 0) + 1);
+  return `story ${open} of ${LEVELS.length}${stars == null ? '' : `, ${stars} stars`}, ${g.b | 0} blessings`;
+}
+
+/**
+ * Puts save `g` in place of the one on this device. What was there is kept under
+ * 'ff_before_restore'. The page must be loaded again afterwards so the new save is read in.
+ */
+export function replaceSave(g) {
+  try {
+    const was = localStorage.getItem('ff');
+    if (was) localStorage.setItem('ff_before_restore', was);
+    localStorage.setItem('ff', JSON.stringify(g));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}

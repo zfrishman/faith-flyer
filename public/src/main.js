@@ -94,6 +94,8 @@ loadSavedGame();
 try {
   navigator.storage?.persist?.().catch(() => {});
 } catch (e) {}
+// A grown-up who adds ?save to the address gets the Save progress screen (ui/backup.js).
+if (new URLSearchParams(location.search).has('save')) import('./ui/backup.js').then((m) => m.openBackup());
 listenForTouch();
 wireHudButtons();
 paintMatchCards();

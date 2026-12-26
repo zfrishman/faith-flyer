@@ -106,7 +106,7 @@ for (const [device, viewport] of [
       await expect(play).toHaveCount(1);
       await expect(play).toBeInViewport({ ratio: 1 });
       await expect(page.locator('#map .mapstop.next .stopname')).toHaveText('Red Sea');
-      const doors = page.locator('#map .mapbar button');
+      const doors = page.locator('#map .mapbar .maproom');
       await expect(doors).toHaveText(['Workshop', 'Collection', 'Games']);
       for (let i = 0; i < 3; i++) {
         await expect(doors.nth(i)).toBeInViewport({ ratio: 1 });

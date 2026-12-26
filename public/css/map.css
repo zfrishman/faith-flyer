@@ -665,3 +665,119 @@
 #map .lock .stopinfo {
   flex-direction: row;
 }
+
+/* ---- Save progress (for grown-ups) -----------------------------------------------------
+   The screen opened by adding ?save to the game's address. There is no button for it. */
+.bk {
+  max-width: 560px;
+  margin: 0 auto;
+  text-align: center;
+}
+.bk h2 {
+  margin: 0 0 4px;
+}
+.bk p {
+  margin: 4px 0;
+  font-size: 16px;
+}
+.bk .bkrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.bk .bkrow button,
+.bk .bkpick {
+  flex: 1 1 150px;
+  width: auto;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 17px;
+}
+.bk .bkpick {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 2px dashed #c9a86a;
+  border-radius: 14px;
+  color: #5a3b16;
+  cursor: pointer;
+}
+.bk .bkpick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.bk .bklabel {
+  display: block;
+  margin-top: 8px;
+  font-size: 16px;
+}
+.bk textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 8px;
+  border: 2px solid #c9a86a;
+  border-radius: 12px;
+  background: #fffdf5;
+  font:
+    13px/1.3 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  resize: none;
+}
+.bk #bkmsg {
+  min-height: 1.3em;
+  font-weight: bold;
+  color: #2f6b3a;
+}
+.bk #bkmsg.bad {
+  color: #b5321e;
+}
+@media (max-height: 520px) {
+  /* A phone held sideways is short: Done moves up beside the title, and the box is two lines. */
+  .bk {
+    position: relative;
+  }
+  .bk #bkclose {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 4px 16px;
+    font-size: 16px;
+  }
+  .bk h2 {
+    font-size: 24px;
+  }
+  .bk textarea {
+    height: 46px;
+  }
+  .bk .bkrow {
+    margin: 5px 0;
+  }
+  .bk #bkmsg {
+    min-height: 0;
+  }
+  .bk p,
+  .bk .bklabel {
+    font-size: 14px;
+  }
+  .bk textarea {
+    font-size: 12px;
+  }
+  .bk .bkrow button,
+  .bk .bkpick {
+    min-height: 44px;
+    font-size: 15px;
+  }
+}
