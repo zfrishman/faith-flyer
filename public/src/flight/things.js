@@ -157,9 +157,13 @@ export const THINGS = {
       if (Math.abs(it.x - P.x) < 70 && P.y > GY - it.h - 20) P.inHeat = 1;
     },
   },
+  // A gust only pushes the plane up or down, so it wears no danger mark and gets no
+  // warning at the screen edge: those are kept for things that hurt.
   gust: {
     bad: true,
     big: true,
+    mark: false,
+    warn: false,
     spot: (it) => at(it, 28),
     draw: (it, x) => drawGust(x, it),
     near(it, P) {
@@ -181,6 +185,8 @@ export const THINGS = {
   },
   devil: {
     bad: true,
+    mark: false,
+    warn: false,
     spot: onGround(0.55, 80, 24),
     draw: drawDevil,
     // A dust devil tosses the plane upward; it does not hurt.
