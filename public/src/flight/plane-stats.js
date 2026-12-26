@@ -13,12 +13,20 @@ export function latchDifficulty() {
   game.diff = chosenDifficulty();
 }
 
+/**
+ * How fast the whole game flies, on every plane and every level of difficulty. Fuel burns
+ * faster by the same amount, so a tank still carries the plane the same distance and the
+ * tuning in metres (hazard gaps, lamps, how far a first flight gets) is unchanged; only the
+ * time it takes is shorter. The Workshop still shows each plane's own number.
+ */
+export const PACE = 1.4;
+
 export function speed() {
-  return (planeBase(fliesLike(G.fly)).speed + G.up.engine * 0.7) * flightDiff().speed;
+  return (planeBase(fliesLike(G.fly)).speed + G.up.engine * 0.7) * flightDiff().speed * PACE;
 }
 
 /** Fuel burned is multiplied by this. */
-export const fuelUse = () => flightDiff().fuelUse;
+export const fuelUse = () => flightDiff().fuelUse * PACE;
 
 /** What `n` blessings are worth on this flight's level. */
 export const pay = (n) => Math.round(n * flightDiff().blessings);

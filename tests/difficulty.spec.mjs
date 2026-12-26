@@ -124,8 +124,9 @@ for (const level of [0, 5, 9]) {
     const gentle = await measure(page, level, 'gentle');
     const brave = await measure(page, level, 'brave');
     expect(steady.flying).toBe('steady');
-    // Exactly the base values: not "close to".
-    expect(steady.speed).toBe(steady.baseSpeed);
+    // The plane's own number times the game's pace (PACE in flight/plane-stats.js), and
+    // nothing else: Steady adds no multiplier of its own.
+    expect(steady.speed).toBeCloseTo(steady.baseSpeed * 1.4, 10);
     expect(steady.hit).toBe(0.23);
     // Eden places its hazards by hand; every other story's first gap is the record's hazGap,
     // stretched by the calm opening scene (LEVEL_SHAPE[0] in flight/world.js).
@@ -164,8 +165,9 @@ test('fuel lasts longer on Gentle and less long on Brave; Steady burns what it a
       return used;
     }, diff);
   const steady = await burn('steady');
-  // One step is 1/60 s; the launch assist counts as climbing, which burns 8 a second.
-  expect(steady).toBeCloseTo(8 / 60, 10);
+  // One step is 1/60 s; the launch assist counts as climbing, which burns 8 a second,
+  // times the game's pace (PACE in flight/plane-stats.js).
+  expect(steady).toBeCloseTo((8 * 1.4) / 60, 10);
   expect(await burn('gentle')).toBeLessThan(steady);
   expect(await burn('brave')).toBeGreaterThan(steady);
   await game.expectHealthy();
