@@ -1,4 +1,3 @@
-import { $ } from '../core/view.js';
 import { CHEST_SVG, TOOL_SVG } from '../ui/svg.js';
 
 export function paintIco() {
@@ -8,7 +7,9 @@ export function paintIco() {
   document.querySelectorAll('[data-ico="chest"]').forEach((el) => {
     if (!el.querySelector('svg')) el.insertAdjacentHTML('afterbegin', CHEST_SVG);
   });
-  if ($('chest') && !$('chest').querySelector('svg')) $('chest').innerHTML = CHEST_SVG;
+  // The Collection button in the pause menu: the chest goes in its picture slot, beside the word.
+  const slot = document.querySelector('#chest i');
+  if (slot && !slot.querySelector('svg')) slot.innerHTML = CHEST_SVG;
 }
 
 function ink(g) {

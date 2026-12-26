@@ -153,15 +153,21 @@ function fuelHud() {
   hh.classList.toggle('crit', hf <= 0.22);
 }
 
+/** The Sound button says in a picture and a word whether sound is on. */
+function showSound() {
+  $('mute').innerHTML =
+    `<i aria-hidden="true">${G.muted ? '🔇' : '🔊'}</i><span>${G.muted ? 'Sound off' : 'Sound on'}</span>`;
+}
+
 export function wireHudButtons() {
   $('mute').onclick = (e) => {
     e.stopPropagation();
     G.muted = !G.muted;
     save();
-    $('mute').textContent = G.muted ? '🔇' : '🔊';
+    showSound();
     SFX.click();
   };
-  $('mute').textContent = G.muted ? '🔇' : '🔊';
+  showSound();
   $('cam').onclick = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -184,7 +190,10 @@ export function wireHudButtons() {
     SFX.click();
     setTimeout(() => {
       b.classList.remove('pop');
-      openCol(game.st === 'fly' || game.st === 'aim' || game.st === 'bump' ? 'play' : 'map');
+      // The button is in the pause menu, so a flight is waiting: closing returns to it.
+      openCol(
+        game.pausedFrom || game.st === 'fly' || game.st === 'aim' || game.st === 'bump' ? 'play' : 'map',
+      );
     }, 320);
   };
 }

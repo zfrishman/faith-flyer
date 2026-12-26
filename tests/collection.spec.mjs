@@ -28,6 +28,8 @@ test('the chest opened in a flight has its close button at the top and returns t
     window.FF.launch(-120, 80);
     window.FF.tick(60);
   });
+  // The Collection is in the pause menu now.
+  await page.locator('#pause').dispatchEvent('pointerdown');
   await page.locator('#chest').click();
   await expect(page.locator('#colc button', { hasText: /Play|Games/ })).toHaveCount(0);
   const close = page.locator('#colc .chclose');
@@ -193,6 +195,8 @@ test('opened in a flight, every tab keeps the flight waiting and Keep flying ret
     window.FF.launch(-120, 80);
     window.FF.tick(60);
   });
+  // The Collection is in the pause menu now.
+  await page.locator('#pause').dispatchEvent('pointerdown');
   await page.locator('#chest').click();
   await expect(selected(page)).toContainText('Treasures');
   await expect(page.locator('#colc .chinfo h3')).toHaveText("Noah's Ark");
