@@ -27,6 +27,7 @@ import {
   drawFall,
   drawFlyer,
   drawGust,
+  GUST_H,
   drawHeat,
   drawPillar,
   drawSnake,
@@ -91,13 +92,13 @@ export const THINGS = {
     draw: drawSnake,
     touch: (it, P) => within(it, P, 34, 30) && 'sn',
   },
-  // A swarm: six bees circling a spot that drifts up and down. Fly round it.
+  // A swarm: nine bees circling a spot that drifts up and down. Fly round it.
   bee: {
     bad: true,
     mark: false,
-    spot: (it) => at(it, 90),
+    spot: (it) => at(it, 115),
     draw: drawSwarm,
-    touch: (it, P) => within(it, P, 112, 92) && 'bee',
+    touch: (it, P) => within(it, P, 140, 116) && 'bee',
   },
   // Eden's great hazard: a tree with the serpent hidden in its leaves. The tree is scenery.
   // As the plane comes within about two seconds of it the serpent slides down the trunk,
@@ -157,17 +158,26 @@ export const THINGS = {
       if (Math.abs(it.x - P.x) < 70 && P.y > GY - it.h - 20) P.inHeat = 1;
     },
   },
-  // A gust only pushes the plane up or down, so it wears no danger mark and gets no
-  // warning at the screen edge: those are kept for things that hurt.
+  // A gust is a column of wind that carries the plane up or down by a good part of the sky
+  // (`pow` below zero lifts, above zero presses down). It does not hurt, so it wears no
+  // danger mark and gets no warning at the screen edge: those are kept for things that hurt.
   gust: {
     bad: true,
-    big: true,
     mark: false,
     warn: false,
+    still: true,
     spot: (it) => at(it, 28),
     draw: (it, x) => drawGust(x, it),
     near(it, P) {
-      if (Math.abs(it.x - P.x) < it.w && Math.abs(it.y - P.y) < 90) P.vy += it.pow * 0.22;
+      const u = (it.x - P.x) / it.w;
+      if (Math.abs(u) >= 1 || Math.abs(it.y - P.y) > GUST_H) return;
+      // Strongest in the middle of the column; a downdraught eases off near the grass so it
+      // never lands the plane by itself.
+      const dir = Math.sign(it.pow),
+        room = dir > 0 ? Math.max(0, Math.min(1, (GY - 130 - P.y) / 200)) : 1,
+        push = dir * (1 - u * u) * 4.4 * room;
+      P.y += push;
+      P.vy += push * 0.12;
     },
   },
   deb: {

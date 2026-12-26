@@ -265,27 +265,100 @@ export function drawVine(it) {
   }
 }
 
+/** Half the height of a gust's column of wind. */
+export const GUST_H = 250;
+
+/**
+ * A gust: a column of wind `it.w` either side of `x` and GUST_H above and below `it.y`.
+ * Long streaks, rows of arrowheads and a stream of leaves (or sand) all rush the way it
+ * blows, and the leaves spill out past its far end, so what it will do to the plane reads
+ * before the plane arrives.
+ */
 export function drawGust(x, it) {
-  X.strokeStyle = it.sand ? 'rgba(214,176,110,.85)' : 'rgba(255,255,255,.8)';
-  X.lineWidth = 5;
+  const dir = Math.sign(it.pow) || 1,
+    w = it.w * 1.12,
+    Hh = GUST_H,
+    ink = it.sand ? '#7a5320' : '#2c5f8a',
+    run = (game.t * 3.6 * dir) % 150;
+  X.save();
+  X.translate(x, it.y);
+  // The column itself: a soft pale band, fading at top and bottom.
+  const g = X.createLinearGradient(0, -Hh, 0, Hh);
+  const tint = it.sand ? '226,190,130' : '255,255,255';
+  g.addColorStop(0, `rgba(${tint},0)`);
+  g.addColorStop(0.22, `rgba(${tint},.38)`);
+  g.addColorStop(0.78, `rgba(${tint},.38)`);
+  g.addColorStop(1, `rgba(${tint},0)`);
+  X.fillStyle = g;
+  X.beginPath();
+  X.ellipse(0, 0, w, Hh * 1.05, 0, 0, 7);
+  X.fill();
   X.lineCap = 'round';
-  for (let i = 0; i < 4; i++) {
-    const wob = Math.sin(game.t * 0.25 + i) * 0.3;
+  X.lineJoin = 'round';
+  // Long streaks of wind, each a wavering line that slides along the column.
+  for (let i = 0; i < 6; i++) {
+    const lx = (i - 2.5) * w * 0.34,
+      len = 150 + (i % 3) * 40,
+      span = Hh * 2 + len,
+      y = ((((i * 131 + game.t * 7 * dir) % span) + span) % span) - span / 2,
+      a = Math.max(0, 1 - Math.abs(y) / (span / 2));
+    X.globalAlpha = a * 0.9;
+    X.strokeStyle = '#ffffff';
+    X.lineWidth = 7;
     X.beginPath();
-    X.moveTo(x - 36, it.y - 24 + i * 14);
-    X.quadraticCurveTo(x, it.y - 34 + i * 14 + wob * 8, x + 40 * it.pow, it.y - 18 + i * 14);
+    X.moveTo(lx, y - (len / 2) * dir);
+    X.quadraticCurveTo(lx + 26 * (i % 2 ? 1 : -1), y, lx, y + (len / 2) * dir);
     X.stroke();
   }
-  if (it.leaf || it.sand) {
-    X.fillStyle = it.sand ? '#d2b48c' : '#7dae5a';
-    for (let i = 0; i < 5; i++) {
-      const lx = x - 24 + i * 14 + Math.sin(game.t * 0.3 + i) * 6,
-        ly = it.y - 16 + Math.sin(game.t * 0.2 + i) * 8;
-      X.beginPath();
-      X.ellipse(lx, ly, 8, 4, -0.6 + Math.sin(game.t * 0.2 + i) * 0.2, 0, 7);
-      X.fill();
+  // Arrowheads marching up or down in three lanes.
+  for (let lane = -1; lane <= 1; lane++) {
+    const lx = lane * w * 0.5,
+      reach = Hh * (lane ? 0.72 : 0.95);
+    for (let i = -3; i <= 3; i++) {
+      const y = i * 150 + run + (lane ? 75 : 0);
+      if (Math.abs(y) > reach) continue;
+      X.globalAlpha = Math.min(1, (1 - Math.abs(y) / reach) * 1.6);
+      for (const [lw, c] of [
+        [26, ink],
+        [15, '#ffffff'],
+      ]) {
+        X.strokeStyle = c;
+        X.lineWidth = lw;
+        X.beginPath();
+        X.moveTo(lx - 44, y - 26 * dir);
+        X.lineTo(lx, y + 26 * dir);
+        X.lineTo(lx + 44, y - 26 * dir);
+        X.stroke();
+      }
     }
   }
+  // A stream of leaves or grains: they enter at one end, tumble through, and are thrown
+  // out well past the other.
+  X.strokeStyle = it.sand ? '#7a5320' : '#143d1c';
+  X.lineWidth = 3;
+  const span = Hh * 2.9;
+  for (let i = 0; i < 22; i++) {
+    const u = (((i * 0.137 + game.t * 0.0085 * (1 + (i % 4) * 0.18)) % 1) + 1) % 1, // 0 entering, 1 thrown clear
+      y = (u - 0.42) * span * dir,
+      fan = u > 0.7 ? (u - 0.7) * 3.3 : 0, // past the end they spread out
+      lx = (((i * 67) % 200) / 100 - 1) * w * (0.75 + fan * 0.9) + Math.sin(game.t * 0.1 + i * 2.1) * 18,
+      size = 1 + (i % 3) * 0.28;
+    X.globalAlpha = Math.min(1, u * 6, (1 - u) * 3);
+    X.fillStyle = it.sand
+      ? i % 2
+        ? '#d2b48c'
+        : '#e8cf9c'
+      : i % 3
+        ? '#57b85a'
+        : i % 2
+          ? '#2f8a3c'
+          : '#e6b33a';
+    X.beginPath();
+    X.ellipse(lx, y, 19 * size, 10 * size, game.t * 0.11 * (i % 2 ? 1 : -1) + i, 0, 7);
+    X.fill();
+    X.stroke();
+  }
+  X.restore();
 }
 
 export function drawBee(it) {

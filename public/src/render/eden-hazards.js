@@ -16,7 +16,6 @@ const CREAM = '#fffdf2',
   SERPENT = '#d8402f',
   SERPENT_DARK = '#a3261d',
   BELLY = '#ffd84a',
-  BARK = '#7a4a22',
   BARK_INK = '#2e190a',
   LEAF = '#2f8a3c',
   LEAF_LIGHT = '#57b85a';
@@ -354,24 +353,35 @@ function paintedBee(flap) {
 // How the swarm's bees circle its middle: [distance, turns per second-ish, start angle].
 const SWARM = [
   [0, 0, 0],
-  [84, 0.05, 0.4],
-  [96, -0.043, 2.3],
-  [116, 0.036, 4.1],
-  [66, -0.061, 5.2],
-  [122, 0.03, 1.2],
+  [100, 0.05, 0.4],
+  [116, -0.043, 2.3],
+  [142, 0.036, 4.1],
+  [78, -0.061, 5.2],
+  [150, 0.03, 1.2],
+  [128, -0.034, 3.2],
+  [60, 0.07, 0.1],
+  [146, 0.041, 5.9],
 ];
 
-/** A swarm of bees: six of them circling one spot, which itself drifts up and down. */
+/** A swarm of bees: nine of them circling one spot, which itself drifts up and down. */
 export function drawSwarm(it) {
   const x = it.x - game.cam,
     y = it.y,
     im = ready(IMG.hazBee) ? IMG.hazBee : null;
-  // A dusky haze behind the bees, so yellow bees still show against a yellow sky.
-  X.fillStyle = 'rgba(70,40,10,.2)';
-  X.beginPath();
-  X.ellipse(x - 20, y + 6, 150, 96, -0.2, 0, 7);
-  X.ellipse(x + 46, y - 22, 110, 80, 0.3, 0, 7);
-  X.fill();
+  // A dark haze behind the bees, so the swarm reads as one big thing and yellow bees
+  // still show against a yellow sky.
+  for (const [grow, colour] of [
+    [12, 'rgba(255,253,242,.95)'],
+    [0, 'rgba(58,34,14,.72)'],
+  ]) {
+    X.fillStyle = colour;
+    X.beginPath();
+    X.ellipse(x - 24, y + 8, 196 + grow, 128 + grow, -0.2, 0, 7);
+    X.fill();
+    X.beginPath();
+    X.ellipse(x + 56, y - 28, 150 + grow, 108 + grow, 0.3, 0, 7);
+    X.fill();
+  }
   SWARM.forEach(([r, w, a0], i) => {
     const a = a0 + game.t * w,
       bx = x + Math.cos(a) * r * 1.1,
@@ -380,11 +390,11 @@ export function drawSwarm(it) {
     X.save();
     X.translate(bx, by);
     if (im) {
-      const s = i ? 96 : 128;
+      const s = i ? 118 : 160;
       X.scale(1, 1 - Math.abs(flap) * 0.1);
       X.drawImage(im, -s / 2, -s / 2, s, (s * im.height) / im.width);
     } else {
-      if (!i) X.scale(1.3, 1.3);
+      X.scale(i ? 1.25 : 1.6, i ? 1.25 : 1.6);
       paintedBee(flap);
     }
     X.restore();

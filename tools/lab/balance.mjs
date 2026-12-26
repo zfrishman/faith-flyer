@@ -82,7 +82,7 @@ const flyOnce = (level, aimBand) =>
                   ? [v.top, near.y0 + near.len]
                   : near.k === 'rear'
                     ? [v.ground - near.h, v.ground]
-                    : [near.y0 - near.amp - 95, near.y0 + near.amp + 95];
+                    : [near.y0 - near.amp - 120, near.y0 + near.amp + 120];
               const over = span[0] - 110,
                 under = span[1] + 110;
               if (want > over && want < under)
