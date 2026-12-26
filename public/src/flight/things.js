@@ -203,14 +203,16 @@ export const THINGS = {
   },
   flag: {
     bad: true,
-    big: true,
-    spot: (it) => at(it, 22),
-    // The danger is the pennant's tip, which swings; the mark follows it.
-    markAt: (it) => ({ x: it.x + Math.sin(it.ang || 0) * it.len, y: it.y, r: 22 }),
+    // The danger is the pennant itself, which streams right of its pole and grows and
+    // shrinks with the wind. The touch test covers what drawBanner paints, no more.
+    spot: (it) => ({ x: it.x + it.len * 0.4, y: it.y + 30, r: it.len * 0.25 }),
     draw: drawBanner,
     touch(it, P) {
-      const tip = it.x + Math.sin(it.ang || 0) * it.len;
-      if (Math.abs(tip - P.x) < 28 && Math.abs(it.y - P.y) < it.len * 0.5) return 'flag';
+      const run = Math.cos(it.ang || 0) * it.len,
+        u = (P.x - it.x) / run;
+      // 30 either side of the middle at the pole, narrowing to the tip, plus the plane's own size.
+      if (u > -0.1 && u < 1.08 && Math.abs(it.y + 30 - P.y) < 30 * (1 - Math.max(0, Math.min(1, u))) + 18)
+        return 'flag';
     },
   },
 };

@@ -352,12 +352,19 @@ export function drawBanner(it) {
   X.moveTo(x, GY - 20);
   X.lineTo(x, it.y);
   X.stroke();
+  // The pennant: 60 tall at the pole, tapering to its tip, with a pale edge so it reads
+  // against a wall or a crowd. flight/things.js tests for a touch against this same shape.
   X.fillStyle = '#e24b40';
+  X.strokeStyle = '#fff3e0';
+  X.lineWidth = 3;
+  X.lineJoin = 'round';
   X.beginPath();
   X.moveTo(x, it.y);
-  X.lineTo(x + Math.cos(ang) * it.len, it.y + Math.sin(ang) * 16);
-  X.lineTo(x, it.y + 22);
+  X.lineTo(x + Math.cos(ang) * it.len, it.y + 30 + Math.sin(ang) * 14);
+  X.lineTo(x, it.y + 60);
+  X.closePath();
   X.fill();
+  X.stroke();
 }
 
 // --- Ready-made pictures -------------------------------------------------------------------
