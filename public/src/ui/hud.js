@@ -5,7 +5,7 @@ import { LEVELS, sceneAt } from '../data/levels.js';
 import { openCol } from './collection.js';
 import { BLESS_SHARE, G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
-import { FINISH_M, metersOf } from '../flight/world.js';
+import { FINISH_M, STAR_M, metersOf } from '../flight/world.js';
 import { FUEL_CRIT, FUEL_LOW, pauseGame } from '../flight/run.js';
 import { takePhoto } from './photo.js';
 import { syncFlyMenu } from './flight-menu.js';
@@ -103,7 +103,14 @@ export function hud() {
     part = goal ? Math.max(0, Math.min(1, game.blessGot / goal)) : 0;
   put('hsbless', '--p', Math.round(part * 100) + '%');
   put('hsbless', 'data-s', part >= 1 ? 'on' : 'fill');
-  put('hscarry', 'data-s', game.star === 1 ? 'on' : game.star === 2 ? 'lost' : 'off');
+  const carry = game.star === 1 ? 'on' : game.star === 2 ? 'lost' : 'off';
+  put('hscarry', 'data-s', carry);
+  // The same star stands on the track where it waits in the story: faint until it is caught,
+  // bright while it is carried, and greyed if it was dropped or flown past.
+  // Once caught it rides on the plane's own badge, as it rides above the plane in the sky.
+  const along = Math.max(0, Math.min(1, m / FINISH_M)) * 100;
+  put('pstar', 'left', (carry === 'on' ? along : (STAR_M / FINISH_M) * 100).toFixed(1) + '%');
+  put('pstar', 'data-s', carry === 'off' && m > STAR_M + 60 ? 'missed' : carry);
   // The progress track: how far along, the four scenes, the best so far, and the finish.
   if (trackFor !== game.cur) {
     trackFor = game.cur;

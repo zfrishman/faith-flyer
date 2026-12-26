@@ -10,12 +10,15 @@ import { NEAR_M, hud, messageRows, toast, toastShowing } from '../ui/hud.js';
 import { fuelAlarm, moveHazards, pickup, skid, step, stepBump } from './run.js';
 import { drawEdgeWarns } from '../render/hazards.js';
 import {
+  drawBoostBehind,
+  drawBoostFront,
   drawCarriedStar,
   drawFuelCue,
   drawGoodGlow,
   drawMagnetRing,
   drawPlus,
   drawShieldBubble,
+  drawStarPointer,
 } from '../render/pickups.js';
 import { THINGS, spotOf } from './things.js';
 import {
@@ -116,8 +119,10 @@ export function draw() {
   if (game.st === 'cut' || (game.P && game.P.x > (LEVEL_M - 500) * M)) drawCourseGate();
   drawTrail();
   drawPlaneShadow();
+  drawBoostBehind(sw);
   drawMagnetRing();
   drawPlane();
+  drawBoostFront();
   drawShieldBubble();
   drawCarriedStar();
   drawFuelCue(fuelAlarm());
@@ -160,6 +165,7 @@ export function draw() {
   if (game.st === 'aim') bottomBanner('Pull back and let go!');
   drawHoldTip();
   drawEdgeWarns(sw);
+  drawStarPointer(sw);
   drawFlightNotes(sw);
 }
 function drawFlightNotes(sw) {

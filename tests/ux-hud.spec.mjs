@@ -454,6 +454,51 @@ test('a bump shakes the star loose on Steady, and Gentle lets it stay', async ({
   expect(gentle.rate.eden.gentle & 4).toBe(4);
 });
 
+test('the track shows the star: faint while it waits, bright on the plane once caught, grey if dropped', async ({
+  page,
+}) => {
+  await openWith(page, starSave);
+  const star = page.locator('#pstar');
+  const at = () => star.evaluate((e) => parseFloat(e.style.left));
+  await page.evaluate(() => {
+    window.startLevel(0);
+    window.FF.launch(-150, 100);
+    window.FF.tick(20);
+  });
+  await expect(star).toHaveAttribute('data-s', 'off');
+  expect(await at()).toBeCloseTo((3250 / 4940) * 100, 0);
+  // Caught: it lights up and from then on rides along with the plane's badge.
+  await page.evaluate(() => {
+    const FF = window.FF,
+      it = FF.items().find((i) => i.k === 'star');
+    FF.p().inv = 5;
+    FF.jump(it.x, it.y);
+    FF.tick(2);
+    FF.jump(4000 * 8, 300);
+    FF.p().boost = 3; // a rainbow's boost draws round the plane without a frame error
+    FF.tick(3);
+  });
+  await expect(star).toHaveAttribute('data-s', 'on');
+  expect(await at()).toBeGreaterThan(78);
+  await page.evaluate(() => {
+    window.FF.p().inv = 0;
+    window.FF.p().shield = 0;
+    window.FF.hurt('bee');
+  });
+  await expect(star).toHaveAttribute('data-s', 'lost');
+  expect(await at()).toBeCloseTo((3250 / 4940) * 100, 0);
+  expect(await page.evaluate(() => window.FF_ERRORS.length)).toBe(0);
+  // Flown past without catching it: greyed as well.
+  await page.evaluate(() => {
+    window.startLevel(0);
+    window.FF.launch(-150, 100);
+    window.FF.tick(20);
+    window.FF.jump(3400 * 8, 300);
+    window.FF.tick(2);
+  });
+  await expect(star).toHaveAttribute('data-s', 'missed');
+});
+
 test('three stars in a story win its plane, which flies like the best plane bought', async ({ page }) => {
   await openWith(page, starSave);
   const r = await flyToGate(page, 1, { star: true, bless: true });

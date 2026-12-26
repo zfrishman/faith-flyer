@@ -1,6 +1,6 @@
 // Things worth flying into: blessings, fuel, healing gifts, treasures, the rainbow.
 import { game } from '../core/state.js';
-import { X, vScale } from '../core/view.js';
+import { X, vOff, vScale, worldH } from '../core/view.js';
 import { GY } from '../data/constants.js';
 import { itemById } from '../data/items.js';
 import { IMG, ready } from '../core/assets.js';
@@ -679,19 +679,154 @@ function paintStar(x, y, r, dim) {
   X.fill();
 }
 
-/** The star of a story: large, slowly turning rays behind it, and a gentle bob. */
+// The star always sits on a dark blue badge with a white rim. Nothing else in the sky is
+// that colour, so a gold star among gold blessings still reads at once as "the star".
+function starBadge(x, y, r) {
+  X.fillStyle = '#26358f';
+  X.strokeStyle = '#fff';
+  X.lineWidth = Math.max(2, r * 0.1);
+  X.beginPath();
+  X.arc(x, y, r, 0, 7);
+  X.fill();
+  X.stroke();
+}
+
+/** The star of a story: on its blue badge, beating, with rays and a ring spreading out. */
 export function drawStarGift(it, x) {
-  const y = it.y + Math.sin(game.t * 0.07) * 6;
-  drawRays('big', x, y, 140);
-  paintStar(x, y, 58);
+  const y = it.y + Math.sin(game.t * 0.07) * 6,
+    beat = 1 + Math.sin(game.t * 0.16) * 0.07,
+    k = (((game.t * 0.014) % 1) + 1) % 1;
+  drawRays('big', x, y, 165);
+  X.save();
+  X.globalAlpha = (1 - k) * 0.8;
+  X.strokeStyle = '#fff';
+  X.lineWidth = 5;
+  X.beginPath();
+  X.arc(x, y, 78 + k * 70, 0, 7);
+  X.stroke();
+  X.restore();
+  starBadge(x, y, 76 * beat);
+  paintStar(x, y, 56 * beat);
 }
 
 /** The star riding above the plane while it is being carried home. */
 export function drawCarriedStar() {
   if (game.star !== 1 || !game.P) return;
   const x = game.P.x - game.cam - 6,
-    y = game.P.y - 74 + Math.sin(game.t * 0.12) * 4;
-  paintStar(x, y, 20);
+    y = game.P.y - 82 + Math.sin(game.t * 0.12) * 4;
+  starBadge(x, y, 27);
+  paintStar(x, y, 19);
+}
+
+// How far ahead of the screen's right edge the pointer starts to show, in pixels.
+const STAR_POINTER_AHEAD = 2600;
+
+/**
+ * "The star is coming, at this height": the badge at the right-hand edge, nudging forward,
+ * from a few seconds before the star flies into view until it does.
+ */
+export function drawStarPointer(sw) {
+  if (game.star !== 0 || game.st !== 'fly') return;
+  const it = game.things.find((q) => q.k === 'star' && !q.got);
+  if (!it) return;
+  const ahead = it.x - game.cam - sw;
+  if (ahead < 60 || ahead > STAR_POINTER_AHEAD) return;
+  const x = sw - 92 + Math.sin(game.t * 0.2) * 7,
+    y = it.y;
+  X.save();
+  starBadge(x, y, 34);
+  paintStar(x - 4, y, 21);
+  X.fillStyle = '#fff';
+  X.strokeStyle = '#26358f';
+  X.lineWidth = 3;
+  X.lineJoin = 'round';
+  X.beginPath();
+  X.moveTo(x + 40, y - 15);
+  X.lineTo(x + 58, y);
+  X.lineTo(x + 40, y + 15);
+  X.closePath();
+  X.stroke();
+  X.fill();
+  X.restore();
+}
+
+// ---- the rainbow boost round the plane ----
+
+/**
+ * Behind the plane while a rainbow carries it: streaks of wind across the whole sky, a warm
+ * glow, and a five-coloured ribbon streaming back. All of it fades over the last half second.
+ */
+export function drawBoostBehind(sw) {
+  const P = game.P;
+  if (!P || !(P.boost > 0)) return;
+  const a = Math.min(1, P.boost / 0.5),
+    x = P.x - game.cam,
+    y = P.y,
+    top = -vOff(),
+    h = worldH();
+  X.save();
+  X.lineCap = 'round';
+  X.strokeStyle = '#fff';
+  for (let i = 0; i < 16; i++) {
+    const lx = sw + 260 - ((((i * 211 + game.t * (30 + (i % 4) * 7)) % (sw + 520)) + sw + 520) % (sw + 520)),
+      ly = top + ((i * 97 + 40) % h),
+      len = 110 + (i % 5) * 34;
+    X.globalAlpha = a * (0.45 + (i % 3) * 0.18);
+    X.lineWidth = 4 + (i % 3) * 2;
+    X.beginPath();
+    X.moveTo(lx, ly);
+    X.lineTo(lx + len, ly);
+    X.stroke();
+  }
+  X.globalAlpha = a * (0.85 + 0.15 * Math.sin(game.t * 0.3));
+  const glow = X.createRadialGradient(x, y, 10, x, y, 150);
+  glow.addColorStop(0, 'rgba(255,255,255,1)');
+  glow.addColorStop(0.55, 'rgba(255,255,255,.6)');
+  glow.addColorStop(1, 'rgba(255,255,255,0)');
+  X.fillStyle = glow;
+  X.beginPath();
+  X.ellipse(x, y, 190, 120, 0, 0, 7);
+  X.fill();
+  const L = 520;
+  X.lineWidth = 17;
+  RAINBOW_BANDS.forEach((col, i) => {
+    const off = (i - 2) * 15,
+      g = X.createLinearGradient(x - 20, 0, x - 20 - L, 0);
+    g.addColorStop(0, col);
+    g.addColorStop(0.6, col + 'cc');
+    g.addColorStop(1, col + '00');
+    X.strokeStyle = g;
+    X.globalAlpha = a;
+    X.beginPath();
+    X.moveTo(x - 20, y + off);
+    for (let s = 1; s <= 8; s++) {
+      const u = s / 8;
+      X.lineTo(x - 20 - u * L, y + off * (1 + u * 0.8) + Math.sin(game.t * 0.22 - u * 5) * 22 * u);
+    }
+    X.stroke();
+  });
+  X.restore();
+}
+
+/** In front of the plane while the boost lasts: two white bow waves curving off the nose. */
+export function drawBoostFront() {
+  const P = game.P;
+  if (!P || !(P.boost > 0)) return;
+  const a = Math.min(1, P.boost / 0.5),
+    x = P.x - game.cam,
+    y = P.y;
+  X.save();
+  X.lineCap = 'round';
+  X.strokeStyle = '#fff';
+  for (let i = 0; i < 2; i++) {
+    const k = (((game.t * 0.05 + i * 0.5) % 1) + 1) % 1;
+    X.globalAlpha = a * (1 - k) * 0.85;
+    X.lineWidth = 7 - k * 3;
+    X.beginPath();
+    X.arc(x + 30 - k * 80, y, 92 + k * 30, -0.8, 0.8);
+    X.stroke();
+  }
+  X.restore();
 }
 
 /** The shield power-up: a blue bubble with a shield in it. */
