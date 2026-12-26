@@ -603,7 +603,7 @@ export function drawEdgeWarns(sw) {
   let n = 0;
   const ys = [];
   for (const it of game.things) {
-    if (!(THINGS[it.k] && THINGS[it.k].bad)) continue;
+    if (!(THINGS[it.k] && THINGS[it.k].bad) || THINGS[it.k].warn === false) continue;
     const sx = it.x - game.cam;
     if (sx < sw + 8 || sx > sw + lead) continue;
     const spot = spotOf(it);

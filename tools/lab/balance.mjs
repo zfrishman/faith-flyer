@@ -68,17 +68,17 @@ const flyOnce = (level, aimBand) =>
             if (lamp) want = lamp.y;
           }
           if (skill === 'dodger') {
-            // like a child who looks ahead: go under a bough, over a rearing serpent, and
+            // like a child who looks ahead: go under the tree's serpent (once it shows itself), over a rearing serpent, and
             // round a swarm, starting a couple of seconds before reaching it
             const near = FF.items().find(
               (it) =>
-                (it.k === 'bough' || it.k === 'rear' || it.k === 'bee') &&
+                ((it.k === 'tree' && it.go) || it.k === 'rear' || it.k === 'bee') &&
                 it.x > p.x - 150 &&
                 it.x < p.x + 1100,
             );
             if (near) {
               const span =
-                near.k === 'bough'
+                near.k === 'tree'
                   ? [v.top, near.y0 + near.len]
                   : near.k === 'rear'
                     ? [v.ground - near.h, v.ground]

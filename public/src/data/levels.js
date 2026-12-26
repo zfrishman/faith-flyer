@@ -41,7 +41,7 @@ export const LEVELS = [
         m1: 2500,
         key: 'e2',
         title: 'The Garden Is Full of Life',
-        haz: ['bough', 'bee'],
+        haz: ['tree', 'bee'],
         fruit: ['grapes', 'pom'],
       },
       {
@@ -57,7 +57,7 @@ export const LEVELS = [
         m1: 5000,
         key: 'e4',
         title: 'Evening in the garden',
-        haz: ['bough', 'rear'],
+        haz: ['tree', 'rear'],
         fruit: ['fig', 'pom'],
       },
     ],

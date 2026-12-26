@@ -279,16 +279,16 @@ function placeEden(span, hard) {
         m += step(m) * wide;
       }
     }
-    // The serpent's bough reaches down from the top, the rearing serpent up from the grass.
+    // The serpent slides down its tree from the top, the rearing serpent rises from the grass.
     // Where a scene has both they take turns, half a spacing apart, so the plane goes under
     // one and then over the other and never meets the two at once.
-    const both = sc.haz.includes('bough') && sc.haz.includes('rear'),
+    const both = sc.haz.includes('tree') && sc.haz.includes('rear'),
       turn = (step(a) + (both ? 60 : 160)) * wide,
       first = a + (both ? 100 : 180);
-    if (sc.haz.includes('bough')) {
+    if (sc.haz.includes('tree')) {
       for (let m = first; m < b; m += turn)
         game.things.push({
-          k: 'bough',
+          k: 'tree',
           x: m * M,
           y0: flightTop(),
           phase: m * 0.02,

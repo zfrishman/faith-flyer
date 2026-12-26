@@ -1,5 +1,6 @@
 // The Garden of Eden's own hazards, in three sizes:
-//   the serpent's bough   a great limb reaching down from the top of the sky: fly under it
+//   the serpent's tree    a great tree; the serpent hides in its leaves and slides down the
+//                         trunk as the plane comes near: fly under it
 //   the rearing serpent   rising out of the grass: fly over it
 //   the bee swarm         a cloud of bees that drifts up and down: fly round it
 // Each is painted like a sticker (a cream edge, then a dark outline) in colours the garden's
@@ -125,97 +126,145 @@ const bez = (a, b, c, d, u) => {
   return o * o * o * a + 3 * o * o * u * b + 3 * o * u * u * c + u * u * u * d;
 };
 
+/** How far the serpent has slid down its tree: 0 hidden in the leaves, 1 fully down. */
+export function treeDrop(it) {
+  if (!it.go) return 0;
+  const u = Math.max(0, Math.min(1, (game.t - it.go - 12) / 45));
+  return u * u * (3 - 2 * u);
+}
+
+// How deep the leaves hang below the top of the sky; the serpent hides behind them.
+const CANOPY = 215;
+
+/** Where the serpent's chin is: `it.len` below the top once it is all the way down. */
+export const treeReach = (it) => CANOPY + (it.len - CANOPY) * treeDrop(it);
+
 /**
- * The serpent's bough. `it.y0` is the top of the sky and `it.len` how far down it reaches;
- * everything from the top down to the serpent's chin is solid.
+ * The great tree. It is scenery: the plane flies in front of its trunk and leaves. The
+ * danger is the serpent, which waits out of sight in the leaves and slides down the trunk
+ * as the plane comes near. `it.go` is when it started; flight/things.js sets it.
  */
-export function drawBough(it) {
-  const L = it.len,
-    sway = Math.sin(game.t * 0.05 + (it.phase || 0)) * 10,
-    // The limb's middle line, top to tip.
-    limb = (u) => ({
-      x: bez(-20, -70, 60, 10, u),
-      y: bez(-80, L * 0.22, L * 0.42, L * 0.7, u),
-    });
+export function drawTree(it) {
+  const top = it.y0,
+    d = treeDrop(it),
+    reach = treeReach(it),
+    since = it.go ? game.t - it.go : -1,
+    rustle = since >= 0 && since < 40 ? Math.sin(game.t * 1.3) * 7 * (1 - since / 40) : 0;
   X.save();
-  X.translate(it.x - game.cam, it.y0);
+  X.translate(it.x - game.cam, 0);
   X.lineCap = 'round';
   X.lineJoin = 'round';
-  sticker(
-    () => {
-      X.beginPath();
-      X.moveTo(-20, -80);
-      X.bezierCurveTo(-70, L * 0.22, 60, L * 0.42, 10, L * 0.7);
-    },
-    74,
-    BARK,
-    BARK_INK,
-  );
-  // Bark lines.
-  X.strokeStyle = 'rgba(46,25,10,.45)';
+  // The trunk, ground to sky, painted as scenery: no cream edge, softer colours.
+  X.fillStyle = '#8a5a2e';
+  X.strokeStyle = BARK_INK;
   X.lineWidth = 5;
-  for (const dx of [-16, 14]) {
+  X.beginPath();
+  X.moveTo(-120, GY + 14);
+  X.quadraticCurveTo(-58, GY - 40, -52, GY - 200);
+  X.lineTo(-44, top + 40);
+  X.lineTo(44, top + 40);
+  X.lineTo(52, GY - 200);
+  X.quadraticCurveTo(58, GY - 40, 124, GY + 14);
+  X.closePath();
+  X.fill();
+  X.stroke();
+  X.strokeStyle = 'rgba(46,25,10,.35)';
+  X.lineWidth = 5;
+  for (const dx of [-22, 4, 26]) {
     X.beginPath();
-    for (let i = 0; i <= 10; i++) {
-      const p = limb(0.08 + i * 0.08);
-      i ? X.lineTo(p.x + dx, p.y) : X.moveTo(p.x + dx, p.y);
-    }
+    X.moveTo(dx, GY - 60);
+    X.bezierCurveTo(dx - 10, GY - 400, dx + 10, top + 500, dx, top + 150);
     X.stroke();
   }
-  // Leaves crowd the top, where the limb leaves the tree.
-  for (const [lx, ly, r] of [
-    [-150, 6, 74],
-    [128, 0, 80],
-    [-66, 44, 62],
-    [62, 50, 58],
-    [0, -6, 70],
-  ])
-    blob(lx, ly, r, r * 0.74, LEAF, '#143d1c');
-  X.fillStyle = LEAF_LIGHT;
-  for (const [lx, ly] of [
-    [-166, -8],
-    [112, -14],
-    [-76, 30],
-    [52, 36],
-    [-10, -20],
-  ]) {
-    X.beginPath();
-    X.ellipse(lx, ly, 30, 17, -0.4, 0, 7);
-    X.fill();
-  }
-  // The serpent: three coils across the limb, then the neck hanging off its tip.
-  for (const u of [0.34, 0.52, 0.7]) {
-    const c = limb(u);
+  // The serpent, winding down the trunk from the leaves to its head.
+  if (d > 0) {
+    const y0 = top + 90,
+      y1 = top + reach - 70,
+      body = (u) => {
+        const y = y0 + (y1 - y0) * u;
+        return { x: Math.sin((y - top) * 0.02) * 54, y };
+      },
+      sway = Math.sin(game.t * 0.05 + (it.phase || 0)) * 8;
     sticker(
       () => {
         X.beginPath();
-        X.moveTo(c.x - 62, c.y - 30);
-        X.quadraticCurveTo(c.x, c.y + 34, c.x + 62, c.y - 12);
+        for (let i = 0; i <= 24; i++) {
+          const p = body(i / 24);
+          i ? X.lineTo(p.x, p.y) : X.moveTo(p.x, p.y);
+        }
+        X.quadraticCurveTo(30, y1 + 50, -20 + sway, top + reach - 40);
       },
       40,
       SERPENT,
     );
-    X.fillStyle = BELLY;
+    diamonds(body, Math.max(1, Math.round((y1 - y0) / 80)));
+    serpentHead(-34 + sway, top + reach - 44, 0.12 + sway * 0.006);
+  }
+  // The leaves, over the top of the trunk and the serpent's hiding place.
+  X.translate(rustle, top);
+  X.scale(1.35, 1.35);
+  X.translate(0, -top);
+  for (const [lx, ly, r] of [
+    [-300, 40, 120],
+    [300, 30, 126],
+    [-170, 96, 104],
+    [170, 100, 100],
+    [-60, 20, 130],
+    [90, 10, 124],
+    [0, 104, 96],
+  ])
+    blob(lx, top + ly, r, r * 0.72, LEAF, '#143d1c', false);
+  X.fillStyle = LEAF_LIGHT;
+  for (const [lx, ly] of [
+    [-320, 10],
+    [270, 0],
+    [-180, 70],
+    [150, 76],
+    [-80, -10],
+    [70, -18],
+    [-10, 84],
+  ]) {
     X.beginPath();
-    X.moveTo(c.x, c.y - 9);
-    X.lineTo(c.x + 11, c.y + 6);
-    X.lineTo(c.x, c.y + 21);
-    X.lineTo(c.x - 11, c.y + 6);
+    X.ellipse(lx, top + ly, 44, 24, -0.4, 0, 7);
     X.fill();
   }
-  const tip = limb(1),
-    hx = -46 + sway,
-    hy = L - 44;
-  sticker(
-    () => {
+  // Fruit.
+  for (const [fx, fy] of [
+    [-250, 96],
+    [-110, 150],
+    [120, 158],
+    [250, 90],
+    [20, 60],
+  ]) {
+    X.fillStyle = '#143d1c';
+    X.beginPath();
+    X.arc(fx, top + fy, 21, 0, 7);
+    X.fill();
+    X.fillStyle = '#f2b632';
+    X.beginPath();
+    X.arc(fx, top + fy, 17, 0, 7);
+    X.fill();
+  }
+  // Leaves shaken loose as the serpent starts down.
+  if (since >= 0 && since < 70) {
+    X.fillStyle = LEAF_LIGHT;
+    X.strokeStyle = '#143d1c';
+    X.lineWidth = 3;
+    for (let i = 0; i < 6; i++) {
       X.beginPath();
-      X.moveTo(tip.x + 30, tip.y - 20);
-      X.bezierCurveTo(tip.x + 70, tip.y + 70, hx + 90, hy + 10, hx + 30, hy - 4);
-    },
-    38,
-    SERPENT,
-  );
-  serpentHead(hx, hy, 0.12 + sway * 0.006);
+      X.ellipse(
+        -150 + i * 62 + Math.sin(since * 0.1 + i) * 16,
+        top + 170 + since * (3 + (i % 3)),
+        15,
+        8,
+        since * 0.07 + i,
+        0,
+        7,
+      );
+      X.fill();
+      X.stroke();
+    }
+  }
   X.restore();
 }
 

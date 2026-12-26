@@ -8,6 +8,8 @@
 //   spot   where the danger is, for the enlargement and the edge warning
 //   markAt where the danger mark is drawn, when that differs from the spot (a moving hazard)
 //   mark   false for a hazard large and bold enough to need no danger mark
+//   warn   false for a hazard that is not announced at the screen edge (a surprise)
+//   still  true for a hazard drawn without the wobble (something rooted in the ground)
 //   draw   (it, x) paints it; x is its position on screen
 //   near   (it, P) an effect that applies even while the plane is briefly untouchable
 //   touch  (it, P) returns what hit the plane (a name passed to hurt), or nothing.
@@ -46,7 +48,7 @@ import {
   drawTreasure,
   drawUpdraft,
 } from '../render/pickups.js';
-import { drawBough, drawRear, drawSwarm } from '../render/eden-hazards.js';
+import { drawRear, drawSwarm, drawTree, treeDrop, treeReach } from '../render/eden-hazards.js';
 import { drawFinMark } from '../render/launch.js';
 import { drawMark } from '../render/backdrop.js';
 import { cycMode, stormMode } from './run.js';
@@ -97,14 +99,22 @@ export const THINGS = {
     draw: drawSwarm,
     touch: (it, P) => within(it, P, 112, 92) && 'bee',
   },
-  // Eden's great hazard: a limb reaching down from the top of the sky with the serpent
-  // coiled on it. Solid from the top down to the serpent's chin. Fly under it.
-  bough: {
+  // Eden's great hazard: a tree with the serpent hidden in its leaves. The tree is scenery.
+  // As the plane comes within about two seconds of it the serpent slides down the trunk,
+  // and from then it is solid from the leaves down to its chin. Fly under it. It gets no
+  // warning at the screen edge: finding out what the tree hides is part of the game.
+  tree: {
     bad: true,
     mark: false,
+    warn: false,
+    still: true,
     spot: (it) => ({ x: it.x, y: it.y0 + it.len * 0.7, r: 70 }),
-    draw: drawBough,
-    touch: (it, P) => P.x > it.x - 110 && P.x < it.x + 84 && P.y < it.y0 + it.len + 6 && 'bough',
+    draw: drawTree,
+    near(it, P) {
+      if (!it.go && it.x - P.x < Math.max(640, (P.vx || 6) * 135)) it.go = game.t;
+    },
+    touch: (it, P) =>
+      treeDrop(it) > 0.15 && P.x > it.x - 100 && P.x < it.x + 84 && P.y < it.y0 + treeReach(it) + 6 && 'tree',
   },
   // The serpent rearing out of the grass. Solid from the ground up to its head. Fly over it.
   rear: {
