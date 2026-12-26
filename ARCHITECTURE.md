@@ -157,6 +157,16 @@ The player picks Gentle, Steady or Brave on the home screen, at any time between
   of the four scenes: calm opening, one hazard taught, challenge stretch, easy run-in.
 - `npm run balance` prints, per flight, the share of blessings gathered and the stars earned.
 
+## Saved progress
+
+Progress is one piece of text under `ff` in the browser's storage for this web address, on
+this device only; nothing is sent anywhere. `core/save.js` keeps two daily backups
+(`ff_bak1`, `ff_bak2`), each taken as the game opens and before this version has changed
+anything, and uses the newest one if the save is missing or cannot be read (`saveState` says
+which happened). An empty save is never copied over a backup. Text that cannot be read is
+kept under `ff_corrupt`. Storage belongs to the web address: a child who played at another
+address has a different save, so the address must not change.
+
 ## Offline and updates
 
 `tools/build-sw.mjs` writes `public/sw.js` with a fingerprint of every published file.

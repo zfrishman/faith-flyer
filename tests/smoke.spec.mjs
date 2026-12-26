@@ -415,3 +415,61 @@ test('holding to climb for a moment is remembered as learned', async ({ page }) 
   await page.mouse.up();
   await game.expectHealthy();
 });
+
+// ---- saved progress is never lost to a bad save ----
+
+const PROGRESS = { muted: true, hint: true, open: 3, b: 120, lb: [5000, 5000, 5000, 900], up: { fuel: 2 } };
+
+async function bootWith(page, store) {
+  await page.addInitScript((store) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    for (const k in store) localStorage.setItem(k, store[k]);
+  }, store);
+  await page.goto('/?nosw&playtest');
+  await page.waitForFunction(() => window.FF);
+  return page.evaluate(() => ({
+    open: window.FF.g().open,
+    b: window.FF.g().b,
+    bak1: localStorage.getItem('ff_bak1'),
+    bak2: localStorage.getItem('ff_bak2'),
+    corrupt: localStorage.getItem('ff_corrupt'),
+  }));
+}
+
+test('a good save is copied to a backup when the game opens, once a day', async ({ page }) => {
+  const raw = JSON.stringify(PROGRESS);
+  const first = await bootWith(page, { ff: raw });
+  expect(first.open).toBe(3);
+  expect(first.bak1).toBe(raw);
+  // Opening again the same day leaves the backup as it was, even though the save has moved on.
+  await page.evaluate(() => {
+    localStorage.setItem('ff', JSON.stringify({ ...window.FF.g(), b: 999 }));
+  });
+  await page.reload();
+  await page.waitForFunction(() => window.FF);
+  expect(await page.evaluate(() => localStorage.getItem('ff_bak1'))).toBe(raw);
+});
+
+test('a save that cannot be read is kept aside and the backup is used', async ({ page }) => {
+  const got = await bootWith(page, { ff: '{"open":3,"b":12', ff_bak1: JSON.stringify(PROGRESS) });
+  expect([got.open, got.b]).toEqual([3, 120]);
+  expect(got.corrupt).toBe('{"open":3,"b":12');
+});
+
+test('a missing save comes back from the backup, and an empty save never replaces one', async ({ page }) => {
+  const got = await bootWith(page, { ff_bak2: JSON.stringify(PROGRESS) });
+  expect([got.open, got.b]).toEqual([3, 120]);
+  // A brand-new save has nothing in it, so it is not copied over a backup.
+  const page2 = await page.context().newPage();
+  await page2.addInitScript(() => {
+    if (sessionStorage.getItem('seeded2')) return;
+    sessionStorage.setItem('seeded2', '1');
+    localStorage.clear();
+    localStorage.setItem('ff', '{"muted":true}');
+    localStorage.setItem('ff_bak1', '{"open":5,"b":7}');
+  });
+  await page2.goto('/?nosw&playtest');
+  await page2.waitForFunction(() => window.FF);
+  expect(await page2.evaluate(() => localStorage.getItem('ff_bak1'))).toBe('{"open":5,"b":7}');
+});

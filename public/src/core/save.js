@@ -2,8 +2,54 @@ import { LAST_LEVEL, LEVELS } from '../data/levels.js';
 import { ARMOR_MAX, PLANES, SHOP_LAST, TANK_MAX, giftPlanes } from '../data/planes.js';
 import { DIFFICULTIES, difficultyOf } from '../data/difficulty.js';
 
-// Save data. A broken or unreadable save must never stop the game from starting:
-// the bad text is kept under 'ff_corrupt' and the player starts fresh.
+// Save data. Progress is one piece of text under 'ff' in this browser's storage for this web
+// address; nothing is sent anywhere. A broken or unreadable save must never stop the game
+// from starting, and must never cost a child their progress:
+//   - Two backups are kept ('ff_bak1' the newest, 'ff_bak2' the one before), each a copy of
+//     the save as it was when the game was opened, taken at most once a day and before this
+//     version of the game has changed anything in it.
+//   - If the save is missing or cannot be read, the newest readable backup is used.
+//   - Text that cannot be read is kept under 'ff_corrupt', never thrown away.
+const BACKUPS = ['ff_bak1', 'ff_bak2'];
+
+function parseSave(raw) {
+  if (!raw) return null;
+  try {
+    const g = JSON.parse(raw);
+    if (g && typeof g === 'object' && !Array.isArray(g)) return g;
+  } catch (e) {}
+  return null;
+}
+
+/** True if a save holds anything worth keeping: a story opened, blessings, an upgrade or a flight. */
+function hasProgress(g) {
+  return !!(
+    g &&
+    (g.open > 0 ||
+      g.b > 0 ||
+      g.best > 0 ||
+      g.owned > 0 ||
+      (g.up && Object.values(g.up).some((n) => n > 0)) ||
+      (Array.isArray(g.lb) && g.lb.some((n) => n > 0)))
+  );
+}
+
+/** Copies a good save into the backups, once a day. A save with nothing in it is never copied. */
+function keepBackup(raw, g) {
+  if (!hasProgress(g)) return;
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    if (localStorage.getItem('ff_bak_day') === today) return;
+    const last = localStorage.getItem(BACKUPS[0]);
+    if (last) localStorage.setItem(BACKUPS[1], last);
+    localStorage.setItem(BACKUPS[0], raw);
+    localStorage.setItem('ff_bak_day', today);
+  } catch (e) {}
+}
+
+/** How the save was found when the game opened: 'ok', 'new' (nothing saved) or 'restored' (from a backup). */
+export let saveState = 'new';
+
 function loadSave() {
   let raw;
   try {
@@ -11,14 +57,23 @@ function loadSave() {
   } catch (e) {
     return {};
   }
-  if (!raw) return {};
+  const g = parseSave(raw);
+  if (g) {
+    saveState = 'ok';
+    keepBackup(raw, g);
+    return g;
+  }
   try {
-    const g = JSON.parse(raw);
-    if (g && typeof g === 'object' && !Array.isArray(g)) return g;
+    if (raw) localStorage.setItem('ff_corrupt', raw);
+    for (const key of BACKUPS) {
+      const b = parseSave(localStorage.getItem(key));
+      if (hasProgress(b)) {
+        saveState = 'restored';
+        return b;
+      }
+    }
   } catch (e) {}
-  try {
-    localStorage.setItem('ff_corrupt', raw);
-  } catch (e) {}
+  saveState = 'new';
   return {};
 }
 export let G;

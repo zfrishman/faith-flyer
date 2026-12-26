@@ -89,6 +89,11 @@ loadCoreArt();
 prepareBackdropArt();
 prepareDepthArt();
 loadSavedGame();
+// Ask the browser to keep this game's saved progress even when the device runs short of
+// room. It may say no; nothing depends on the answer.
+try {
+  navigator.storage?.persist?.().catch(() => {});
+} catch (e) {}
 listenForTouch();
 wireHudButtons();
 paintMatchCards();
