@@ -187,8 +187,12 @@ function placeBlessings(id) {
     goods = [];
   for (const it of game.things) {
     const T = THINGS[it.k];
-    if (T && T.bad) bad.push({ m: (it.x0 ?? it.x) / M, span: dangerSpan(it) });
-    else if (T && T.good) goods.push(it);
+    if (T && T.bad) {
+      // A wide hazard (the grass) counts all along its length, not only where it starts.
+      const m0 = (it.x0 ?? it.x) / M;
+      for (let dm = 0; dm <= (it.w && it.k === 'grass' ? it.w / M : 0); dm += 40)
+        bad.push({ m: m0 + dm, span: dangerSpan(it) });
+    } else if (T && T.good) goods.push(it);
   }
   /** How far height `y` is from everything the hazards in `near` can reach. */
   const clearance = (near, y) =>
@@ -267,6 +271,9 @@ function placeFuel(id) {
   }
 }
 
+/** How long a stretch of growing grass is, in metres. */
+const GRASS_M = 80;
+
 function placeEden(span, hard) {
   const scenes = LEVELS[0].scenes || [];
   scenes.forEach((sc, si) => {
@@ -289,6 +296,18 @@ function placeEden(span, hard) {
           amp: span * 0.1,
         });
         m += step(m) * wide;
+      }
+    }
+    // The opening scene's own hazard: two stretches of grass that grow as the plane comes
+    // near. Each is moved along if a swarm is hovering over that spot.
+    if (sc.haz.includes('grass')) {
+      for (const m0 of [560, 1040]) {
+        let m = m0;
+        const swarmNear = (at) =>
+          game.things.some((it) => it.k === 'bee' && it.x0 / M > at - 110 && it.x0 / M < at + GRASS_M + 110);
+        for (let tries = 0; tries < 3 && swarmNear(m); tries++) m += 110;
+        if (!swarmNear(m) && m + GRASS_M < sc.m1 - 20)
+          game.things.push({ k: 'grass', x: m * M, w: GRASS_M * M, h: span * 0.3 });
       }
     }
     // The serpent slides down its tree from the top, the rearing serpent rises from the grass.
@@ -567,7 +586,7 @@ function placeTrio() {
       // at this speed, needs to drop from the serpent's head to the grass if it dives at once.
       const rear = game.things.filter((it) => it.k === 'rear').pop();
       if (rear) {
-        const frames = 300 / poweredSink() + 14;
+        const frames = 300 / (poweredSink() * flightDiff().speed) + 14;
         m = (rear.x + speed() * frames - 48) / M;
         y = GY - 150;
       }

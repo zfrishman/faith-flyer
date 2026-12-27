@@ -50,14 +50,22 @@ import {
   drawTreasure,
   drawUpdraft,
 } from '../render/pickups.js';
-import { drawRear, drawSwarm, drawTree, treeDrop, treeReach } from '../render/eden-hazards.js';
+import {
+  drawGrass,
+  drawRear,
+  drawSwarm,
+  drawTree,
+  grassTop,
+  treeDrop,
+  treeReach,
+} from '../render/eden-hazards.js';
 import { drawFinMark } from '../render/launch.js';
 import { drawMark } from '../render/backdrop.js';
 import { cycMode, stormMode } from './run.js';
 import { windGrip } from './plane-stats.js';
 
-/** Peak push of a gust, in units a step, by strength. A held climb is about 9.6. */
-const GUST_PUSH = [0, 4.2, 8, 13];
+/** Peak push of a gust, in units a step, by strength. A held climb is about 12.5. */
+const GUST_PUSH = [0, 5.5, 10.5, 17];
 
 const at = (it, r) => ({ x: it.x, y: it.y, r });
 const onGround = (frac, fallback, r) => (it) => ({ x: it.x, y: GY - (it.h || fallback) * frac, r });
@@ -123,6 +131,20 @@ export const THINGS = {
     },
     touch: (it, P) =>
       treeDrop(it) > 0.15 && P.x > it.x - 100 && P.x < it.x + 84 && P.y < it.y0 + treeReach(it) + 6 && 'tree',
+  },
+  // A long stretch of grass that shoots up as the plane comes near: `w` wide, `h` tall when
+  // grown. Stay above it. Like the serpent's tree it is found out, not announced.
+  grass: {
+    bad: true,
+    mark: false,
+    warn: false,
+    still: true,
+    spot: (it) => ({ x: it.x + (it.w || 0) / 2, y: GY - it.h * 0.6, r: 70 }),
+    draw: drawGrass,
+    near(it, P) {
+      if (!it.go && it.x - P.x < Math.max(760, (P.vx || 6) * 115)) it.go = game.t;
+    },
+    touch: (it, P) => P.x > it.x - 10 && P.x < it.x + it.w + 10 && P.y > grassTop(it) + 14 && 'grass',
   },
   // The serpent rearing out of the grass. Solid from the ground up to its head. Fly over it.
   rear: {

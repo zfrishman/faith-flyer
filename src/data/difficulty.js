@@ -10,7 +10,7 @@
 //   medalName  the medal's metal; `color` is its colour, for the map's stars
 //   speed      forward speed of the plane
 //   hazGap     metres between hazards (above 1: fewer of them)
-//   damage     health lost per hit
+//   bigHit     health bars a great hazard costs (a serpent, lightning); small ones cost one
 //   fuelUse    fuel burned per second
 //   wind       how hard a gust pushes
 //   blessings  blessings earned, from pickups, distance and the finish prize
@@ -28,7 +28,7 @@ export const DIFFICULTIES = [
     color: '#cd7f32',
     speed: 0.85,
     hazGap: 1.5,
-    damage: 0.5,
+    bigHit: 1,
     fuelUse: 0.6,
     wind: 0.7,
     blessings: 1,
@@ -45,7 +45,7 @@ export const DIFFICULTIES = [
     color: '#b9c2cc',
     speed: 1,
     hazGap: 1,
-    damage: 1,
+    bigHit: 2,
     fuelUse: 1,
     wind: 1,
     blessings: 1,
@@ -55,13 +55,13 @@ export const DIFFICULTIES = [
     name: 'Brave',
     label: 'Tricky',
     icon: '⚡',
-    about: 'Brave: much faster, stronger winds, and more blessings!',
+    about: 'Brave: faster, stronger winds, and more blessings!',
     medal: 3,
     medalName: 'gold',
     color: '#f2b705',
-    speed: 1.3,
+    speed: 1.18,
     hazGap: 0.65,
-    damage: 1.6,
+    bigHit: 2,
     fuelUse: 1.3,
     wind: 1.25,
     blessings: 1.5,

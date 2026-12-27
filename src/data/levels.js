@@ -38,7 +38,14 @@ export const LEVELS = [
     sky: ['#1f78c4', '#49b0ea', '#7ec86a'],
     gate: { art: 'gate-eden', name: 'Garden gate' },
     scenes: [
-      { m0: 0, m1: 1250, key: 'e1', title: 'Morning in the Garden', haz: ['bee'], fruit: ['fig', 'grapes'] },
+      {
+        m0: 0,
+        m1: 1250,
+        key: 'e1',
+        title: 'Morning in the Garden',
+        haz: ['bee', 'grass'],
+        fruit: ['fig', 'grapes'],
+      },
       {
         m0: 1250,
         m1: 2500,

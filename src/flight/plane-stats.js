@@ -57,10 +57,16 @@ export function tankSize() {
   return planeBase(fliesLike(G.fly)).fuel + Math.min(TANK_MAX, G.up.fuel) * 40;
 }
 
+/** Health is counted in bars. Every plane has five; each two levels of Armor add one. */
+export const HEALTH_BARS = 5;
 export function hpSize() {
-  return planeBase(fliesLike(G.fly)).hearts + Math.min(ARMOR_MAX, G.up.armor || 0) * 10;
+  return HEALTH_BARS + Math.floor(Math.min(ARMOR_MAX, G.up.armor || 0) / 2);
 }
 
-export function hitFraction() {
-  return Math.max(0.08, 0.23 - (G.up.armor || 0) * 0.025) * flightDiff().damage;
+/** The great hazards: a bump from one costs more than one bar (see `bigHit` in data/difficulty.js). */
+const BIG_HAZARDS = ['tree', 'rear', 'storm'];
+
+/** How many health bars a bump from hazard `kind` costs on this flight. */
+export function hitBars(kind) {
+  return BIG_HAZARDS.includes(kind) ? flightDiff().bigHit || 2 : 1;
 }

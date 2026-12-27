@@ -19,7 +19,7 @@ import {
   flightDiff,
   fuelR,
   fuelUse,
-  hitFraction,
+  hitBars,
   hpSize,
   latchDifficulty,
   pay,
@@ -138,10 +138,10 @@ export function launchFrom(a) {
 // How the plane feels in the hand. A glider should float when the finger lifts and lean into
 // a climb when it presses, not flip between a full climb and a full dive.
 const FEEL = {
-  climb: 9.6, // rise speed while holding
-  climbEase: 0.13, // how quickly a press turns into a climb (1 = at once)
-  sink: 0.7, // share of a plane's glide figure that becomes its sink speed
-  sinkEase: 0.085, // how quickly a release turns into a descent
+  climb: 12.5, // rise speed while holding
+  climbEase: 0.2, // how quickly a press turns into a climb (1 = at once)
+  sink: 0.95, // share of a plane's glide figure that becomes its sink speed
+  sinkEase: 0.16, // how quickly a release turns into a descent
   diveSpeed: 0.13, // forward speed gained per unit of descent (and lost per unit of climb)
   tilt: 0.62, // how much of the true flight angle the picture leans
 };
@@ -196,23 +196,25 @@ export function step(k, dt) {
   const hold = !!game.touch,
     powered = game.P.fuel > 0 && game.P.hp > 0,
     climbing = powered && (hold || game.P.assist > 0);
-  const hpF = game.P.hpMax ? Math.max(0, Math.min(1, game.P.hp / game.P.hpMax)) : 1;
   if (powered) {
     // Diving trades height for speed and climbing gives some back.
     const spd = speed() + (game.P.boost > 0 ? RAINBOW.speed : 0) + game.P.vy * FEEL.diveSpeed;
     game.P.vx += (spd - game.P.vx) * 0.08 * k;
   } else game.P.vx += (3.2 - game.P.vx) * 0.035 * k;
-  const climbMul = 0.7 + 0.3 * hpF;
+  // Up and down keep step with the level of difficulty's speed, so a faster game steers as
+  // sharply across the screen as a slower one.
+  const pace = flightDiff().speed;
+  const hpF = game.P.hpMax ? Math.max(0, Math.min(1, game.P.hp / game.P.hpMax)) : 1;
   const base = planeBase(fliesLike(G.fly)),
     wingN = G.up.wings || 0;
   const target = climbing
-    ? -FEEL.climb * climbMul
+    ? -FEEL.climb * pace
     : powered
-      ? poweredSink()
+      ? poweredSink() * pace
       : Math.max(1.2, (base.deadGlide || 2.35) - wingN * 0.08);
   const steer = game.P.wobT > 0 ? 0.42 : 1;
   game.P.vy += (target - game.P.vy) * (climbing ? FEEL.climbEase : powered ? FEEL.sinkEase : 0.1) * k * steer;
-  const vmax = powered ? 11.4 : 2.6;
+  const vmax = powered ? 16 : 2.6;
   game.P.vy = Math.max(-vmax, Math.min(vmax, game.P.vy));
   if (!powered && game.P.vy < 0) game.P.vy += (0.25 - game.P.vy) * 0.14 * k;
   game.P.x += game.P.vx * k;
@@ -358,8 +360,7 @@ export function hurt(kind) {
     SFX.pop();
     return;
   }
-  const frac = hitFraction();
-  game.P.hp = Math.max(0, game.P.hp - game.P.hpMax * frac);
+  game.P.hp = Math.max(0, game.P.hp - hitBars(kind));
   game.P.inv = 1.5;
   game.P.shake = 4;
   game.P.hitFlash = 0.7;

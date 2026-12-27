@@ -2,6 +2,7 @@
 //   the serpent's tree    a great tree; the serpent hides in its leaves and slides down the
 //                         trunk as the plane comes near: fly under it
 //   the rearing serpent   rising out of the grass: fly over it
+//   the growing grass     a stretch of grass that shoots up as the plane nears: stay above it
 //   the bee swarm         a cloud of bees that drifts up and down: fly round it
 // Each is painted like a sticker (a cream edge, then a dark outline) in colours the garden's
 // backdrop does not use, so it stands clear of the painting behind it. The sizes here are
@@ -439,4 +440,77 @@ export function drawSwarm(it) {
     angryBee(flap);
     X.restore();
   });
+}
+
+// ---- the growing grass ----
+
+/** How tall the grass stands before the plane comes near. */
+const GRASS_LOW = 46;
+
+/** 0 while the grass is short, 1 once it has shot up. It starts a moment after `it.go`. */
+function grassGrow(it) {
+  if (!it.go) return 0;
+  const u = Math.max(0, Math.min(1, (game.t - it.go - 8) / 50));
+  return u * u * (3 - 2 * u);
+}
+
+/** The height on screen of the top of the grass, which is what the plane must stay above. */
+export const grassTop = (it) => GY - (GRASS_LOW + (it.h - GRASS_LOW) * grassGrow(it));
+
+/**
+ * A stretch of tall, sharp grass: a row of pointed blades with dark outlines, swaying, that
+ * grows from ankle height to a wall as the plane comes near. A pale line runs along the tops
+ * so the height to clear is plain.
+ */
+export function drawGrass(it) {
+  const x0 = it.x - game.cam,
+    top = GY - grassTop(it),
+    grown = grassGrow(it),
+    n = Math.max(6, Math.round(it.w / 30));
+  X.save();
+  X.translate(x0, GY + 6);
+  X.lineJoin = 'round';
+  // The far row is darker and a little shorter; the near row is bright.
+  for (const [row, fill, edge, scale] of [
+    [0, '#1f6b2c', '#0f3a17', 0.86],
+    [1, '#3fae3a', '#0f3a17', 1],
+  ]) {
+    X.fillStyle = fill;
+    X.strokeStyle = edge;
+    X.lineWidth = 4;
+    for (let i = 0; i <= n; i++) {
+      const bx = ((i + (row ? 0 : 0.5)) / n) * it.w,
+        tall = top * scale * (0.86 + 0.14 * Math.abs(Math.sin(i * 12.9 + row * 4.1))),
+        lean = Math.sin(game.t * 0.07 + i * 0.9 + row) * (8 + grown * 16) + (i % 2 ? 10 : -10),
+        half = 17;
+      X.beginPath();
+      X.moveTo(bx - half, 0);
+      X.quadraticCurveTo(bx - half * 0.6 + lean * 0.3, -tall * 0.6, bx + lean, -tall);
+      X.quadraticCurveTo(bx + half * 0.6 + lean * 0.3, -tall * 0.6, bx + half, 0);
+      X.closePath();
+      X.fill();
+      X.stroke();
+    }
+  }
+  // Lighter streaks down the near blades, and the pale line along the top once it is growing.
+  X.strokeStyle = 'rgba(190,240,150,.75)';
+  X.lineWidth = 3;
+  for (let i = 0; i <= n; i += 2) {
+    const bx = (i / n) * it.w;
+    X.beginPath();
+    X.moveTo(bx, -6);
+    X.lineTo(bx + 2, -top * 0.55);
+    X.stroke();
+  }
+  if (grown > 0.05) {
+    X.globalAlpha = grown * 0.9;
+    X.strokeStyle = '#fffdf2';
+    X.lineWidth = 5;
+    X.setLineDash([18, 14]);
+    X.beginPath();
+    X.moveTo(-6, -top - 10);
+    X.lineTo(it.w + 6, -top - 10);
+    X.stroke();
+  }
+  X.restore();
 }

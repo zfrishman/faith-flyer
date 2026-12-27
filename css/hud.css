@@ -122,7 +122,25 @@ body.compact #slim .cluster {
 #slim .thin.hp {
   border-color: #b04a5c;
 }
-#hfill {
+/* Health is five (or more) separate pieces, not one line. */
+#slim #healthhud.thin {
+  display: flex;
+  gap: 3px;
+  border: 0;
+  background: none;
+  overflow: visible;
+  border-radius: 0;
+}
+#healthhud i {
+  flex: 1;
+  width: auto;
+  height: 100%;
+  box-sizing: border-box;
+  border: 2px solid #b04a5c;
+  border-radius: 4px;
+  background: rgba(255, 250, 240, 0.95);
+}
+#healthhud i.on {
   background: linear-gradient(#ff9aa8, #e2334a);
 }
 /* A low tank beats slowly and a nearly empty one quickly, so the bar is noticed from the corner

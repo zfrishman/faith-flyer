@@ -72,15 +72,18 @@ const flyOnce = (level, aimBand) =>
             // round a swarm, starting a couple of seconds before reaching it
             const near = FF.items().find(
               (it) =>
-                ((it.k === 'tree' && it.go) || it.k === 'rear' || it.k === 'bee') &&
-                it.x > p.x - 150 &&
+                ((it.k === 'tree' && it.go) ||
+                  it.k === 'rear' ||
+                  it.k === 'bee' ||
+                  (it.k === 'grass' && it.go)) &&
+                it.x + (it.w || 0) > p.x - 150 &&
                 it.x < p.x + 1100,
             );
             if (near) {
               const span =
                 near.k === 'tree'
                   ? [v.top, near.y0 + near.len]
-                  : near.k === 'rear'
+                  : near.k === 'rear' || near.k === 'grass'
                     ? [v.ground - near.h, v.ground]
                     : [near.y0 - near.amp - 120, near.y0 + near.amp + 120];
               const over = span[0] - 110,

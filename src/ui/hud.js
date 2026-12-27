@@ -168,10 +168,17 @@ function fuelHud() {
   $('ffill').style.width = frac * 100 + '%';
   el.classList.toggle('low', frac <= FUEL_LOW && frac > FUEL_CRIT);
   el.classList.toggle('crit', frac <= FUEL_CRIT);
-  const hf = game.P.hpMax ? Math.max(0, Math.min(1, game.P.hp / game.P.hpMax)) : 1;
-  $('hfill').style.width = hf * 100 + '%';
-  hh.classList.toggle('low', hf <= 0.45 && hf > 0.22);
-  hh.classList.toggle('crit', hf <= 0.22);
+  // Health is a row of bars, one piece each: a bump empties one or two of them.
+  const bars = Math.max(1, Math.round(game.P.hpMax || 0)),
+    left = Math.max(0, Math.ceil(game.P.hp || 0)),
+    key = bars + ':' + left;
+  if (hh.dataset.bars !== key) {
+    hh.dataset.bars = key;
+    hh.innerHTML = Array.from({ length: bars }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('');
+    hh.setAttribute('aria-label', `Health: ${left} of ${bars}`);
+  }
+  hh.classList.toggle('low', left === 2);
+  hh.classList.toggle('crit', left <= 1);
 }
 
 /** The Sound button says in a picture and a word whether sound is on. */

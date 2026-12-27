@@ -45,12 +45,13 @@ const measure = (page, level, diff) =>
       const { planeBase } = await import('/src/data/planes.js');
       const { LEVELS } = await import('/src/data/levels.js');
       const { THINGS } = await import('/src/flight/things.js');
-      const { hitFraction } = await import('/src/flight/plane-stats.js');
+      const { hitBars } = await import('/src/flight/plane-stats.js');
       const G = window.FF.g();
       window.setDifficulty(diff);
       window.startLevel(level);
       const bad = window.FF.items()
-        .filter((it) => THINGS[it.k] && THINGS[it.k].bad)
+        // (Eden's grass stands at the same two spots on every level, so it is left out of the gaps.)
+        .filter((it) => THINGS[it.k] && THINGS[it.k].bad && it.k !== 'grass')
         .map((it) => it.x0 ?? it.x)
         .sort((a, b) => a - b);
       const out = {
@@ -60,7 +61,7 @@ const measure = (page, level, diff) =>
         gap: (bad[1] - bad[0]) / M,
         baseGap: LEVELS[level].hazGap,
         hazards: bad.length,
-        hit: hitFraction(),
+        hit: hitBars('rear'),
       };
       window.show('title');
       return out;
@@ -127,7 +128,7 @@ for (const level of [0, 5, 9]) {
     // The plane's own number times the game's pace (PACE in flight/plane-stats.js), and
     // nothing else: Steady adds no multiplier of its own.
     expect(steady.speed).toBeCloseTo(steady.baseSpeed * 1.15 + 4.5, 10);
-    expect(steady.hit).toBe(0.23);
+    expect(steady.hit).toBe(2); // bars a serpent costs
     // Eden places its hazards by hand; every other story's first gap is the record's hazGap,
     // stretched by the calm opening scene (LEVEL_SHAPE[0] in flight/world.js).
     if (level > 0) expect(steady.gap).toBeCloseTo(steady.baseGap * 1.3, 6);
@@ -142,7 +143,7 @@ for (const level of [0, 5, 9]) {
     expect(brave.speed).toBeGreaterThan(steady.speed);
     expect(brave.gap).toBeLessThan(steady.gap);
     expect(brave.hazards).toBeGreaterThan(steady.hazards);
-    expect(brave.hit).toBeGreaterThan(steady.hit);
+    expect(brave.hit).toBe(steady.hit);
     await game.expectHealthy();
   });
 }
