@@ -53,9 +53,14 @@ import {
 import {
   drawGrass,
   drawRear,
+  drawRock,
   drawSwarm,
   drawTree,
+  drawWaterfall,
   grassTop,
+  NUT_R,
+  ROCK_SEAT,
+  rockNuts,
   treeDrop,
   treeReach,
 } from '../render/eden-hazards.js';
@@ -63,6 +68,9 @@ import { drawFinMark } from '../render/launch.js';
 import { drawMark } from '../render/backdrop.js';
 import { cycMode, stormMode } from './run.js';
 import { windGrip } from './plane-stats.js';
+
+/** Peak push of a waterfall, in units a step: more than a held climb, so the plane always loses height in it. */
+const FALLS_PUSH = 19;
 
 /** Peak push of a gust, in units a step, by strength. A held climb is about 12.5. */
 const GUST_PUSH = [0, 5.5, 10.5, 17];
@@ -165,6 +173,44 @@ export const THINGS = {
       const headY = GY - it.h + 48;
       if (P.x > it.x - 84 && P.x < it.x + 76 && P.y > headY) return 'rear';
       if (inHead(P, it.x - 22, headY, 78, 55)) return 'rear';
+    },
+  },
+  // A waterfall: a sheet of water `w` to each side of `x`, falling the whole height of the
+  // sky onto rocks `h` tall. The water does not hurt; it presses the plane down harder than
+  // the plane can climb, and the rocks at its foot do hurt. Go in high.
+  wfall: {
+    bad: true,
+    mark: false,
+    warn: false,
+    still: true,
+    spot: (it) => ({ x: it.x, y: GY - it.h * 0.5, r: 70 }),
+    draw: drawWaterfall,
+    near(it, P) {
+      const u = (it.x - P.x) / it.w;
+      if (Math.abs(u) >= 1) return;
+      const push = (1 - u * u) * FALLS_PUSH * windGrip();
+      P.y += push;
+      P.vy += push * 0.1;
+      P.wobT = Math.max(P.wobT || 0, 0.12);
+    },
+    touch: (it, P) => Math.abs(P.x - it.x) < it.w * 1.35 && P.y > GY - it.h + 26 && 'wfall',
+  },
+  // A tall rock with a monkey on top. The rock and the monkey are solid; the monkey wakes as
+  // the plane comes near and throws coconuts, a high lob and a low toss in turn. Fly over
+  // it, between the throws.
+  rock: {
+    bad: true,
+    mark: false,
+    still: true,
+    spot: (it) => ({ x: it.x, y: GY - it.h * 0.75, r: 70 }),
+    draw: drawRock,
+    near(it, P) {
+      if (!it.go && it.x - P.x < 1400) it.go = game.t;
+    },
+    touch(it, P) {
+      if (Math.abs(P.x - it.x) < 124 && P.y > GY - it.h + ROCK_SEAT) return 'rock';
+      if (Math.abs(P.x - it.x + 16) < 84 && P.y > GY - it.h + 30) return 'rock';
+      for (const nut of rockNuts(it)) if (Math.hypot(nut.x - P.x, nut.y - P.y) < NUT_R + 4) return 'nut';
     },
   },
   bird: flyer(30),

@@ -314,6 +314,46 @@ function placeGrass(span) {
 }
 
 /**
+ * Eden's set pieces, as metres along and kind: a waterfall closing the first scene and
+ * opening the third, and a monkey's rock in the second and third. Like the grass they stand
+ * in the same place on both levels of difficulty; Brave adds one more waterfall.
+ */
+const EDEN_SET = [
+  [1180, 'wfall'],
+  [1640, 'rock'],
+  [2880, 'wfall'],
+  [3560, 'rock'],
+];
+const EDEN_SET_BRAVE = [[2140, 'wfall']];
+
+function placeEdenSet(span) {
+  // Room a set piece needs clear of serpents and grass: more after it than before, since a
+  // waterfall leaves the plane low and a rock's coconuts are still in the air.
+  const busy = (m) =>
+    game.things.some((it) => {
+      if (!['tree', 'rear', 'grass', 'wfall', 'rock'].includes(it.k)) return false;
+      const a = it.x / M,
+        b = a + (it.k === 'grass' ? it.w / M : 0);
+      return b > m - 120 && a < m + 190;
+    });
+  for (const [m0, k] of flightDiff().extras ? EDEN_SET.concat(EDEN_SET_BRAVE) : EDEN_SET) {
+    // Where it was put, or the nearest free place within 300 m either way.
+    let m = m0;
+    for (let n = 1; n <= 30 && busy(m); n++) m = m0 + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 20;
+    if (busy(m) || m > FINISH_M - 400) continue;
+    // Swarms and gusts give way, so each set piece is met alone.
+    game.things = game.things.filter(
+      (it) => !((it.k === 'bee' || it.k === 'gust') && Math.abs((it.x0 ?? it.x) / M - m) < 150),
+    );
+    game.things.push(
+      k === 'wfall'
+        ? { k, x: m * M, w: 130, h: span * 0.2, top: flightTop() }
+        : { k, x: m * M, h: span * 0.5, reach: span * 0.5 - 40, phase: m * 0.01 },
+    );
+  }
+}
+
+/**
  * No blessing is left inside a stretch of grass, and a line of them is drawn over the top of
  * each, ending in a big one: the way over is shown, not guessed. Runs after the blessings
  * are placed.
@@ -443,6 +483,7 @@ function placeEden(span, hard) {
     }
   });
   placeGrass(span);
+  placeEdenSet(span);
 }
 
 function stampGold() {

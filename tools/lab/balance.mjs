@@ -74,6 +74,8 @@ const flyOnce = (level, aimBand) =>
               (it) =>
                 ((it.k === 'tree' && it.go) ||
                   it.k === 'rear' ||
+                  it.k === 'rock' ||
+                  it.k === 'wfall' ||
                   it.k === 'bee' ||
                   (it.k === 'grass' && it.go)) &&
                 it.x + (it.w || 0) > p.x - 150 &&
@@ -83,9 +85,11 @@ const flyOnce = (level, aimBand) =>
               const span =
                 near.k === 'tree'
                   ? [v.top, near.y0 + near.len]
-                  : near.k === 'rear' || near.k === 'grass'
-                    ? [v.ground - near.h, v.ground]
-                    : [near.y0 - near.amp - 120, near.y0 + near.amp + 120];
+                  : near.k === 'wfall'
+                    ? [v.top + (v.ground - v.top) * 0.3, v.ground] // go in high
+                    : near.k === 'rear' || near.k === 'grass' || near.k === 'rock'
+                      ? [v.ground - near.h, v.ground]
+                      : [near.y0 - near.amp - 120, near.y0 + near.amp + 120];
               const over = span[0] - 110,
                 under = span[1] + 110;
               if (want > over && want < under)

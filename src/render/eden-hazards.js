@@ -4,6 +4,10 @@
 //   the rearing serpent   rising out of the grass: fly over it
 //   the growing grass     a stretch of grass that shoots up as the plane nears: stay above it
 //   the bee swarm         a cloud of bees that drifts up and down: fly round it
+//   the waterfall         a sheet of water that presses the plane down onto the rocks at
+//                         its foot: go in high
+//   the monkey's rock     a tall rock with a monkey on top who throws coconuts, one high
+//                         and one low in turn: fly over, between the throws
 // Each is painted like a sticker (a cream edge, then a dark outline) in colours the garden's
 // backdrop does not use, so it stands clear of the painting behind it. The sizes here are
 // the sizes flight/things.js tests for a touch against.
@@ -639,4 +643,365 @@ export function drawGrass(it) {
     X.stroke();
   }
   X.restore();
+}
+
+// ---- the waterfall ----
+const WATER = '#4fb9ee',
+  WATER_INK = '#16527e',
+  ROCK = '#9a8f80',
+  ROCK_LIGHT = '#bdb3a4',
+  ROCK_DARK = '#6a6156',
+  ROCK_INK = '#2b2420';
+
+/** One boulder: a lumpy shape `w` wide and `h` tall standing on the ground at `x`. */
+function boulder(x, w, h, seed) {
+  const pts = [];
+  for (let i = 0; i <= 6; i++) {
+    const a = Math.PI * (i / 6),
+      lump = 0.86 + (((seed * 31 + i * 17) % 10) / 10) * 0.2;
+    pts.push([x - Math.cos(a) * (w / 2) * lump, -Math.sin(a) * h * lump]);
+  }
+  const path = () => {
+    X.beginPath();
+    X.moveTo(x - w / 2, 14);
+    for (const [px, py] of pts) X.lineTo(px, py);
+    X.lineTo(x + w / 2, 14);
+    X.closePath();
+  };
+  X.lineJoin = 'round';
+  path();
+  X.lineWidth = 14;
+  X.strokeStyle = CREAM;
+  X.stroke();
+  path();
+  X.fillStyle = ROCK;
+  X.fill();
+  X.lineWidth = 5;
+  X.strokeStyle = ROCK_INK;
+  X.stroke();
+  // A lit face and a shaded foot.
+  X.fillStyle = ROCK_LIGHT;
+  X.beginPath();
+  X.ellipse(x - w * 0.12, -h * 0.62, w * 0.2, h * 0.16, -0.4, 0, 7);
+  X.fill();
+  X.strokeStyle = ROCK_DARK;
+  X.lineWidth = 4;
+  X.beginPath();
+  X.moveTo(x + w * 0.1, -h * 0.75);
+  X.lineTo(x + w * 0.02, -h * 0.4);
+  X.lineTo(x + w * 0.16, -h * 0.15);
+  X.stroke();
+}
+
+/**
+ * The waterfall: `w` is half its width, `h` the height of the rocks at its foot, `top` the
+ * top of the sky. The water pours from a ledge above the sky into the rocks.
+ */
+export function drawWaterfall(it) {
+  const w = it.w,
+    top = it.top - 260,
+    foot = GY - it.h * 0.55,
+    t = game.t;
+  X.save();
+  X.translate(it.x - game.cam, 0);
+  // The sheet of water, its edges rippling.
+  const edge = (side, y) => side * (w * 0.86 + Math.sin(y * 0.02 + t * 0.12 + side) * 9);
+  const sheet = () => {
+    X.beginPath();
+    for (let y = top; y <= foot; y += 40) X.lineTo(edge(-1, y), y);
+    for (let y = foot; y >= top; y -= 40) X.lineTo(edge(1, y), y);
+    X.closePath();
+  };
+  sheet();
+  X.lineJoin = 'round';
+  X.lineWidth = 16;
+  X.strokeStyle = CREAM;
+  X.stroke();
+  X.lineWidth = 6;
+  X.strokeStyle = WATER_INK;
+  X.stroke();
+  const fill = X.createLinearGradient(-w, 0, w, 0);
+  fill.addColorStop(0, '#2f9bdc');
+  fill.addColorStop(0.35, WATER);
+  fill.addColorStop(0.6, '#8fdcff');
+  fill.addColorStop(1, '#3aa6e4');
+  X.fillStyle = fill;
+  X.globalAlpha = 0.93;
+  X.fill();
+  X.globalAlpha = 1;
+  // Falling streaks: white dashes that run down the sheet.
+  X.save();
+  sheet();
+  X.clip();
+  X.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const sx = -w * 0.74 + (i / 8) * w * 1.48,
+      len = 70 + ((i * 53) % 60),
+      gap = 150 + ((i * 37) % 90),
+      off = (t * (13 + (i % 3) * 3) + i * 97) % (len + gap);
+    X.strokeStyle = i % 3 ? 'rgba(255,255,255,0.75)' : 'rgba(22,82,126,0.35)';
+    X.lineWidth = i % 2 ? 7 : 11;
+    X.beginPath();
+    for (let y = top - len - gap + off; y < foot; y += len + gap) {
+      X.moveTo(sx, y);
+      X.lineTo(sx, y + len);
+    }
+    X.stroke();
+  }
+  X.restore();
+  // The rocks it falls onto, tallest at the sides.
+  X.translate(0, GY);
+  const rocks = [
+    [-w * 1.0, w * 0.9, it.h * 0.98, 3],
+    [w * 1.0, w * 0.95, it.h * 0.9, 5],
+    [-w * 0.35, w * 0.9, it.h * 0.72, 7],
+    [w * 0.4, w * 0.85, it.h * 0.78, 2],
+  ];
+  for (const r of rocks) boulder(...r);
+  // Foam and spray where the water lands.
+  for (let i = 0; i < 12; i++) {
+    const u = i / 11,
+      hop = Math.abs(Math.sin(t * 0.13 + i * 1.7)),
+      fx = (u - 0.5) * w * 2.3,
+      fy = -it.h * (0.62 + 0.3 * hop) - 10,
+      r = 20 + ((i * 7) % 16) + hop * 10;
+    X.fillStyle = 'rgba(255,255,255,0.92)';
+    X.strokeStyle = 'rgba(22,82,126,0.55)';
+    X.lineWidth = 3;
+    X.beginPath();
+    X.arc(fx, fy, r, 0, 7);
+    X.fill();
+    X.stroke();
+  }
+  for (let i = 0; i < 8; i++) {
+    const life = (((t * 0.02 + i / 8) % 1) + 1) % 1,
+      dx = (i - 3.5) * w * 0.42,
+      dy = -it.h * 0.9 - life * 150;
+    X.fillStyle = `rgba(214,244,255,${0.8 * (1 - life)})`;
+    X.beginPath();
+    X.arc(dx + Math.sin(i * 2.1) * 20, dy, 7 + (i % 3) * 3, 0, 7);
+    X.fill();
+  }
+  X.restore();
+}
+
+// ---- the monkey's rock ----
+const FUR = '#9b5a2b',
+  FUR_DARK = '#6e3c19',
+  FACE = '#f3cfa0',
+  NUT = '#7a4a22';
+/** Steps between two throws, how hard a coconut is pulled down, and its size. */
+const NUT_EVERY = 70,
+  NUT_PULL = 0.22;
+export const NUT_R = 40;
+/** The monkey is drawn this many times its drawing's size, and so sits this far below the top (`h`). */
+const MONKEY = 2.2;
+export const ROCK_SEAT = 118 * MONKEY;
+
+/**
+ * The coconuts in the air: the monkey throws one every NUT_EVERY steps from the moment it
+ * wakes (`it.go`), a high lob and a low toss in turn. Each is where its arc puts it, so the
+ * picture and the touch test (flight/things.js) agree.
+ */
+export function rockNuts(it) {
+  if (!it.go) return [];
+  const out = [],
+    since = game.t - it.go - 15,
+    last = Math.floor(since / NUT_EVERY),
+    hx = it.x - 46 * MONKEY,
+    hy = GY - it.h + 40;
+  for (let n = Math.max(0, last - 3); n <= last; n++) {
+    const tau = since - n * NUT_EVERY,
+      high = n % 2 === 0,
+      up = Math.sqrt(2 * NUT_PULL * (high ? it.reach : 150)),
+      y = hy - up * tau + (NUT_PULL * tau * tau) / 2;
+    if (y > GY - 24) continue;
+    out.push({ x: hx - (high ? 3.2 : 6.5) * tau, y, turn: tau * 0.14, n });
+  }
+  return out;
+}
+
+function coconut(x, y, turn, size = 1) {
+  X.save();
+  X.translate(x, y);
+  X.rotate(turn);
+  X.scale(size, size);
+  blob(0, 0, 30, 27, NUT);
+  X.strokeStyle = FUR_DARK;
+  X.lineWidth = 3;
+  for (let i = -1; i <= 1; i++) {
+    X.beginPath();
+    X.arc(i * 14, 4, 26, -2.2, -0.9);
+    X.stroke();
+  }
+  X.fillStyle = INK;
+  for (const [dx, dy] of [
+    [-8, -8],
+    [8, -8],
+    [0, 5],
+  ]) {
+    X.beginPath();
+    X.arc(dx, dy, 3.6, 0, 7);
+    X.fill();
+  }
+  X.restore();
+}
+
+/** The rock with the monkey on it: `h` tall to the top of the monkey's head. */
+export function drawRock(it) {
+  const h = it.h,
+    seat = -h + ROCK_SEAT, // the top of the rock, where the monkey sits
+    since = it.go ? game.t - it.go - 15 : -1,
+    beat = since < 0 ? 0.5 : (since % NUT_EVERY) / NUT_EVERY, // 0 just thrown, 1 about to throw
+    wind = beat > 0.7 ? (beat - 0.7) / 0.3 : beat < 0.12 ? 1 - beat / 0.12 : 0,
+    bob = Math.sin(game.t * 0.1 + (it.phase || 0)) * 3;
+  X.save();
+  X.translate(it.x - game.cam, GY);
+  X.lineJoin = 'round';
+  X.lineCap = 'round';
+  // The rock: a tall stack, wider at the foot (drawn a third wider than its outline below).
+  X.save();
+  X.scale(1.32, 1);
+  const stack = () => {
+    X.beginPath();
+    X.moveTo(-112, 14);
+    X.lineTo(-96, -h * 0.22);
+    X.lineTo(-104, -h * 0.4);
+    X.lineTo(-78, -h * 0.62);
+    X.lineTo(-84, seat + 26);
+    X.lineTo(-58, seat);
+    X.lineTo(62, seat);
+    X.lineTo(86, seat + 40);
+    X.lineTo(74, -h * 0.55);
+    X.lineTo(98, -h * 0.34);
+    X.lineTo(90, -h * 0.16);
+    X.lineTo(114, 14);
+    X.closePath();
+  };
+  stack();
+  X.lineWidth = 16;
+  X.strokeStyle = CREAM;
+  X.stroke();
+  stack();
+  const stone = X.createLinearGradient(-110, 0, 110, 0);
+  stone.addColorStop(0, ROCK_LIGHT);
+  stone.addColorStop(0.5, ROCK);
+  stone.addColorStop(1, ROCK_DARK);
+  X.fillStyle = stone;
+  X.fill();
+  X.lineWidth = 6;
+  X.strokeStyle = ROCK_INK;
+  X.stroke();
+  // Cracks and ledges.
+  X.lineWidth = 4;
+  X.strokeStyle = ROCK_DARK;
+  for (const [a, b, c, d] of [
+    [-96, -h * 0.22, 40, -h * 0.26],
+    [-70, -h * 0.62, 74, -h * 0.55],
+    [-20, seat + 10, -34, seat + 90],
+    [30, -h * 0.3, 44, -h * 0.12],
+  ]) {
+    X.beginPath();
+    X.moveTo(a, b);
+    X.lineTo(c, d);
+    X.stroke();
+  }
+  // Moss on the top and a tuft at the foot.
+  X.fillStyle = LEAF;
+  X.strokeStyle = '#143d1c';
+  X.lineWidth = 3;
+  X.beginPath();
+  X.moveTo(-62, seat + 4);
+  X.quadraticCurveTo(-40, seat + 22, -14, seat + 6);
+  X.quadraticCurveTo(10, seat + 26, 36, seat + 6);
+  X.quadraticCurveTo(52, seat + 18, 66, seat + 4);
+  X.lineTo(62, seat - 4);
+  X.lineTo(-58, seat - 4);
+  X.closePath();
+  X.fill();
+  X.stroke();
+  X.restore();
+  // The monkey and its coconuts are drawn large, about the rock's top.
+  X.translate(0, seat);
+  X.scale(MONKEY, MONKEY);
+  X.translate(0, -seat);
+  // A little heap of coconuts beside the monkey.
+  for (const [dx, dy] of [
+    [40, -16],
+    [58, -14],
+    [49, -32],
+  ]) {
+    X.save();
+    X.translate(dx, seat + dy);
+    X.scale(0.55, 0.55);
+    coconut(0, 0, dx);
+    X.restore();
+  }
+  // The monkey, facing the plane (left).
+  const my = seat - 4 + bob;
+  // tail
+  sticker(
+    () => {
+      X.beginPath();
+      X.moveTo(18, my - 16);
+      X.bezierCurveTo(70, my - 20, 74, my - 78, 46, my - 74);
+    },
+    9,
+    FUR,
+  );
+  blob(-4, my - 34, 34, 38, FUR); // body
+  blob(-8, my - 28, 18, 24, FACE, INK, false); // belly
+  // legs
+  blob(-30, my - 6, 20, 11, FUR_DARK);
+  blob(14, my - 6, 20, 11, FUR_DARK);
+  // head
+  const hx = -14,
+    hy = my - 84;
+  blob(hx - 30, hy - 2, 12, 13, FUR); // ears
+  blob(hx + 30, hy - 2, 12, 13, FUR);
+  blob(hx, hy, 30, 27, FUR);
+  blob(hx - 5, hy + 5, 21, 18, FACE, INK, false);
+  X.fillStyle = INK;
+  for (const ex of [-14, 3]) {
+    X.beginPath();
+    X.arc(hx + ex, hy - 1, 4.2, 0, 7);
+    X.fill();
+  }
+  // cross brows and a cheeky grin
+  X.strokeStyle = INK;
+  X.lineWidth = 3.5;
+  X.beginPath();
+  X.moveTo(hx - 22, hy - 12);
+  X.lineTo(hx - 9, hy - 7);
+  X.moveTo(hx + 11, hy - 12);
+  X.lineTo(hx - 2, hy - 7);
+  X.stroke();
+  X.beginPath();
+  X.arc(hx - 6, hy + 9, 10, 0.25, Math.PI - 0.25);
+  X.stroke();
+  // The throwing arm: drawn back before a throw, flung forward after it.
+  const reach = -2.75 + wind * 0.75 - (beat < 0.12 ? 0.5 * (1 - beat / 0.12) : 0),
+    ax = -32,
+    ay = my - 50,
+    handX = ax + Math.cos(reach) * 60,
+    handY = ay + Math.sin(reach) * 60;
+  sticker(
+    () => {
+      X.beginPath();
+      X.moveTo(ax, ay);
+      X.lineTo(handX, handY);
+    },
+    12,
+    FUR,
+  );
+  if (beat > 0.45 || since < 0) {
+    X.save();
+    X.translate(handX - 8, handY - 10);
+    X.scale(0.7, 0.7);
+    coconut(0, 0, 0.4);
+    X.restore();
+  }
+  X.restore();
+  // The coconuts in the air.
+  for (const nut of rockNuts(it)) coconut(nut.x - game.cam, nut.y, nut.turn, NUT_R / 30);
 }
