@@ -80,6 +80,10 @@ equally able: climb times dive stays within 3% of the even plane's.
 armor that means one bump takes half and a serpent ends the flight. Hard takes one bar away.
 A healing fruit gives back 1 bar.
 
+**A bump stuns.** Besides the bars it costs, a hit leaves the plane flying at 60% of its
+pace and answering the finger sluggishly for about two seconds, then it is itself again.
+Nothing can hurt it until just after it recovers.
+
 ## 4. Modes
 
 |                          | Steady (normal)       | Brave (hard)                                    |
@@ -119,6 +123,10 @@ short leaves at least 100: enough for Armor 1.
   chests in one flight. The first two chests are a small feat, the third is hard, and all
   three are off the line the blessings draw.
 - Memory Match and the other games open with three stars in their story.
+- Each story ends in a finale built by hand: its ideas met again, close together, as the
+  hardest stretch of the story. Eden's: a waterfall, a wall of grass straight after it, a
+  screen of gales round the monkey's rock, then grass in rising stairs to the gate.
+- Things worth having are always drawn in front of hazards and scenery.
 - Each story has its own great hazards, sized to be read at a glance, and set pieces that
   teach one idea each (go under, go over, stay above, go in high, time it).
 
@@ -169,7 +177,7 @@ Measured 27 Dec 2026, tablet, Normal, plane the story is meant for.
 
 | Story            | Pressure                | State                                                                     |
 | ---------------- | ----------------------- | ------------------------------------------------------------------------- |
-| 1 Garden of Eden | 0.33 (bare Glider 0.50) | being finished; the pattern for the rest                                  |
+| 1 Garden of Eden | 0.56 (bare Glider 0.83) | being finished; the pattern for the rest                                  |
 | 2 to 10          | 0.00 to 0.08            | not yet rebuilt: no pressure, so the plane they ask for is not yet earned |
 
 Next: finish Eden, then take the stories one at a time, in order, each to the targets above.
