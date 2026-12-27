@@ -376,7 +376,8 @@ test('the mini-game list shows unlock progress, and Back returns to the list', a
   await page.evaluate(() => window.openMinis());
   // Tiles are in the list by story: 0 Eden, 1 Noah, 2 Abraham (open in this save).
   const tile = (i) => page.locator(`#notec .mgtile[data-game="${i}"]`);
-  await expect(tile(0)).toContainText('0 / 10 treasures');
+  // Eden has three treasure chests and no collectibles: its game opens with two stars.
+  await expect(tile(0)).toContainText('0 / 2 stars');
   await expect(tile(1)).toContainText('4 / 10 treasures');
   expect(
     await tile(1)

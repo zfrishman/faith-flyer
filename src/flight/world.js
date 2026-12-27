@@ -8,7 +8,8 @@ import { ABR_T, BOOK, EDEN_BONUS, EDEN_MAIN, NOAH_T } from '../data/collections.
 import { G } from '../core/save.js';
 import { placeStoryCols, placeStoryHaz } from './story-levels.js';
 import { THINGS, spotOf } from './things.js';
-import { flightDiff } from './plane-stats.js';
+import { flightDiff, speed } from './plane-stats.js';
+import { poweredSink } from './run.js';
 
 /** Where the flight ends: the finish line, a little before the story gate. */
 export const FINISH_M = LEVEL_M - 60;
@@ -36,6 +37,36 @@ function buildSegment() {
       k: 'up',
       r: 120,
     });
+  // A story with three treasure chests scatters no other collectibles.
+  const trio = !!LEVELS[id].trio;
+  if (!trio) placeBookTreasures(id, rnd);
+  placeFuel(id);
+  if (!trio) {
+    placeCols(id);
+    thinTreasures();
+  }
+  placeHazards(id, hard);
+  placeHeal(id);
+  placePowerUps(id);
+  if (!trio) placeStar(id);
+  game.things.push({
+    x: FINISH_M * M,
+    y: 360,
+    k: 'fin',
+    id,
+    got: 0,
+  });
+  stampGold();
+  placeBlessings(id);
+  game.trioAt = null;
+  if (trio) placeTrio();
+  // What every blessing in the story is worth together: the second star is a share of this.
+  game.blessAll = game.things.reduce((n, it) => n + (it.k === 'b' ? it.v : 0), 0);
+  game.blessGot = 0;
+}
+
+/** The older book treasures and artefacts, in the stories that still scatter them. */
+function placeBookTreasures(id, rnd) {
   const left = BOOK.filter((a) => !G.found.a.includes(a.id));
   const bag = (left.length ? left : BOOK).slice();
   const count = id === 1 ? 4 : 2;
@@ -62,25 +93,6 @@ function buildSegment() {
       got: 0,
     });
   });
-  placeFuel(id);
-  placeCols(id);
-  thinTreasures();
-  placeHazards(id, hard);
-  placeHeal(id);
-  placePowerUps(id);
-  placeStar(id);
-  game.things.push({
-    x: FINISH_M * M,
-    y: 360,
-    k: 'fin',
-    id,
-    got: 0,
-  });
-  stampGold();
-  placeBlessings(id);
-  // What every blessing in the story is worth together: the second star is a share of this.
-  game.blessAll = game.things.reduce((n, it) => n + (it.k === 'b' ? it.v : 0), 0);
-  game.blessGot = 0;
 }
 
 // --- The shape of a story ------------------------------------------------------------------
@@ -523,6 +535,60 @@ function placeStar(id) {
   const want = id % 2 ? [0.8, 0.14] : [0.14, 0.8];
   const p = want.find((q) => room(q) >= 90) ?? clearHeight(STAR_M);
   game.things.push({ k: 'star', x: STAR_M * M, y: bandY(p), got: 0 });
+}
+
+/** About where the three chests are, in metres: two early and easy, one late and hard. */
+const TRIO_M = [950, 2200, 4000];
+
+/**
+ * A story's three treasure chests. Each sits off the line the blessings draw, so fetching it
+ * is a choice. The first two hang in open sky a short way above or below the path. The third
+ * is low in the grass just behind a rearing serpent: the plane must clear the serpent's head
+ * and dive at once. Finding all three in one flight earns the third star.
+ */
+function placeTrio() {
+  const bless = game.things.filter((it) => it.k === 'b'),
+    bad = game.things.filter((it) => THINGS[it.k]?.bad && THINGS[it.k].touch);
+  const roomAt = (m, y) => {
+    const haz = bad
+      .filter((it) => Math.abs((it.x0 ?? it.x) / M - m) < 130)
+      .map((it) => {
+        const [a, b] = dangerSpan(it);
+        return y < a ? a - y : y > b ? y - b : 0;
+      });
+    const path = bless.filter((it) => Math.abs(it.x / M - m) < 70).map((it) => Math.abs(it.y - y));
+    return { haz: Math.min(999, ...haz), path: Math.min(999, ...path) };
+  };
+  game.trioAt = TRIO_M.map((m0, n) => {
+    let m = m0,
+      y = bandY(0.5);
+    if (n === 2) {
+      // The last rearing serpent of the story. The chest is as far behind it as this plane,
+      // at this speed, needs to drop from the serpent's head to the grass if it dives at once.
+      const rear = game.things.filter((it) => it.k === 'rear').pop();
+      if (rear) {
+        const frames = 300 / poweredSink() + 14;
+        m = (rear.x + speed() * frames - 48) / M;
+        y = GY - 150;
+      }
+    } else {
+      // The clearest spot near here that is off the path but not far: try a few metres along.
+      // The first hangs high and the second low where both are free.
+      let best = -1;
+      for (const dm of [0, 60, -60, 120, -120])
+        for (const p of n ? [0.78, 0.2, 0.7, 0.28] : [0.2, 0.78, 0.28, 0.7]) {
+          const r = roomAt(m0 + dm, bandY(p)),
+            score = Math.min(r.haz, 260) + Math.min(r.path, 220);
+          if (r.haz >= 140 && score > best) {
+            best = score;
+            m = m0 + dm;
+            y = bandY(p);
+          }
+        }
+    }
+    game.things.push({ k: 'gem', n, x: m * M, y, got: 0 });
+    return m;
+  });
 }
 
 let pruneIn = 0; // steps until things far behind the plane are next cleared away

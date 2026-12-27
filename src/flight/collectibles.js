@@ -1,6 +1,6 @@
 // Collectibles in play: which have been found, which one appears next, and their icons.
 // The lists themselves (what exists) are in data/items.js and data/levels.js.
-import { G } from '../core/save.js';
+import { G, bestStars } from '../core/save.js';
 import { COL_NEED } from '../data/constants.js';
 import { LEVELS } from '../data/levels.js';
 import { EDEN_ITEMS, itemById } from '../data/items.js';
@@ -36,6 +36,14 @@ export function foundCount(i) {
 /** How far level `i` is toward opening its mini-game: `have` of `need` treasures. */
 export function unlockProgress(i) {
   const L = LEVELS[i];
+  // A story with three chests has no collectibles in the sky: its game opens with two stars.
+  // Anyone who had already found enough treasures keeps the game they opened.
+  if (L && L.trio) {
+    const old = L.catalog ? foundCount(i) >= (L.catalog.need || 10) : false;
+    return old
+      ? { have: 2, need: 2, stars: true }
+      : { have: Math.min(2, bestStars(i)), need: 2, stars: true };
+  }
   if (L && L.catalog) return { have: foundCount(i), need: L.catalog.need || 10 };
   return { have: (L && G.col[L.key]) || 0, need: COL_NEED };
 }

@@ -109,8 +109,22 @@ export function hud() {
   // bright while it is carried, and greyed if it was dropped or flown past.
   // Once caught it rides on the plane's own badge, as it rides above the plane in the sky.
   const along = Math.max(0, Math.min(1, m / FINISH_M)) * 100;
-  put('pstar', 'left', (carry === 'on' ? along : (STAR_M / FINISH_M) * 100).toFixed(1) + '%');
-  put('pstar', 'data-s', carry === 'off' && m > STAR_M + 60 ? 'missed' : carry);
+  if (game.trioAt) {
+    // A story with three chests: the mark stands at the next chest still to find, and greys
+    // once one has been flown past, since the star then needs another flight.
+    const next = game.trioAt.findIndex((_, i) => !game.trioGot[i]),
+      missed = game.trioAt.some((at, i) => !game.trioGot[i] && m > at + 60);
+    put(
+      'pstar',
+      'left',
+      (carry === 'on' ? along : (game.trioAt[Math.max(0, next)] / FINISH_M) * 100).toFixed(1) + '%',
+    );
+    put('pstar', 'data-s', carry === 'on' ? 'on' : missed ? 'missed' : 'off');
+    put('hscarry', 'data-s', carry === 'on' ? 'on' : missed ? 'lost' : 'off');
+  } else {
+    put('pstar', 'left', (carry === 'on' ? along : (STAR_M / FINISH_M) * 100).toFixed(1) + '%');
+    put('pstar', 'data-s', carry === 'off' && m > STAR_M + 60 ? 'missed' : carry);
+  }
   // The progress track: how far along, the four scenes, the best so far, and the finish.
   if (trackFor !== game.cur) {
     trackFor = game.cur;

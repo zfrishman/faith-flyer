@@ -19,6 +19,7 @@ import { paintIco } from '../render/item-icons.js';
 import { SFX } from '../core/audio.js';
 import { show } from '../ui/hud.js';
 import { distanceBonus } from './run.js';
+import { gameUnlocked } from './collectibles.js';
 import { flightDiff, pay } from './plane-stats.js';
 
 export function finishX() {
@@ -49,7 +50,8 @@ export function startCut() {
     STAR.gate |
     (game.blessAll && game.blessGot >= game.blessAll * BLESS_SHARE ? STAR.bless : 0) |
     (game.star === 1 ? STAR.carry : 0);
-  const oldBest = bestScore(game.cur);
+  const oldBest = bestScore(game.cur),
+    gameWasOpen = gameUnlocked(game.cur);
   game.result = {
     bits,
     had,
@@ -59,6 +61,8 @@ export function startCut() {
     planes: recordStars(game.cur, flightDiff().id, bits),
     diff: flightDiff(),
   };
+  // In a story whose mini-game opens with stars, say so when this flight opened it.
+  game.result.gameOpened = !gameWasOpen && gameUnlocked(game.cur) ? LEVELS[game.cur].game : '';
   save();
   game.P.cut = 0;
   game.P.gateX = finishX();
@@ -173,8 +177,11 @@ function starsHtml(r) {
     `<div class="fresult"><div class="fstars medal${r.diff.medal}" role="img" aria-label="${n} of 3 stars on ${r.diff.name}">` +
     one(STAR.gate, 'Gate') +
     one(STAR.bless, 'Blessings') +
-    one(STAR.carry, 'Star') +
-    `</div><p class="bigstat">Score: <b>${r.score}</b> ✨ ${best}</p></div>${prizes}`
+    one(STAR.carry, LEVELS[game.cur].trio ? 'Treasures' : 'Star') +
+    `</div><p class="bigstat">Score: <b>${r.score}</b> ✨ ${best}</p></div>${prizes}` +
+    (r.gameOpened
+      ? `<p class="prize"><b>${r.gameOpened} is open!</b><small>Play it from Games.</small></p>`
+      : '')
   );
 }
 

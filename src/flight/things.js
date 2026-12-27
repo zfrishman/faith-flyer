@@ -40,6 +40,7 @@ import {
   drawBanner,
   drawBlessing,
   drawCan,
+  drawChestGift,
   drawCol,
   drawHeal,
   drawMagnetGift,
@@ -80,6 +81,8 @@ export const THINGS = {
   rain: { good: true, look: 'none', draw: (it, x) => !it.got && drawRainbow(it, x) },
   // The star is the third of a story's three: caught here and carried to the gate.
   star: { good: true, look: 'none', draw: (it, x) => !it.got && drawStarGift(it, x) },
+  // One of a story's three treasure chests: find all three in one flight for the third star.
+  gem: { good: true, look: 'none', draw: (it, x) => !it.got && drawChestGift(it, x) },
   // Power-ups that arrive in later stories: one bump forgiven, and blessings drawn in.
   shield: { good: true, look: 'none', draw: (it, x) => !it.got && drawShieldGift(it, x) },
   mag: { good: true, look: 'none', draw: (it, x) => !it.got && drawMagnetGift(it, x) },

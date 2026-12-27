@@ -9,7 +9,6 @@
 import { game } from '../core/state.js';
 import { X } from '../core/view.js';
 import { GY } from '../data/constants.js';
-import { IMG, ready } from '../core/assets.js';
 
 const CREAM = '#fffdf2',
   INK = '#35100c',
@@ -320,36 +319,6 @@ export function drawRear(it) {
   X.restore();
 }
 
-function paintedBee(flap) {
-  X.fillStyle = CREAM;
-  X.beginPath();
-  X.ellipse(0, 0, 36, 28, 0, 0, 7);
-  X.fill();
-  X.fillStyle = 'rgba(255,255,255,.95)';
-  X.strokeStyle = '#3a2414';
-  X.lineWidth = 3;
-  for (const s of [-1, 1]) {
-    X.beginPath();
-    X.ellipse(s * 12, -22 - flap * s * 5, 17, 9, s * 0.6, 0, 7);
-    X.fill();
-    X.stroke();
-  }
-  X.fillStyle = '#3a2414';
-  X.beginPath();
-  X.ellipse(0, 0, 29, 21, 0, 0, 7);
-  X.fill();
-  X.fillStyle = '#ffcf2e';
-  X.beginPath();
-  X.ellipse(0, 0, 25, 17, 0, 0, 7);
-  X.fill();
-  X.fillStyle = '#3a2414';
-  X.fillRect(-10, -16, 7, 32);
-  X.fillRect(5, -15, 7, 30);
-  X.beginPath();
-  X.arc(-19, -3, 3.4, 0, 7);
-  X.fill();
-}
-
 // How the swarm's bees circle its middle: [distance, turns per second-ish, start angle].
 const SWARM = [
   [0, 0, 0],
@@ -363,40 +332,111 @@ const SWARM = [
   [146, 0.041, 5.9],
 ];
 
-/** A swarm of bees: nine of them circling one spot, which itself drifts up and down. */
+/** One cross bee, facing left: thick dark outline, frowning brow, red eye, sting behind. */
+function angryBee(flap) {
+  const INK = '#2a1608';
+  X.lineJoin = 'round';
+  // wings
+  X.fillStyle = 'rgba(235,246,255,.96)';
+  X.strokeStyle = INK;
+  X.lineWidth = 3.5;
+  for (const s of [-1, 1]) {
+    X.beginPath();
+    X.ellipse(4 + s * 11, -24 - flap * s * 6, 19, 10, s * 0.55, 0, 7);
+    X.fill();
+    X.stroke();
+  }
+  // sting
+  X.fillStyle = INK;
+  X.beginPath();
+  X.moveTo(28, -6);
+  X.lineTo(48, 0);
+  X.lineTo(28, 6);
+  X.closePath();
+  X.fill();
+  // body: a white edge, then the dark outline, then yellow and stripes
+  X.fillStyle = '#fff';
+  X.beginPath();
+  X.ellipse(0, 0, 37, 27, 0, 0, 7);
+  X.fill();
+  X.fillStyle = INK;
+  X.beginPath();
+  X.ellipse(0, 0, 33, 23, 0, 0, 7);
+  X.fill();
+  X.fillStyle = '#ffc61a';
+  X.beginPath();
+  X.ellipse(0, 0, 28, 18, 0, 0, 7);
+  X.fill();
+  X.save();
+  X.beginPath();
+  X.ellipse(0, 0, 28, 18, 0, 0, 7);
+  X.clip();
+  X.fillStyle = INK;
+  X.fillRect(-4, -20, 9, 40);
+  X.fillRect(13, -20, 9, 40);
+  X.restore();
+  // a red eye under a slanted brow
+  X.fillStyle = '#fff';
+  X.beginPath();
+  X.arc(-17, -2, 7, 0, 7);
+  X.fill();
+  X.fillStyle = '#d81e1e';
+  X.beginPath();
+  X.arc(-19, -1, 4, 0, 7);
+  X.fill();
+  X.strokeStyle = INK;
+  X.lineWidth = 5;
+  X.lineCap = 'round';
+  X.beginPath();
+  X.moveTo(-29, -6);
+  X.lineTo(-9, -14);
+  X.stroke();
+}
+
+/**
+ * A swarm of bees: nine of them circling one spot, which itself drifts up and down. There is
+ * nothing behind them: each bee carries its own outline, and red buzz marks flicker round the
+ * swarm so it reads as trouble.
+ */
 export function drawSwarm(it) {
   const x = it.x - game.cam,
-    y = it.y,
-    im = ready(IMG.hazBee) ? IMG.hazBee : null;
-  // A dark haze behind the bees, so the swarm reads as one big thing and yellow bees
-  // still show against a yellow sky.
-  for (const [grow, colour] of [
-    [12, 'rgba(255,253,242,.95)'],
-    [0, 'rgba(58,34,14,.72)'],
-  ]) {
-    X.fillStyle = colour;
+    y = it.y;
+  X.save();
+  X.strokeStyle = '#d81e1e';
+  X.lineWidth = 6;
+  X.lineCap = 'round';
+  X.lineJoin = 'round';
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3 + 0.4,
+      on = Math.sin(game.t * 0.3 + i * 1.9);
+    if (on < -0.2) continue;
+    const r = 205 + on * 10,
+      cx = x + Math.cos(a) * r * 1.05,
+      cy = y + Math.sin(a) * r * 0.74;
+    X.globalAlpha = 0.55 + on * 0.4;
+    X.save();
+    X.translate(cx, cy);
+    X.rotate(a + Math.PI / 2);
     X.beginPath();
-    X.ellipse(x - 24, y + 8, 196 + grow, 128 + grow, -0.2, 0, 7);
-    X.fill();
-    X.beginPath();
-    X.ellipse(x + 56, y - 28, 150 + grow, 108 + grow, 0.3, 0, 7);
-    X.fill();
+    X.moveTo(-22, 0);
+    X.lineTo(-11, -10);
+    X.lineTo(0, 0);
+    X.lineTo(11, -10);
+    X.lineTo(22, 0);
+    X.stroke();
+    X.restore();
   }
+  X.restore();
   SWARM.forEach(([r, w, a0], i) => {
     const a = a0 + game.t * w,
       bx = x + Math.cos(a) * r * 1.1,
       by = y + Math.sin(a * 1.2) * r * 0.82,
-      flap = Math.sin(game.t * 0.8 + i * 1.7);
+      flap = Math.sin(game.t * 0.8 + i * 1.7),
+      k = i ? 1.35 : 1.8;
     X.save();
     X.translate(bx, by);
-    if (im) {
-      const s = i ? 118 : 160;
-      X.scale(1, 1 - Math.abs(flap) * 0.1);
-      X.drawImage(im, -s / 2, -s / 2, s, (s * im.height) / im.width);
-    } else {
-      X.scale(i ? 1.25 : 1.6, i ? 1.25 : 1.6);
-      paintedBee(flap);
-    }
+    X.scale(k, k);
+    angryBee(flap);
     X.restore();
   });
 }

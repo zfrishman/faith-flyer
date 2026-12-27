@@ -84,6 +84,8 @@ export function startRun() {
   game.runB = 0;
   game.runCol = 0;
   game.star = 0;
+  game.trio = 0;
+  game.trioGot = [0, 0, 0];
   game.blessStar = 0;
   // Counted so that each flight shows a different handful of the story's treasures.
   G.flights = (G.flights || 0) + 1;
@@ -184,6 +186,12 @@ function magnetPull(dt) {
 // Extra fuel burned per second while flying through desert heat.
 const HEAT_FUEL_DRAIN = 4;
 
+/** How fast the plane in use sinks, in units a step, with fuel in the tank and no finger down. */
+export function poweredSink() {
+  const base = planeBase(fliesLike(G.fly));
+  return Math.max(base.glideFloor || 5.2, base.glide - (G.up.wings || 0) * 0.4) * FEEL.sink;
+}
+
 export function step(k, dt) {
   const hold = !!game.touch,
     powered = game.P.fuel > 0 && game.P.hp > 0,
@@ -200,7 +208,7 @@ export function step(k, dt) {
   const target = climbing
     ? -FEEL.climb * climbMul
     : powered
-      ? Math.max(base.glideFloor || 5.2, base.glide - wingN * 0.4) * FEEL.sink
+      ? poweredSink()
       : Math.max(1.2, (base.deadGlide || 2.35) - wingN * 0.08);
   const steer = game.P.wobT > 0 ? 0.42 : 1;
   game.P.vy += (target - game.P.vy) * (climbing ? FEEL.climbEase : powered ? FEEL.sinkEase : 0.1) * k * steer;
@@ -375,7 +383,7 @@ export function hurt(kind) {
   game.runB -= lost;
   if (lost) burstAt(game.P.x, game.P.y, 5, 1);
   // On Steady and Brave a bump shakes the star loose; Gentle lets it stay.
-  if (game.star === 1 && !flightDiff().keepStar) {
+  if (game.star === 1 && !flightDiff().keepStar && !game.trioAt) {
     game.star = 2;
     burstAt(game.P.x, game.P.y - 70, 12, 1);
     toast('Ouch! The star slipped away!', 2200);
@@ -492,7 +500,7 @@ export function pickup(it) {
       ? 160
       : it.k === 'rain' || it.k === 'shield' || it.k === 'mag'
         ? 130 // as wide as it is drawn
-        : it.k === 'star'
+        : it.k === 'star' || it.k === 'gem'
           ? 96
           : it.k === 'f'
             ? fuelR()
@@ -580,6 +588,18 @@ export function pickup(it) {
       if (first) toast((meta ? meta.name : 'A treasure') + '!');
     }
     burstAt(it.x, it.y, it.rare ? 14 : 7, !!it.rare);
+  } else if (it.k === 'gem') {
+    game.trio++;
+    game.trioGot[it.n] = 1;
+    burstAt(it.x, it.y, 14, 1);
+    if (game.trio >= 3) {
+      game.star = 1;
+      SFX.fanfare();
+      toast('All three treasures! You earned a star!', 2600);
+    } else {
+      SFX.rare();
+      toast(`Treasure ${game.trio} of 3!`, 2000);
+    }
   } else if (it.k === 'star') {
     game.star = 1;
     SFX.rare();

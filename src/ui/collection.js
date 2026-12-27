@@ -57,7 +57,7 @@ function storyPanel(L, i, inFlight) {
       ? inFlight
         ? `<p class="chgoal ok">✓ ${L.game} is open. Play it from Games after this flight.</p>`
         : `<p class="chgoal ok">✓ ${L.game} is open.</p><button class="g chplay" type="button" onclick="openMinis()">🎯 Go to Games</button>`
-      : `<p class="chgoal">Find ${p.need - p.have} more to open <b>${L.game}</b>.</p>`;
+      : `<p class="chgoal">${p.stars ? `Earn ${p.need - p.have} more ${p.need - p.have === 1 ? 'star' : 'stars'} in this story` : `Find ${p.need - p.have} more`} to open <b>${L.game}</b>.</p>`;
   const cards = !L.catalog
     ? ''
     : `<div class="fruits">${L.catalog.items

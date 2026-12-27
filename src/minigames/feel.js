@@ -285,7 +285,7 @@ function miniTile(g) {
   }
   const p = unlockProgress(g.i),
     have = Math.min(p.have, p.need);
-  return `<div class="mgtile lock" data-game="${g.i}">${tileHead(L, g.title)}<div class="mgfoot"><span class="mgneed">${LOCK} <b>${have} / ${p.need}</b> treasures</span><div class="bar slimbar"><div style="width:${Math.round((have / p.need) * 100)}%"></div></div></div></div>`;
+  return `<div class="mgtile lock" data-game="${g.i}">${tileHead(L, g.title)}<div class="mgfoot"><span class="mgneed">${LOCK} <b>${have} / ${p.need}</b> ${p.stars ? 'stars' : 'treasures'}</span><div class="bar slimbar"><div style="width:${Math.round((have / p.need) * 100)}%"></div></div></div></div>`;
 }
 
 /** One 3-D flight: a Fly tile once its story is finished, or a lock that says what opens it. */

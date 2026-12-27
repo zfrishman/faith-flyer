@@ -390,12 +390,13 @@ const flyToGate = (page, level, { star = true, bump = false, bless = false } = {
       FF.launch(-150, 100);
       FF.tick(20);
       // The star first: things far behind the plane are cleared away as it flies on.
-      if (star) {
-        const it = FF.items().find((i) => i.k === 'star');
-        FF.p().inv = 5;
-        FF.jump(it.x, it.y);
-        FF.tick(2);
-      }
+      // (In a story with three treasure chests, all three stand in for the star.)
+      if (star)
+        for (const it of FF.items().filter((i) => i.k === 'star' || i.k === 'gem')) {
+          FF.p().inv = 5;
+          FF.jump(it.x, it.y);
+          FF.tick(2);
+        }
       if (bless)
         for (const it of FF.items().filter((i) => i.k === 'b')) {
           FF.p().inv = 5;
@@ -445,13 +446,17 @@ test('reaching the gate is one star; the blessings and the carried star are the 
 
 test('a bump shakes the star loose on Steady, and Gentle lets it stay', async ({ page }) => {
   await openWith(page, starSave);
-  const steady = await flyToGate(page, 0, { star: true, bump: true });
+  const steady = await flyToGate(page, 1, { star: true, bump: true });
   expect([steady.carried, steady.after]).toEqual([1, 2]);
-  expect(steady.rate.eden.steady & 4).toBe(0);
+  expect(steady.rate.noah.steady & 4).toBe(0);
+  // Three treasure chests, once found, are not lost to a bump.
+  const eden = await flyToGate(page, 0, { star: true, bump: true });
+  expect([eden.carried, eden.after]).toEqual([1, 1]);
+  expect(eden.rate.eden.steady & 4).toBe(4);
   await page.evaluate(() => window.setDifficulty('gentle'));
-  const gentle = await flyToGate(page, 0, { star: true, bump: true });
+  const gentle = await flyToGate(page, 1, { star: true, bump: true });
   expect([gentle.carried, gentle.after]).toEqual([1, 1]);
-  expect(gentle.rate.eden.gentle & 4).toBe(4);
+  expect(gentle.rate.noah.gentle & 4).toBe(4);
 });
 
 test('the track shows the star: faint while it waits, bright on the plane once caught, grey if dropped', async ({
@@ -461,7 +466,7 @@ test('the track shows the star: faint while it waits, bright on the plane once c
   const star = page.locator('#pstar');
   const at = () => star.evaluate((e) => parseFloat(e.style.left));
   await page.evaluate(() => {
-    window.startLevel(0);
+    window.startLevel(1);
     window.FF.launch(-150, 100);
     window.FF.tick(20);
   });
@@ -490,13 +495,55 @@ test('the track shows the star: faint while it waits, bright on the plane once c
   expect(await page.evaluate(() => window.FF_ERRORS.length)).toBe(0);
   // Flown past without catching it: greyed as well.
   await page.evaluate(() => {
-    window.startLevel(0);
+    window.startLevel(1);
     window.FF.launch(-150, 100);
     window.FF.tick(20);
     window.FF.jump(3400 * 8, 300);
     window.FF.tick(2);
   });
   await expect(star).toHaveAttribute('data-s', 'missed');
+});
+
+test('a story with three chests marks the next chest on the track and counts them as found', async ({
+  page,
+}) => {
+  await openWith(page, starSave);
+  const mark = page.locator('#pstar');
+  const state = await page.evaluate(() => {
+    const FF = window.FF;
+    window.startLevel(0);
+    FF.launch(-150, 100);
+    FF.tick(20);
+    const gems = FF.items().filter((i) => i.k === 'gem');
+    const cols = FF.items().filter(
+      (i) => i.k === 'col' || i.k === 'a' || i.k === 't' || i.k === 'star',
+    ).length;
+    const out = { n: gems.length, cols, at: FF.game.trioAt.slice(), trio: [] };
+    for (const it of gems.slice(0, 2)) {
+      FF.p().inv = 5;
+      FF.jump(it.x, it.y);
+      FF.tick(2);
+      out.trio.push([FF.game.trio, FF.game.star]);
+    }
+    return out;
+  });
+  expect(state.n).toBe(3);
+  expect(state.cols).toBe(0);
+  expect(state.trio).toEqual([
+    [1, 0],
+    [2, 0],
+  ]);
+  // Two found: the mark waits at the third, and no star yet.
+  await expect(mark).toHaveAttribute('data-s', 'off');
+  expect(await mark.evaluate((e) => parseFloat(e.style.left))).toBeCloseTo((state.at[2] / 4940) * 100, 0);
+  // Flown past the third without it: the star needs another flight.
+  await page.evaluate(() => {
+    window.FF.p().inv = 60;
+    window.FF.jump(4500 * 8, -200);
+    window.FF.tick(2);
+  });
+  await expect(mark).toHaveAttribute('data-s', 'missed');
+  expect(await page.evaluate(() => window.FF_ERRORS.length)).toBe(0);
 });
 
 test('three stars in a story win its plane, which flies like the best plane bought', async ({ page }) => {
@@ -537,7 +584,7 @@ test('power-ups arrive one at a time: rainbow, then the shield, then the magnet'
         .sort((a, b) => a.x - b.x)
         .map((i) => i.k);
     }, level);
-  expect(await kinds(0)).toEqual(['rain', 'star', 'rain']);
+  expect(await kinds(0)).toEqual(['rain', 'rain']); // Eden's star is its three chests
   expect(await kinds(2)).toEqual(['rain', 'shield', 'star']);
   expect(await kinds(5)).toEqual(['rain', 'mag', 'shield', 'star']);
 

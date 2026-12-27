@@ -18,6 +18,7 @@ import {
   drawMagnetRing,
   drawPlus,
   drawShieldBubble,
+  drawChestSlots,
   drawStarPointer,
 } from '../render/pickups.js';
 import { THINGS, spotOf } from './things.js';
@@ -58,7 +59,9 @@ export function draw() {
         : Math.sin(game.t * 0.11 + (it.x || 0) * 0.02) * 8;
       X.translate(0, by);
       const shiny = !!(it.rare || it.tier === 'rare' || it.tier === 'super');
-      const pop = (plain ? 1 : it.tier === 'super' ? 1.95 : shiny ? 1.85 : 1.7) * goodScale;
+      // The lamp and the healing gift are the middle size: clearly bigger than a blessing.
+      const own = T.look === 'fuel' || T.look === 'heal';
+      const pop = (plain ? 1 : own ? 2.3 : it.tier === 'super' ? 1.95 : shiny ? 1.85 : 1.7) * goodScale;
       if (!plain)
         drawGoodGlow(
           x,
@@ -173,6 +176,7 @@ export function draw() {
   drawHoldTip();
   drawEdgeWarns(sw);
   drawStarPointer(sw);
+  drawChestSlots(sw);
   drawFlightNotes(sw);
 }
 function drawFlightNotes(sw) {
@@ -290,6 +294,7 @@ function hudKey() {
     game.runB,
     game.blessGot,
     game.star,
+    game.trio,
     game.runBest,
     p.fuelMax ? Math.round((p.fuel / p.fuelMax) * 500) : 0,
     p.hpMax ? Math.round((p.hp / p.hpMax) * 500) : 0,
@@ -412,6 +417,12 @@ function areaTips() {
       G.tips.rain = true;
       save();
       toast('A rainbow! Fly through it to zoom!', TIP_MS);
+      return;
+    }
+    if (it.k === 'gem' && !it.got && !G.tips.gem) {
+      G.tips.gem = true;
+      save();
+      toast('A treasure chest! Find all three for a star!', TIP_MS);
       return;
     }
     if (it.k === 'star' && !it.got && !G.tips.star) {

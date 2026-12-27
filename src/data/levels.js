@@ -15,6 +15,8 @@
 //   fall       background used while a scene painting is still loading
 //   scenes     the four stretches of the flight: a title and the hazards that appear
 //   treasures  the sixteen collectibles, most common first
+//   trio       true if the third star is for finding the story's three treasure chests in one
+//              flight (and the story scatters no other collectibles)
 //   fuelSpread, fuelGap, hazGap   optional difficulty overrides; see the bottom of this file
 //
 // Eden is the tutorial level and is written out in full (its scenes carry fruit, too).
@@ -24,6 +26,7 @@ export const LEVELS = [
   {
     key: 'eden',
     n: 'Garden of Eden',
+    trio: true,
     bg: 0,
     play: 1,
     col: 'Garden treasures',
