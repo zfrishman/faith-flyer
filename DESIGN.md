@@ -123,9 +123,12 @@ short leaves at least 100: enough for Armor 1.
   chests in one flight. The first two chests are a small feat, the third is hard, and all
   three are off the line the blessings draw.
 - Memory Match and the other games open with three stars in their story.
-- Each story ends in a finale built by hand: its ideas met again, close together, as the
-  hardest stretch of the story. Eden's: a waterfall, a wall of grass straight after it, a
-  screen of gales round the monkey's rock, then grass in rising stairs to the gate.
+- Each story ends in a finale built by hand, the length of its last scene: its ideas met
+  again one at a time, each with two or three seconds to itself and open sky between.
+  Eden's: a waterfall and a wall of grass after it; three sections of wind, each blowing
+  one way the height of the sky (down, up, down); the monkey's rock by itself; grass in
+  rising stairs to the gate. A line of blessings shows the way through.
+- Wind is drawn calmly and blows one way per section, so what it will do reads at a glance.
 - Things worth having are always drawn in front of hazards and scenery.
 - Each story has its own great hazards, sized to be read at a glance, and set pieces that
   teach one idea each (go under, go over, stay above, go in high, time it).
@@ -177,7 +180,7 @@ Measured 27 Dec 2026, tablet, Normal, plane the story is meant for.
 
 | Story            | Pressure                | State                                                                     |
 | ---------------- | ----------------------- | ------------------------------------------------------------------------- |
-| 1 Garden of Eden | 0.56 (bare Glider 0.83) | being finished; the pattern for the rest                                  |
+| 1 Garden of Eden | 0.33 (bare Glider 1.00) | being finished; the pattern for the rest                                  |
 | 2 to 10          | 0.00 to 0.08            | not yet rebuilt: no pressure, so the plane they ask for is not yet earned |
 
 Next: finish Eden, then take the stories one at a time, in order, each to the targets above.

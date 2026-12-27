@@ -274,6 +274,9 @@ export const GUST_H = 250;
  * blows, and the leaves spill out past its far end, so what it will do to the plane reads
  * before the plane arrives.
  */
+// The wind is drawn calmly: it drifts rather than races, with few leaves, so a screen with
+// wind on it is still restful to look at. Strength shows in the size and darkness of the
+// arrows, not in how busy the column is.
 // How each strength of wind is painted: a breeze is one thin lane of small arrows and a few
 // leaves; a strong wind is three lanes; a gale is three lanes of doubled arrows, darker and
 // much faster, in a thicker column with a storm of leaves.
@@ -283,10 +286,10 @@ const GUST_LOOK = [
     lanes: [0],
     arrow: 0.72,
     twin: 0,
-    march: 2.4,
-    streaks: 3,
-    leaves: 10,
-    veil: 0.24,
+    march: 1.5,
+    streaks: 2,
+    leaves: 5,
+    veil: 0.2,
     ink: '#3f7fb3',
     sandInk: '#94692f',
   },
@@ -294,21 +297,21 @@ const GUST_LOOK = [
     lanes: [-1, 0, 1],
     arrow: 1,
     twin: 0,
-    march: 3.8,
-    streaks: 6,
-    leaves: 22,
-    veil: 0.38,
+    march: 2,
+    streaks: 3,
+    leaves: 8,
+    veil: 0.28,
     ink: '#2c5f8a',
     sandInk: '#7a5320',
   },
   {
     lanes: [-1, 0, 1],
     arrow: 1.25,
-    twin: 1,
-    march: 6.4,
-    streaks: 10,
-    leaves: 38,
-    veil: 0.56,
+    twin: 0,
+    march: 2.6,
+    streaks: 4,
+    leaves: 12,
+    veil: 0.36,
     ink: '#173a5c',
     sandInk: '#5c3c12',
   },
@@ -318,7 +321,7 @@ export function drawGust(x, it) {
   const dir = Math.sign(it.pow) || 1,
     L = GUST_LOOK[it.str || 2],
     w = it.w * 1.12,
-    Hh = GUST_H,
+    Hh = it.hh || GUST_H,
     ink = it.sand ? L.sandInk : L.ink,
     gap = 150,
     run = (game.t * L.march * dir) % gap;
@@ -358,7 +361,7 @@ export function drawGust(x, it) {
   for (const lane of L.lanes) {
     const lx = lane * w * 0.5,
       reach = Hh * (lane ? 0.72 : 0.95);
-    for (let i = -3; i <= 3; i++) {
+    for (let i = -4; i <= 4; i++) {
       const y = i * gap + run + (lane ? gap / 2 : 0);
       if (Math.abs(y) > reach) continue;
       X.globalAlpha = Math.min(1, (1 - Math.abs(y) / reach) * 1.6);

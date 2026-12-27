@@ -260,7 +260,7 @@ export const THINGS = {
     draw: (it, x) => drawGust(x, it),
     near(it, P) {
       const u = (it.x - P.x) / it.w;
-      if (Math.abs(u) >= 1 || Math.abs(it.y - P.y) > GUST_H) return;
+      if (Math.abs(u) >= 1 || Math.abs(it.y - P.y) > (it.hh || GUST_H)) return;
       // Strongest in the middle of the column; a downdraught eases off near the grass so it
       // never lands the plane by itself.
       const dir = Math.sign(it.pow),

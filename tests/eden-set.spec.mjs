@@ -97,8 +97,8 @@ test('the set pieces stand clear of serpents and grass on both levels', async ({
       window.setDifficulty(diff);
       window.startLevel(0);
       const L = window.FF.items(),
-        // (the finale, from 4350 m, is built by hand and stands its pieces together on purpose)
-        set = L.filter((it) => (it.k === 'wfall' || it.k === 'rock') && it.x < 4350 * 8),
+        // (the finale, from 3900 m, is built by hand)
+        set = L.filter((it) => (it.k === 'wfall' || it.k === 'rock') && it.x < 3900 * 8),
         solid = L.filter((it) => ['tree', 'rear', 'grass'].includes(it.k));
       const close = set.filter((s) =>
         solid.some((o) => o.x + (o.k === 'grass' ? o.w : 0) > s.x - 110 * 8 && o.x < s.x + 180 * 8),
@@ -107,13 +107,14 @@ test('the set pieces stand clear of serpents and grass on both levels', async ({
       return { kinds: set.map((s) => s.k).sort(), close };
     }, diff);
     expect(r.close).toBe(0);
-    expect(r.kinds.filter((k) => k === 'rock').length).toBe(2);
+    // Brave's extra serpents leave room for only one rock before the finale's own.
+    expect(r.kinds.filter((k) => k === 'rock').length).toBe(diff === 'brave' ? 1 : 2);
     expect(r.kinds.filter((k) => k === 'wfall').length).toBe(diff === 'brave' ? 3 : 2);
   }
   await game.expectHealthy();
 });
 
-test("Eden's finale: a fruit, a waterfall, a wall of grass, gales round the monkey, then the stairs", async ({
+test("Eden's finale: a fruit, a waterfall, a wall of grass, three sections of wind, the monkey, then the stairs", async ({
   page,
 }) => {
   const game = await openGame(page);
@@ -124,7 +125,7 @@ test("Eden's finale: a fruit, a waterfall, a wall of grass, gales round the monk
       const out = window.FF.items()
         .filter(
           (it) =>
-            it.x >= 4320 * 8 &&
+            it.x >= 3870 * 8 &&
             ['heal', 'wfall', 'grass', 'gust', 'rock', 'tree', 'rear', 'bee'].includes(it.k),
         )
         .sort((a, b) => a.x - b.x)
@@ -138,13 +139,46 @@ test("Eden's finale: a fruit, a waterfall, a wall of grass, gales round the monk
       'heal',
       'wfall',
       'grass:wall',
-      'gust+',
-      'gust-', // the wind lifts before the rock, never presses onto it
-      'rock',
-      'gust+',
+      'gust+', // three sections of wind, each blowing one way
       'gust-',
+      'gust+',
+      'rock',
       'grass:stairs',
     ]);
   }
+  await game.expectHealthy();
+});
+
+test("the ideas of Eden's finale stand apart, with open sky between them", async ({ page }) => {
+  const game = await openGame(page);
+  const at = await page.evaluate(() => {
+    window.startLevel(0);
+    const L = window.FF.items().filter((it) => it.x >= 3870 * 8),
+      m = (it) => Math.round(it.x / 8),
+      grass = L.filter((it) => it.k === 'grass').sort((a, b) => a.x - b.x),
+      winds = L.filter((it) => it.k === 'gust').sort((a, b) => a.x - b.x);
+    return {
+      wallEnd: m(grass[0]) + Math.round(grass[0].w / 8),
+      down: m(winds[0]),
+      up: m(winds[1]),
+      last: m(winds[2]),
+      windHalf: Math.round(winds[0].w / 8),
+      rock: m(L.find((it) => it.k === 'rock')),
+      stairs: m(grass[1]),
+      // the guiding blessings: a level line through both winds
+      guide: new Set(
+        L.filter((it) => it.k === 'b' && m(it) > m(winds[0]) - 50 && m(it) < m(winds[2]) + 50).map((it) =>
+          Math.round(it.y),
+        ),
+      ).size,
+    };
+  });
+  // The plane covers about 85 m a second: 100 m of open sky is over a second to breathe.
+  expect(at.down - at.windHalf - at.wallEnd).toBeGreaterThanOrEqual(100);
+  expect(at.up - at.down).toBeGreaterThanOrEqual(2 * at.windHalf + 50);
+  expect(at.last - at.up).toBeGreaterThanOrEqual(2 * at.windHalf + 50);
+  expect(at.rock - (at.last + at.windHalf)).toBeGreaterThanOrEqual(100);
+  expect(at.stairs - at.rock).toBeGreaterThanOrEqual(100);
+  expect(at.guide).toBe(1);
   await game.expectHealthy();
 });
