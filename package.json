@@ -17,7 +17,8 @@
     "world": "node tools/lab/world-snapshot.mjs",
     "ux": "node tools/lab/ux-audit.mjs",
     "feel": "node tools/lab/feel.mjs",
-    "chests": "node tools/lab/chests.mjs"
+    "chests": "node tools/lab/chests.mjs",
+    "score": "node tools/lab/score.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
