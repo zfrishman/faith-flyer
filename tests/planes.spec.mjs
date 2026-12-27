@@ -201,3 +201,99 @@ test('the first flight that falls short always leaves enough for the first armor
   expect(second.b).toBeLessThan(30); // only what the short flight earned
   await game.expectHealthy();
 });
+
+test('the Flight Report shows why the flight ended and offers the part that would have helped', async ({
+  page,
+}) => {
+  const game = await openGame(page, { starter: true, b: 150 });
+  const end = (how) =>
+    page.evaluate((how) => {
+      const FF = window.FF;
+      window.startLevel(0);
+      FF.launch(-150, 100);
+      FF.jump(2400 * 8, 100);
+      FF.items().splice(0, FF.items().length);
+      if (how === 'hp') FF.p().hp = 0;
+      else FF.p().fuel = 0;
+      for (let i = 0; i < 2400 && FF.st() !== 'done'; i++) FF.tick(1);
+      return FF.st();
+    }, how);
+  expect(await end('fuel')).toBe('done');
+  await expect(page.locator('#endc .whyrow')).toHaveAttribute('data-why', 'fuel');
+  // The plane's picture stands part of the way along the track, short of the gate.
+  const left = await page.locator('#endc .whyplane').evaluate((el) => parseFloat(el.style.left));
+  expect(left).toBeGreaterThan(40);
+  expect(left).toBeLessThan(70);
+  await expect(page.locator('#endbuy')).toContainText('Fuel Tank 1');
+  expect(await end('hp')).toBe('done');
+  await expect(page.locator('#endc .whyrow')).toHaveAttribute('data-why', 'hp');
+  await expect(page.locator('#endbuy')).toContainText('Plane Armor 1');
+  await page.locator('#endbuy').click();
+  expect(await page.evaluate(() => window.FF.g().up.armor)).toBe(1);
+  // The Glider can carry no more armor: the report turns to what costs least.
+  await expect(page.locator('#endc')).not.toContainText('Plane Armor 2');
+  await game.expectHealthy();
+});
+
+test('a third-tier boost is not pushed by wind, and a fourth-tier boost knocks small hazards aside', async ({
+  page,
+}) => {
+  const game = await openGame(page, { owned: 10, open: 9 });
+  const r = await page.evaluate(() => {
+    const FF = window.FF;
+    /** How far a gale pushes plane `plane` down in half a second, boosting or not. */
+    const pushed = (plane, boosting) => {
+      window.show('title');
+      FF.g().fly = plane;
+      window.startLevel(0);
+      FF.launch(-150, 100);
+      FF.items().splice(0, FF.items().length);
+      const v = FF.view(),
+        P = FF.p(),
+        y = v.top + (v.ground - v.top) * 0.4;
+      FF.jump(3000, y);
+      P.vy = 0;
+      FF.items().push({ k: 'gust', x: P.x + 200, y, w: 400, str: 3, pow: 1 });
+      FF.hold(true);
+      let low = y;
+      for (let i = 0; i < 30; i++) {
+        P.fuel = P.fuelMax;
+        if (boosting) P.boost = 1;
+        FF.tick(1);
+        low = Math.max(low, P.y);
+      }
+      return Math.round(low - y);
+    };
+    /** Bars lost to a small hazard and then to a serpent, in a boost. */
+    const bumped = (plane) => {
+      window.show('title');
+      FF.g().fly = plane;
+      window.startLevel(0);
+      FF.launch(-150, 100);
+      FF.items().splice(0, FF.items().length);
+      const P = FF.p(),
+        full = P.hp;
+      P.boost = 3;
+      FF.items().push({ k: 'deb', x: P.x + 10, y: P.y, y0: P.y });
+      FF.tick(1);
+      const small = full - P.hp;
+      P.inv = 0;
+      P.hp = full;
+      FF.hurt('rear');
+      return { small, serpent: full - P.hp };
+    };
+    return {
+      tier2: [pushed(3, false), pushed(3, true)],
+      tier3: [pushed(6, false), pushed(6, true)],
+      t3bump: bumped(6),
+      t4bump: bumped(10),
+    };
+  });
+  expect(r.tier2[0]).toBeGreaterThan(40);
+  expect(r.tier2[1]).toBeGreaterThan(40); // a second-tier boost is still carried by the wind
+  expect(r.tier3[0]).toBeGreaterThan(40);
+  expect(r.tier3[1]).toBe(0);
+  expect(r.t3bump.small).toBe(1);
+  expect(r.t4bump).toEqual({ small: 0, serpent: 2 }); // a serpent is not small
+  await game.expectHealthy();
+});

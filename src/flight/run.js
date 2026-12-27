@@ -12,7 +12,7 @@ import { buyPlane, buyUp } from '../ui/shop.js';
 import { STORIES } from '../data/stories.js';
 import { BLESS_SHARE, G, planeFits, save } from '../core/save.js';
 import { SFX, ac, tone } from '../core/audio.js';
-import { blessingValue, ensureWorld, metersOf } from './world.js';
+import { FINISH_M, blessingValue, ensureWorld, metersOf } from './world.js';
 import { gameUnlocked } from './collectibles.js';
 import {
   boostMax,
@@ -778,7 +778,19 @@ function showReport() {
         : glided
           ? 'Hold your finger down to climb!'
           : '';
-  const nxt = nextGoal();
+  // Why the flight ended, as a picture: what gave out, and how far short of the gate the
+  // plane came down. The part offered below is the one that would have helped.
+  const why = game.P.hp <= 0 ? 'hp' : game.P.fuel <= 0 ? 'fuel' : '',
+    at = Math.max(5, Math.min(93, (m / FINISH_M) * 100)),
+    whyText =
+      why === 'hp'
+        ? 'The plane ran out of health'
+        : why === 'fuel'
+          ? 'The plane ran out of fuel'
+          : 'The plane came down';
+  const picture = `<div class="whyrow" data-why="${why}" role="img" aria-label="${whyText} ${Math.round(at)} percent of the way to the gate"><span class="whyico">${why === 'hp' ? '💔' : why === 'fuel' ? '⛽' : '🪂'}</span><div class="whytrack"><i style="width:${at}%"></i><img class="whyplane" alt="" src="${PLANES[G.fly | 0].src}" style="left:${at}%"><span class="whygate">🏁</span></div></div>`;
+  const nxt = nextGoal(why === 'hp' ? 'armor' : why === 'fuel' ? 'fuel' : '');
+  report.goalFor = why === 'hp' ? 'armor' : why === 'fuel' ? 'fuel' : '';
   const pct = nxt ? Math.min(100, Math.round((G.b / nxt.cost) * 100)) : 100;
   const goal = !nxt
     ? ''
@@ -791,7 +803,7 @@ function showReport() {
   // Home and Map sit in the top corners, as on every menu; the row at the bottom is extras.
   const head = `<div class="rephead">${rec ? '<span class="ribbon">NEW BEST!</span>' : '<h2>Flight Report</h2>'}<span class="bigstat"><b>${m.toLocaleString('en-US')} m</b></span></div>`;
   $('endc').innerHTML =
-    `${menuBar(head)}<p class="repbless">Blessings: <b>+${earned}</b> ✨${distB ? ` <small>(${distB} for distance)</small>` : ''} &nbsp; You have <b>${G.b}</b> ✨</p>${advice ? `<p class="advice">${advice}</p>` : ''}${goal}<div class="duo"><button class="g xl" type="button" onclick="startRun()">Fly Again</button><button class="xl" type="button" data-ico="tool" onclick="openShop()">Workshop</button></div><div class="minirow">${stories}<button type="button" onclick="takePhoto()">📷 Picture</button><button type="button" onclick="openBook('end')">🦁 Animals</button></div>`;
+    `${menuBar(head)}<p class="repbless">Blessings: <b>+${earned}</b> ✨${distB ? ` <small>(${distB} for distance)</small>` : ''} &nbsp; You have <b>${G.b}</b> ✨</p>${picture}${advice ? `<p class="advice">${advice}</p>` : ''}${goal}<div class="duo"><button class="g xl" type="button" onclick="startRun()">Fly Again</button><button class="xl" type="button" data-ico="tool" onclick="openShop()">Workshop</button></div><div class="minirow">${stories}<button type="button" onclick="takePhoto()">📷 Picture</button><button type="button" onclick="openBook('end')">🦁 Animals</button></div>`;
   const buy = $('endbuy');
   if (buy) buy.onclick = buyFromReport;
   show('end');
@@ -800,13 +812,25 @@ function showReport() {
 
 /** Buys the upgrade the Flight Report is offering and shows the report again. */
 function buyFromReport() {
-  const nxt = nextGoal();
+  const nxt = nextGoal(report.goalFor);
   if (!nxt || G.b < nxt.cost) return;
   if (nxt.kind === 'plane') buyPlane(showReport);
   else if (buyUp(nxt.key, true)) showReport();
 }
-function nextGoal() {
+/**
+ * What to save for next: the part that would have helped (`prefer`), if the best plane
+ * bought can carry another level of it; otherwise whatever costs least.
+ */
+function nextGoal(prefer) {
   let best = null;
+  const helped = TRACKS.find((tr) => tr.k === prefer);
+  if (helped && G.up[prefer] < tierCap(prefer, tierOf(G.owned | 0)))
+    return {
+      label: helped.n + ' ' + (G.up[prefer] + 1),
+      cost: costOf(prefer, G.up[prefer]),
+      kind: 'up',
+      key: prefer,
+    };
   for (const tr of TRACKS) {
     const lv = G.up[tr.k],
       cap = tierCap(tr.k, tierOf(G.owned | 0)); // only what the best plane bought can carry
