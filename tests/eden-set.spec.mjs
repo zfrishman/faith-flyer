@@ -97,7 +97,8 @@ test('the set pieces stand clear of serpents and grass on both levels', async ({
       window.setDifficulty(diff);
       window.startLevel(0);
       const L = window.FF.items(),
-        set = L.filter((it) => it.k === 'wfall' || it.k === 'rock'),
+        // (the finale, from 4350 m, is built by hand and stands its pieces together on purpose)
+        set = L.filter((it) => (it.k === 'wfall' || it.k === 'rock') && it.x < 4350 * 8),
         solid = L.filter((it) => ['tree', 'rear', 'grass'].includes(it.k));
       const close = set.filter((s) =>
         solid.some((o) => o.x + (o.k === 'grass' ? o.w : 0) > s.x - 110 * 8 && o.x < s.x + 180 * 8),
@@ -108,6 +109,42 @@ test('the set pieces stand clear of serpents and grass on both levels', async ({
     expect(r.close).toBe(0);
     expect(r.kinds.filter((k) => k === 'rock').length).toBe(2);
     expect(r.kinds.filter((k) => k === 'wfall').length).toBe(diff === 'brave' ? 3 : 2);
+  }
+  await game.expectHealthy();
+});
+
+test("Eden's finale: a fruit, a waterfall, a wall of grass, gales round the monkey, then the stairs", async ({
+  page,
+}) => {
+  const game = await openGame(page);
+  for (const diff of ['steady', 'brave']) {
+    const order = await page.evaluate((diff) => {
+      window.setDifficulty(diff);
+      window.startLevel(0);
+      const out = window.FF.items()
+        .filter(
+          (it) =>
+            it.x >= 4320 * 8 &&
+            ['heal', 'wfall', 'grass', 'gust', 'rock', 'tree', 'rear', 'bee'].includes(it.k),
+        )
+        .sort((a, b) => a.x - b.x)
+        .map(
+          (it) => it.k + (it.k === 'gust' ? (it.pow > 0 ? '+' : '-') : it.k === 'grass' ? ':' + it.mode : ''),
+        );
+      window.show('title');
+      return out.filter((k, i) => k !== out[i - 1]); // a gust is two columns, one above the other
+    }, diff);
+    expect(order).toEqual([
+      'heal',
+      'wfall',
+      'grass:wall',
+      'gust+',
+      'gust-', // the wind lifts before the rock, never presses onto it
+      'rock',
+      'gust+',
+      'gust-',
+      'grass:stairs',
+    ]);
   }
   await game.expectHealthy();
 });

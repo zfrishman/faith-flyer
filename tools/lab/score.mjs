@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Scorecard: what each plane can do, and what each story asks of it, in the same units.
-// Run with `npm run score` (or `node tools/lab/score.mjs [tablet|phone] [steady|brave]`).
+// Run with `npm run score` (or `node tools/lab/score.mjs [tablet|phone] [steady|brave] [story]`).
 //
 // Three standard pilots fly every story in a plane of every tier, with the parts that tier
 // can carry. They differ only in how far ahead they look before steering:
@@ -23,6 +23,7 @@ import { spawn } from 'node:child_process';
 const DEVICE = process.argv[2] === 'phone' ? 'phone' : 'tablet',
   DIFF = process.argv[3] === 'brave' ? 'brave' : 'steady',
   VIEW = DEVICE === 'phone' ? { width: 844, height: 390 } : { width: 1180, height: 820 },
+  ONLY = Number(process.argv[4]) || 0, // a story number, to fly just that one
   PORT = process.env.PORT || 4519,
   PILOTS = [
     ['careful', 1100],
@@ -272,6 +273,7 @@ const NEED = (i) => (i >= 9 ? 3 : i >= 6 ? 2 : 1),
   PRICE = (t) => 100 * 2 ** (t - 1);
 const rows = [];
 for (let level = 0; level < 10; level++) {
+  if (ONLY && level !== ONLY - 1) continue;
   const need = NEED(level),
     cells = [];
   let own = null,

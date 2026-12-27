@@ -8,6 +8,7 @@ import { ABR_T, BOOK, EDEN_BONUS, EDEN_MAIN, NOAH_T } from '../data/collections.
 import { G } from '../core/save.js';
 import { placeStoryCols, placeStoryHaz } from './story-levels.js';
 import { THINGS, spotOf } from './things.js';
+import { GUST_H } from '../render/hazards.js';
 import { flightDiff, speed } from './plane-stats.js';
 import { poweredSink } from './run.js';
 
@@ -279,12 +280,73 @@ function placeFuel(id) {
 // a long hill to arc over, and one that sinks and rises to be timed. The run to the gate is
 // the finale: a long staircase that climbs until only the top of the sky is left, then a last
 // tall one that sinks and rises just before the healing fruit and the gate.
+/**
+ * Where Eden's finale begins, in metres. From here to the gate nothing is placed by the
+ * scene's rules; the stretch is built by hand:
+ *   a healing fruit, then
+ *   a waterfall that presses the plane down, and a wall of grass straight after it: climb at once
+ *   a screen's width of gales, down then up then down, with the monkey's rock in the middle:
+ *     hold a line through the wind and pass over the monkey between its throws
+ *   the grass that grows in stairs, higher and higher, to the gate
+ */
+const FINALE_M = 4350;
+// Metres past FINALE_M, and what stands there. A gust's number is its strength; + presses down, - lifts.
+// The gust before the rock lifts, so the wind never throws the plane onto it.
+const EDEN_FINALE = [
+  [40, 'wfall'],
+  [205, 'gust', 3],
+  [252, 'gust', -3],
+  [305, 'rock'],
+  [355, 'gust', 2],
+  [398, 'gust', -3],
+];
+
+function placeEdenFinale(span) {
+  const top = flightTop();
+  // Nothing of the scene's own stands in the finale.
+  game.things = game.things.filter(
+    (it) =>
+      !(
+        ['bee', 'gust', 'tree', 'rear', 'wfall', 'rock'].includes(it.k) &&
+        (it.x0 ?? it.x) > (FINALE_M - 60) * M
+      ),
+  );
+  for (const [dm, k, str] of EDEN_FINALE) {
+    const x = (FINALE_M + dm) * M;
+    if (k === 'wfall') game.things.push({ k, x, w: 130, h: span * 0.2, top });
+    else if (k === 'rock')
+      game.things.push({ k, x, h: span * 0.5, reach: span * 0.5 - 40, phase: dm * 0.01 });
+    // A finale gust fills the sky: two columns of wind, one above the other.
+    else
+      for (const y of [top + GUST_H, top + GUST_H * 3])
+        game.things.push({
+          k,
+          x,
+          y,
+          w: GUST_W[Math.abs(str)],
+          str: Math.abs(str),
+          pow: Math.sign(str),
+          leaf: 1,
+        });
+  }
+  // Lamps stay out of the waterfall and the coconuts.
+  for (const it of game.things)
+    if (it.k === 'f' && it.x > (FINALE_M + 15) * M && it.x < (FINALE_M + 70) * M) it.x = (FINALE_M - 30) * M;
+    else if (it.k === 'f' && it.x > (FINALE_M + 225) * M && it.x < (FINALE_M + 335) * M) {
+      it.x = (FINALE_M + 215) * M;
+      it.y = bandY(0.25);
+    }
+}
+
 const GRASS = [
   [440, 90, 'wall', 0.64],
   [610, 170, 'hill', 0.84],
   [950, 110, 'pulse', 0.74],
-  [4420, 230, 'stairs', 0.86],
-  [4700, 100, 'pulse', 0.76],
+  // The finale (see EDEN_FINALE): a wall straight after the last waterfall, and the stairs
+  // that close the story.
+  // (75 m after the waterfall: room to climb from where it leaves the plane)
+  [FINALE_M + 115, 60, 'wall', 0.6],
+  [FINALE_M + 425, 120, 'stairs', 0.86],
 ];
 
 /** The extra grass of the hard level: a pulse among the trees and a hill among the winds. */
@@ -304,7 +366,7 @@ function placeGrass(span) {
       return im > m - 110 && im < m + len + 110;
     };
     if (game.things.some((it) => (it.k === 'tree' || it.k === 'rear') && over(it))) continue;
-    if (m + len > FINISH_M - 120) continue;
+    if (m + len > FINISH_M - 40) continue;
     game.things = game.things.filter((it) => !(it.k === 'bee' && over(it)));
     const h = span * share;
     game.things.push({ k: 'grass', mode, x: m * M, w: len * M, h });
@@ -396,7 +458,7 @@ function placeEden(span, hard) {
   const scenes = LEVELS[0].scenes || [];
   scenes.forEach((sc, si) => {
     const a = sc.m0 + 120,
-      b = Math.min(sc.m1 - 40, LEVEL_M - 700),
+      b = Math.min(sc.m1 - 40, FINALE_M - 100),
       wide = flightDiff().hazGap * LEVEL_SHAPE[si], // every gap is stretched or squeezed by the difficulty and the scene
       step = (m) => Math.max(220, (560 - si * 50 - m * 0.02) / hard);
     if (sc.haz.includes('bee')) {
@@ -492,6 +554,7 @@ function placeEden(span, hard) {
   });
   placeGrass(span);
   placeEdenSet(span);
+  placeEdenFinale(span);
 }
 
 function stampGold() {
@@ -610,9 +673,11 @@ function clearHeight(m) {
 
 /** Where the healing gifts are: one half-way, where a hurt plane needs it, and one near the end. */
 export const HEAL_AT = [LEVEL_M * 0.5, LEVEL_M - 280];
+/** Eden's second fruit waits just before its finale. */
+const healAt = (id) => (id === 0 ? [HEAL_AT[0], FINALE_M - 25] : HEAL_AT);
 
 function placeHeal(id) {
-  HEAL_AT.forEach((m, n) =>
+  healAt(id).forEach((m, n) =>
     game.things.push({
       k: 'heal',
       kind: id === 0 ? 'fruit' : id === 1 ? 'ring' : 'jar',

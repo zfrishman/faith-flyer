@@ -11,6 +11,8 @@ const SIZES = [
 
 const SAVE = {
   open: 9,
+  owned: 6, // a plane of the third tier, which every story accepts
+  fly: 0,
   hint: true,
   grabTip: true,
   fuelTip: true,
@@ -364,7 +366,8 @@ test('every story has a healing gift half-way as well as near the end, clear of 
           ),
         }));
     }, level);
-    expect(heals.map((h) => h.m)).toEqual([2500, 4720]);
+    // Eden's second fruit waits just before its finale; the others have theirs near the gate.
+    expect(heals.map((h) => h.m)).toEqual(level === 0 ? [2500, 4325] : [2500, 4720]);
     expect(heals[0].crowded).toBe(false);
   }
   await game.expectHealthy();
@@ -372,7 +375,7 @@ test('every story has a healing gift half-way as well as near the end, clear of 
 
 // ---- stars, the star to carry, and the later power-ups ----
 
-const starSave = { muted: true, eco: 2, hint: true, grabTip: true, open: 9 };
+const starSave = { muted: true, eco: 2, hint: true, grabTip: true, open: 9, owned: 6, fly: 0 };
 
 async function openWith(page, save) {
   await page.addInitScript((s) => {

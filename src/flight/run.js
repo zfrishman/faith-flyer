@@ -156,6 +156,9 @@ const FEEL = {
   diveSpeed: 0.13, // forward speed gained per unit of descent (and lost per unit of climb)
   tilt: 0.62, // how much of the true flight angle the picture leans
 };
+/** What a bump does besides costing health: the plane flies at `speed` of its pace and steers sluggishly for `seconds`. */
+const STUN = { seconds: 2.2, speed: 0.6 };
+
 /** A boost from the plane's own engine: shorter than a rainbow's, and the player chooses when. */
 const BOOST = { seconds: 1.8 };
 
@@ -225,7 +228,9 @@ export function step(k, dt) {
     climbing = powered && (hold || game.P.assist > 0);
   if (powered) {
     // Diving trades height for speed and climbing gives some back.
-    const spd = speed() + (game.P.boost > 0 ? RAINBOW.speed : 0) + game.P.vy * FEEL.diveSpeed;
+    const spd =
+      (speed() + (game.P.boost > 0 ? RAINBOW.speed : 0)) * (game.P.stun > 0 ? STUN.speed : 1) +
+      game.P.vy * FEEL.diveSpeed;
     game.P.vx += (spd - game.P.vx) * 0.08 * k;
   } else game.P.vx += (3.2 - game.P.vx) * 0.035 * k;
   const hpF = game.P.hpMax ? Math.max(0, Math.min(1, game.P.hp / game.P.hpMax)) : 1;
@@ -261,6 +266,7 @@ export function step(k, dt) {
     game.P.wobT -= dt;
     game.P.vy += Math.sin(game.t * 0.9) * 0.55;
   }
+  if (game.P.stun > 0) game.P.stun -= dt;
   if (game.P.assist > 0) game.P.assist -= dt;
   if (game.P.boost > 0) {
     game.P.boost -= dt;
@@ -379,12 +385,15 @@ export function hurt(kind) {
     return;
   }
   game.P.hp = Math.max(0, game.P.hp - hitBars(kind));
-  game.P.inv = 1.5;
+  // The plane is stunned: for a couple of seconds it flies slowly and answers the finger
+  // sluggishly, then it is itself again. Nothing can hurt it until just after it recovers.
+  game.P.stun = STUN.seconds;
+  game.P.inv = STUN.seconds + 0.3;
   game.P.shake = 4;
   game.P.hitFlash = 0.7;
   game.P.screenShake = 12;
   game.P.flash = 0;
-  game.P.wobT = kind === 'storm' ? 0.7 : 0.28;
+  game.P.wobT = STUN.seconds;
   // The knock is visible: the nose is thrown up and the plane drops a little.
   game.P.ang -= 0.55;
   game.P.vy += 1.6;

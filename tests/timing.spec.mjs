@@ -4,6 +4,8 @@ import { test, expect } from '@playwright/test';
 
 const SAVE = {
   open: 9,
+  owned: 6, // a plane of the third tier, which every story accepts
+  fly: 0,
   hint: true,
   fuelTip: true,
   grabTip: true,
