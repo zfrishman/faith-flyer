@@ -346,6 +346,13 @@ function placeEdenSet(span) {
     game.things = game.things.filter(
       (it) => !((it.k === 'bee' || it.k === 'gust') && Math.abs((it.x0 ?? it.x) / M - m) < 150),
     );
+    // A lamp in the coconuts' way is moved to just before the rock, at the height of the way over.
+    if (k === 'rock')
+      for (const it of game.things)
+        if (it.k === 'f' && it.x > (m - 80) * M && it.x < (m + 30) * M) {
+          it.x = (m - 100) * M;
+          it.y = bandY(0.25);
+        }
     game.things.push(
       k === 'wfall'
         ? { k, x: m * M, w: 130, h: span * 0.2, top: flightTop() }

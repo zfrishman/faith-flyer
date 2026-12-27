@@ -221,15 +221,25 @@ test('an upgrade the player can afford has a Get button; one they cannot is swit
   await game.expectHealthy();
 });
 
-test('plane stats are bars that grow with an upgrade, not numbers', async ({ page }) => {
+test('plane stats are pieces to count with their number, and grow with an upgrade', async ({ page }) => {
   const game = await openGame(page);
   await page.evaluate(() => window.openShop());
-  await expect(page.locator('#myplane')).not.toContainText(/\d/);
-  const fuelBar = () =>
-    page.locator('#myplane [data-stat="fuel"] .statbar > div').evaluate((el) => parseFloat(el.style.width));
-  const before = await fuelBar();
-  await page.locator('#ups .upg[data-track="fuel"] button').click();
-  expect(await fuelBar()).toBeGreaterThan(before);
+  const stat = (k) => page.locator(`#myplane [data-stat="${k}"]`);
+  // The Glider with no parts: two health bars of six, and no boost.
+  await expect(stat('hearts').locator('.statpips i')).toHaveCount(6);
+  await expect(stat('hearts').locator('.statpips i.on')).toHaveCount(2);
+  await expect(stat('hearts').locator('.statnum')).toHaveText('2/6');
+  await expect(stat('boost').locator('.statnum')).toHaveText('0/4');
+  await page.locator('#ups .upg[data-track="armor"] button').click();
+  await expect(stat('hearts').locator('.statpips i.on')).toHaveCount(3);
+  await expect(stat('hearts').locator('.statnum')).toHaveText('3/6');
+  // What the Workshop shows is what the flight gives.
+  expect(
+    await page.evaluate(() => {
+      window.startLevel(0);
+      return window.FF.p().hpMax;
+    }),
+  ).toBe(3);
   await game.expectHealthy();
 });
 

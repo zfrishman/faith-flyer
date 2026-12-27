@@ -64,8 +64,9 @@ export function buyPlane(then) {
   showReveal(prev, typeof then === 'function' ? then : openShop);
 }
 
-// What a child sees of a plane: five rows of pips, not numbers. Each row is one thing the
-// plane can do, counted the way the flight counts it (flight/plane-stats.js).
+// What a child sees of a plane: five rows of pieces to count, each with its number (2/6).
+// Each row is one thing the plane can do, counted the way the flight counts it
+// (flight/plane-stats.js): Health is exactly the bars the flight will show.
 const UP_ICON = { armor: '🛡️', fuel: '⛽', engine: '🔥', wings: '🪶', magnet: '🧲' };
 
 /** How plane `i` flies with the parts it can carry: health bars, climb, dive, fuel, boosts. */
@@ -93,9 +94,11 @@ const STAT_ROWS = [
 
 function statBars(i) {
   const f = flyingAs(i);
+  // Each row is counted, not estimated: one piece for each step, and the number beside it.
   return STAT_ROWS.map(([ico, name, k, max, cls]) => {
-    const pct = Math.round((100 * Math.min(max, f[k])) / max);
-    return `<div class="stat" data-stat="${k}" data-n="${f[k]}"><i>${ico}</i><span>${name}</span><div class="statbar ${cls}" role="img" aria-label="${name} ${f[k]} of ${max}"><div style="width:${pct}%"></div></div></div>`;
+    const n = Math.min(max, f[k]),
+      pips = Array.from({ length: max }, (_, p) => `<i class="${p < n ? 'on' : ''}"></i>`).join('');
+    return `<div class="stat" data-stat="${k}" data-n="${n}"><i>${ico}</i><span>${name}</span><div class="statpips ${cls}" role="img" aria-label="${name}: ${n} of ${max}">${pips}</div><b class="statnum">${n}/${max}</b></div>`;
   }).join('');
 }
 

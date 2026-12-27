@@ -1,0 +1,175 @@
+# Faith Flyer: design standard
+
+This is the standard the game is built and judged against. It says what the game is, what
+every plane, part and obstacle is for, what we measure, and what the numbers must come out
+as. Change the game to meet it, or change this page on purpose; do not let the two drift.
+`ARCHITECTURE.md` says how the code is laid out; this page says what it is for.
+
+Who it is for: children of about 6 to 10, on a tablet first and a phone second, some of whom
+cannot read well, with or without a grown-up nearby.
+
+## 1. The base game
+
+The plane flies right at a fixed speed. The player controls one thing: up and down (hold to
+climb, let go to sink). Every challenge is the same question: **can the plane get to the
+right height in time, and what happens when it does not?** Everything else is added on top
+of that and must not replace it.
+
+Units used everywhere: metres along the level, percent of the sky's height, seconds, health
+bars, and blessings.
+
+## 2. Principles
+
+1. **A thing earns its place only if a child can see it working and a level can ask for
+   it.** Armor passes: more bars, survive a bump. Cruise speed fails: nothing rewards
+   finishing sooner, so no plane or part changes it.
+2. **A mode changes mistakes, never how the plane flies.** Normal and Hard fly the same.
+   Hard has more hazards and makes each mistake cost more.
+3. **A stronger plane always carries what a lesser one can, and more.** An upgraded entry
+   plane never beats a better plane.
+4. **The first story is an entry point.** Later stories ask for more; the last four ask for a
+   stronger plane and say so on the map before the flight.
+5. **A failed flight always pays, and the first one always pays for something.**
+6. **The boost is for fun.** No story may need it.
+7. **What is drawn is what is hit.** Every plane is one length; hazards are tested against
+   the plane's nose, middle and tail at the size it is drawn.
+8. **Show it, then say it.** Anything a child must understand is a picture or a count first;
+   words are for grown-ups and older children.
+9. **Both screens are tested every time.** A change is not done until tablet and phone agree.
+10. **Measure before tuning.** Run the scorecard, change one thing, run it again.
+
+## 3. The plane
+
+Every plane cruises at the same speed, starts with the same tank, and is drawn and tested
+at the same length. A level takes the same time in any of them (about 56 seconds).
+
+| Trait       | Measured as                        | Changed by                   |
+| ----------- | ---------------------------------- | ---------------------------- |
+| Health      | bars                               | Armor, the mode              |
+| Climb, Dive | % of the sky a second              | the plane's character, Wings |
+| Range       | fuel in the tank                   | Tank                         |
+| Wind hold   | share of a gust's push it feels    | Wings                        |
+| Reach       | how far off a blessing is gathered | Magnet                       |
+| Boost       | charges                            | the tier, Engine             |
+
+**Tiers.** Thirteen Workshop planes in four tiers (3, 3, 4, 3). A plane of tier N can use
+level N of a part. Each tier adds one thing a child can name:
+
+| Tier | New                                                | Its stories |
+| ---- | -------------------------------------------------- | ----------- |
+| 1    | steering and armor only (the Glider has no engine) | 1 to 3      |
+| 2    | the boost                                          | 4 to 6      |
+| 3    | a boost that the wind cannot push                  | 7 to 9      |
+| 4    | a boost that knocks small hazards aside            | 10 and Hard |
+
+**Characters.** Within a tier planes differ only in character: an even plane (which opens
+the tier), a climber (rises faster, drops slower) and a diver (the reverse). The three are
+equally able: climb times dive stays within 3% of the even plane's.
+
+**Parts.** Shared by all planes; never lost; used up to what the plane flown can carry.
+
+| Part   | Levels | Each level gives                                                |
+| ------ | ------ | --------------------------------------------------------------- |
+| Armor  | 4      | one more health bar (a plane with none has 2; the most is 6)    |
+| Tank   | 4      | 40 more fuel                                                    |
+| Wings  | 4      | 5% sharper climb and dive, and less push from wind              |
+| Magnet | 4      | gathers from farther off                                        |
+| Engine | 3      | one more boost (tier 2 and up; the tier itself gives the first) |
+
+**Health.** A small hazard costs 1 bar; a great one (a serpent, lightning) costs 2. With no
+armor that means one bump takes half and a serpent ends the flight. Hard takes one bar away.
+A healing fruit gives back 1 bar.
+
+## 4. Modes
+
+|                          | Steady (normal)       | Brave (hard)                                    |
+| ------------------------ | --------------------- | ----------------------------------------------- |
+| How the plane flies      | the same              | the same                                        |
+| Hazards                  | as designed           | about two thirds more, and a story's own extras |
+| Health bars              | what the plane has    | one fewer                                       |
+| Blessings lost to a bump | 2 × the story's worth | 6 × the story's worth                           |
+| Wind                     | 1×                    | 1.25×                                           |
+| Blessings earned         | 1×                    | 1.5×                                            |
+| Stars                    | gold                  | gold rimmed with fire                           |
+
+## 5. Blessings and prices
+
+One ladder. Everything doubles each tier.
+
+| Tier | A part | The plane that opens it | Other planes in it | A blessing is worth | Stories |
+| ---- | ------ | ----------------------- | ------------------ | ------------------- | ------- |
+| 1    | 100    | free (Glider)           | 100                | 1                   | 1 to 3  |
+| 2    | 200    | 800                     | 200                | 2                   | 4 to 6  |
+| 3    | 400    | 1,600                   | 400                | 4                   | 7 to 9  |
+| 4    | 800    | 3,200                   | 800                | 7                   | 10      |
+
+A flight pays: each blessing gathered, one blessing's worth for every 100 m flown, and
+fifteen blessings' worth for reaching the gate. A flight that falls short keeps everything
+but the gate's prize. Replays always pay in full.
+
+**Targets.** A good flight in a story pays for about one part of that story's tier (0.7 to
+1.3 flights a part). Opening a tier takes about four flights. The first flight that falls
+short leaves at least 100: enough for Armor 1.
+
+## 6. Stories
+
+- Stories 1 to 6: any plane. Stories 7 to 9: tier 2. Story 10: tier 3. Tier 4 is never
+  asked for.
+- Three stars each: reach the gate; gather 60% of the blessings; find the three treasure
+  chests in one flight. The first two chests are a small feat, the third is hard, and all
+  three are off the line the blessings draw.
+- Memory Match and the other games open with three stars in their story.
+- Each story has its own great hazards, sized to be read at a glance, and set pieces that
+  teach one idea each (go under, go over, stay above, go in high, time it).
+
+## 7. What we measure
+
+`npm run score` prints the scorecard for tablet or phone, Normal or Hard. Three standard
+pilots (careful, average, late: they differ only in how far ahead they look) fly every story
+in a plane of every tier. Each number is the mean of three flights.
+
+**Pressure** is the headline: bars an average pilot loses in the story, divided by the bars
+the plane has.
+
+| Pressure   | Meaning                                       |
+| ---------- | --------------------------------------------- |
+| under 0.3  | too easy to notice                            |
+| 0.3 to 0.7 | the target for the plane a story is meant for |
+| 0.7 to 1   | hard but fair                                 |
+| over 1     | needs better flying or a stronger plane       |
+
+Also on the card: hazards met and bars at risk, share of blessings gathered, lowest fuel,
+what the flight paid against the price of a part, and seconds. For the plane: bars, tank,
+boosts, climb and dive, and the metres it takes to rise or drop 30% of the sky.
+
+Other tools: `npm run chests` (the share of routes that reach each chest: 2% to 30%, never
+0), `npm run feel` (seconds from touch to movement), `npm run balance` (flights a new player
+needs), `npm run check` (lint and every test).
+
+**Targets for a story to be called done**
+
+| Measure                                                   | Target                                                          |
+| --------------------------------------------------------- | --------------------------------------------------------------- |
+| Pressure, average pilot, the plane the story is meant for | 0.3 to 0.7 on Normal                                            |
+| Pressure, same plane, late pilot                          | under 1 on Normal                                               |
+| Pressure on Hard, same plane                              | higher than Normal, under 1.3                                   |
+| Pressure, one tier above                                  | lower than the tier it is meant for                             |
+| Each chest                                                | reachable on both screens and both modes; the third the hardest |
+| Fuel                                                      | never runs dry for the average pilot                            |
+| Pay                                                       | 0.7 to 1.3 flights a part                                       |
+| Tablet and phone                                          | Pressure within 0.2 of each other                               |
+| Finishable without the boost                              | always                                                          |
+
+The pilots steer more exactly than a child and gather nearly every blessing. Read their
+numbers against each other and against these targets; a child's own numbers will be worse.
+
+## 8. Where each story stands
+
+Measured 27 Dec 2026, tablet, Normal, plane the story is meant for.
+
+| Story            | Pressure                | State                                                                     |
+| ---------------- | ----------------------- | ------------------------------------------------------------------------- |
+| 1 Garden of Eden | 0.33 (bare Glider 0.50) | being finished; the pattern for the rest                                  |
+| 2 to 10          | 0.00 to 0.08            | not yet rebuilt: no pressure, so the plane they ask for is not yet earned |
+
+Next: finish Eden, then take the stories one at a time, in order, each to the targets above.
