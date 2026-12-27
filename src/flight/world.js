@@ -271,12 +271,42 @@ function placeFuel(id) {
   }
 }
 
-/** Eden's stretches of growing grass: metres along, metres long, and what each does. */
+// Eden's stretches of growing grass: metres along, metres long, what each does, and how much
+// of the sky it fills when grown. They open and close the story. The opening teaches it in
+// three steps: a plain wall, a hill to arc over, and one that sinks and rises to be timed.
+// The run to the gate is the finale: a staircase that climbs to nearly three quarters of the
+// sky, then a last tall one that sinks and rises just before the healing fruit and the gate.
 const GRASS = [
-  [450, 70, 'wall'],
-  [610, 110, 'hill'],
-  [800, 90, 'pulse'],
+  [450, 70, 'wall', 0.5],
+  [610, 110, 'hill', 0.68],
+  [800, 90, 'pulse', 0.6],
+  [4440, 170, 'stairs', 0.72],
+  [4680, 90, 'pulse', 0.66],
 ];
+
+/**
+ * Puts Eden's grass in. A stretch is moved along if a swarm or a serpent stands where it
+ * would grow, so that the way over it is always open, and a fuel lamp that would be left
+ * inside one is lifted clear of it. Gentle's grass is a little shorter.
+ */
+function placeGrass(span) {
+  const soft = flightDiff().id === 'gentle' ? 0.85 : 1;
+  for (const [m0, len, mode, share] of GRASS) {
+    let m = m0;
+    const taken = (at) =>
+      game.things.some((it) => {
+        const im = (it.x0 ?? it.x) / M;
+        return (it.k === 'bee' || it.k === 'tree' || it.k === 'rear') && im > at - 110 && im < at + len + 110;
+      });
+    for (let tries = 0; tries < 3 && taken(m); tries++) m += 110;
+    if (taken(m) || m + len > FINISH_M - 120) continue;
+    const h = span * share * soft;
+    game.things.push({ k: 'grass', mode, x: m * M, w: len * M, h });
+    for (const it of game.things)
+      if (it.k === 'f' && it.x > (m - 12) * M && it.x < (m + len + 12) * M && it.y > GY - h - 150)
+        it.y = Math.max(flightTop() + 90, GY - h - 170);
+  }
+}
 
 function placeEden(span, hard) {
   const scenes = LEVELS[0].scenes || [];
@@ -300,23 +330,6 @@ function placeEden(span, hard) {
           amp: span * 0.1,
         });
         m += step(m) * wide;
-      }
-    }
-    // The opening scene's own hazard: three stretches of grass that grow to half the sky as
-    // the plane comes near, each doing something different. Each is moved along if a swarm is
-    // hovering over that spot, and a lamp that would be left inside one is lifted clear of it.
-    if (sc.haz.includes('grass')) {
-      for (const [m0, len, mode] of GRASS) {
-        let m = m0;
-        const swarmNear = (at) =>
-          game.things.some((it) => it.k === 'bee' && it.x0 / M > at - 110 && it.x0 / M < at + len + 110);
-        for (let tries = 0; tries < 3 && swarmNear(m); tries++) m += 110;
-        if (swarmNear(m) || m + len > sc.m1 - 20) continue;
-        const h = span * 0.56; // half the height of the screen
-        game.things.push({ k: 'grass', mode, x: m * M, w: len * M, h });
-        for (const it of game.things)
-          if (it.k === 'f' && it.x > (m - 12) * M && it.x < (m + len + 12) * M && it.y > GY - h - 150)
-            it.y = GY - h - 170;
       }
     }
     // The serpent slides down its tree from the top, the rearing serpent rises from the grass.
@@ -393,6 +406,7 @@ function placeEden(span, hard) {
       }
     }
   });
+  placeGrass(span);
 }
 
 function stampGold() {

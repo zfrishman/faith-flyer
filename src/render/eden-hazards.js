@@ -459,11 +459,13 @@ function grassGrow(it) {
  *   wall   one height all along, and it stays up
  *   hill   low at both ends and tallest in the middle
  *   pulse  one height all along that sinks and rises again, so it can be timed
+ *   stairs three steps, each taller than the last
  */
 function grassHeight(it, u) {
   const g = grassGrow(it);
   let share = 1;
   if (it.mode === 'hill') share = 0.3 + 0.7 * Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
+  else if (it.mode === 'stairs') share = u < 0.34 ? 0.55 : u < 0.67 ? 0.78 : 1;
   else if (it.mode === 'pulse' && it.go) share = 0.62 + 0.38 * Math.cos((game.t - it.go - 58) * 0.05);
   return GRASS_LOW + (it.h * share - GRASS_LOW) * g;
 }

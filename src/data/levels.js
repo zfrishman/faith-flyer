@@ -67,7 +67,7 @@ export const LEVELS = [
         m1: 5000,
         key: 'e4',
         title: 'Evening in the garden',
-        haz: ['tree', 'rear'],
+        haz: ['tree', 'rear', 'grass'],
         fruit: ['fig', 'pom'],
       },
     ],
