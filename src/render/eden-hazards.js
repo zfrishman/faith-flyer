@@ -454,17 +454,31 @@ function grassGrow(it) {
   return u * u * (3 - 2 * u);
 }
 
-/** The height on screen of the top of the grass, which is what the plane must stay above. */
-export const grassTop = (it) => GY - (GRASS_LOW + (it.h - GRASS_LOW) * grassGrow(it));
+/**
+ * How tall the grass is `u` of the way along it (0 to 1), in units. Its `mode` is what it does:
+ *   wall   one height all along, and it stays up
+ *   hill   low at both ends and tallest in the middle
+ *   pulse  one height all along that sinks and rises again, so it can be timed
+ */
+function grassHeight(it, u) {
+  const g = grassGrow(it);
+  let share = 1;
+  if (it.mode === 'hill') share = 0.3 + 0.7 * Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
+  else if (it.mode === 'pulse' && it.go) share = 0.62 + 0.38 * Math.cos((game.t - it.go - 58) * 0.05);
+  return GRASS_LOW + (it.h * share - GRASS_LOW) * g;
+}
+
+/** The height on screen of the top of the grass at world position `x`: the plane must stay above it. */
+export const grassTop = (it, x = it.x + (it.w || 0) / 2) => GY - grassHeight(it, (x - it.x) / (it.w || 1));
 
 /**
  * A stretch of tall, sharp grass: a row of pointed blades with dark outlines, swaying, that
- * grows from ankle height to a wall as the plane comes near. A pale line runs along the tops
- * so the height to clear is plain.
+ * grows from ankle height to half the sky as the plane comes near. A pale line runs along the
+ * tops so the height to clear is plain.
  */
 export function drawGrass(it) {
   const x0 = it.x - game.cam,
-    top = GY - grassTop(it),
+    topAt = (bx) => grassHeight(it, bx / it.w),
     grown = grassGrow(it),
     n = Math.max(6, Math.round(it.w / 30));
   X.save();
@@ -480,7 +494,7 @@ export function drawGrass(it) {
     X.lineWidth = 4;
     for (let i = 0; i <= n; i++) {
       const bx = ((i + (row ? 0 : 0.5)) / n) * it.w,
-        tall = top * scale * (0.86 + 0.14 * Math.abs(Math.sin(i * 12.9 + row * 4.1))),
+        tall = topAt(bx) * scale * (0.86 + 0.14 * Math.abs(Math.sin(i * 12.9 + row * 4.1))),
         lean = Math.sin(game.t * 0.07 + i * 0.9 + row) * (8 + grown * 16) + (i % 2 ? 10 : -10),
         half = 17;
       X.beginPath();
@@ -499,7 +513,7 @@ export function drawGrass(it) {
     const bx = (i / n) * it.w;
     X.beginPath();
     X.moveTo(bx, -6);
-    X.lineTo(bx + 2, -top * 0.55);
+    X.lineTo(bx + 2, -topAt(bx) * 0.55);
     X.stroke();
   }
   if (grown > 0.05) {
@@ -508,8 +522,10 @@ export function drawGrass(it) {
     X.lineWidth = 5;
     X.setLineDash([18, 14]);
     X.beginPath();
-    X.moveTo(-6, -top - 10);
-    X.lineTo(it.w + 6, -top - 10);
+    for (let i = 0; i <= 16; i++) {
+      const bx = (i / 16) * it.w;
+      i ? X.lineTo(bx, -topAt(bx) - 10) : X.moveTo(bx, -topAt(bx) - 10);
+    }
     X.stroke();
   }
   X.restore();

@@ -271,8 +271,12 @@ function placeFuel(id) {
   }
 }
 
-/** How long a stretch of growing grass is, in metres. */
-const GRASS_M = 80;
+/** Eden's stretches of growing grass: metres along, metres long, and what each does. */
+const GRASS = [
+  [450, 70, 'wall'],
+  [610, 110, 'hill'],
+  [800, 90, 'pulse'],
+];
 
 function placeEden(span, hard) {
   const scenes = LEVELS[0].scenes || [];
@@ -298,16 +302,21 @@ function placeEden(span, hard) {
         m += step(m) * wide;
       }
     }
-    // The opening scene's own hazard: two stretches of grass that grow as the plane comes
-    // near. Each is moved along if a swarm is hovering over that spot.
+    // The opening scene's own hazard: three stretches of grass that grow to half the sky as
+    // the plane comes near, each doing something different. Each is moved along if a swarm is
+    // hovering over that spot, and a lamp that would be left inside one is lifted clear of it.
     if (sc.haz.includes('grass')) {
-      for (const m0 of [560, 1040]) {
+      for (const [m0, len, mode] of GRASS) {
         let m = m0;
         const swarmNear = (at) =>
-          game.things.some((it) => it.k === 'bee' && it.x0 / M > at - 110 && it.x0 / M < at + GRASS_M + 110);
+          game.things.some((it) => it.k === 'bee' && it.x0 / M > at - 110 && it.x0 / M < at + len + 110);
         for (let tries = 0; tries < 3 && swarmNear(m); tries++) m += 110;
-        if (!swarmNear(m) && m + GRASS_M < sc.m1 - 20)
-          game.things.push({ k: 'grass', x: m * M, w: GRASS_M * M, h: span * 0.3 });
+        if (swarmNear(m) || m + len > sc.m1 - 20) continue;
+        const h = span * 0.56; // half the height of the screen
+        game.things.push({ k: 'grass', mode, x: m * M, w: len * M, h });
+        for (const it of game.things)
+          if (it.k === 'f' && it.x > (m - 12) * M && it.x < (m + len + 12) * M && it.y > GY - h - 150)
+            it.y = GY - h - 170;
       }
     }
     // The serpent slides down its tree from the top, the rearing serpent rises from the grass.

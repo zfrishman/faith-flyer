@@ -133,7 +133,7 @@ export const THINGS = {
       treeDrop(it) > 0.15 && P.x > it.x - 100 && P.x < it.x + 84 && P.y < it.y0 + treeReach(it) + 6 && 'tree',
   },
   // A long stretch of grass that shoots up as the plane comes near: `w` wide, `h` tall when
-  // grown. Stay above it. Like the serpent's tree it is found out, not announced.
+  // grown, and `mode` says what it does (a wall, a hill, or one that sinks and rises). Stay above it. Like the serpent's tree it is found out, not announced.
   grass: {
     bad: true,
     mark: false,
@@ -144,7 +144,7 @@ export const THINGS = {
     near(it, P) {
       if (!it.go && it.x - P.x < Math.max(760, (P.vx || 6) * 115)) it.go = game.t;
     },
-    touch: (it, P) => P.x > it.x - 10 && P.x < it.x + it.w + 10 && P.y > grassTop(it) + 14 && 'grass',
+    touch: (it, P) => P.x > it.x - 10 && P.x < it.x + it.w + 10 && P.y > grassTop(it, P.x) + 14 && 'grass',
   },
   // The serpent rearing out of the grass. Solid from the ground up to its head. Fly over it.
   rear: {

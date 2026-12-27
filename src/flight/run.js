@@ -140,8 +140,8 @@ export function launchFrom(a) {
 const FEEL = {
   climb: 12.5, // rise speed while holding
   climbEase: 0.2, // how quickly a press turns into a climb (1 = at once)
-  sink: 0.95, // share of a plane's glide figure that becomes its sink speed
-  sinkEase: 0.16, // how quickly a release turns into a descent
+  sink: 0.8, // share of a plane's glide figure that becomes its sink speed
+  sinkEase: 0.13, // how quickly a release turns into a descent
   diveSpeed: 0.13, // forward speed gained per unit of descent (and lost per unit of climb)
   tilt: 0.62, // how much of the true flight angle the picture leans
 };
