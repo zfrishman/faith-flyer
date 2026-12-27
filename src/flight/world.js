@@ -278,7 +278,7 @@ function placeFuel(id) {
 // sky, then a last tall one that sinks and rises just before the healing fruit and the gate.
 const GRASS = [
   [450, 70, 'wall', 0.5],
-  [610, 110, 'hill', 0.68],
+  [610, 120, 'hill', 0.75],
   [800, 90, 'pulse', 0.6],
   [4440, 170, 'stairs', 0.72],
   [4680, 90, 'pulse', 0.66],

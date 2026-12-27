@@ -446,7 +446,7 @@ function areaTips() {
     if (it.k === 'heal' && !it.got && !G.tips.heal) {
       G.tips.heal = true;
       save();
-      toast('A gift ahead — it fills your health!', TIP_MS);
+      toast('A gift ahead — it mends one health bar!', TIP_MS);
       return;
     }
   }

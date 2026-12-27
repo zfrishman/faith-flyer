@@ -240,7 +240,7 @@ for (const [name, w, h] of [SIZES[0], SIZES[2]]) {
         const p = window.FF.p();
         window.FF.items().push({ k: 'heal', x: p.x + 10, y: p.y });
         p.inv = 9;
-        window.FF.tick(1); // "Health restored!"
+        window.FF.tick(1); // the healing toast
       });
       return page.evaluate(() => {
         const r = (sel) => {

@@ -556,10 +556,12 @@ export function pickup(it) {
     void hudEl.offsetWidth;
     hudEl.classList.add('pop');
   } else if (it.k === 'heal') {
-    game.P.hp = game.P.hpMax;
+    // One fruit mends one bar.
+    const mended = game.P.hp < game.P.hpMax;
+    game.P.hp = Math.min(game.P.hpMax, game.P.hp + 1);
     game.P.flash = 0.25;
     SFX.heal();
-    toast('Health restored!');
+    toast(mended ? '+1 health!' : 'Health is full!');
     burstAt(it.x, it.y, 10, 0);
   } else if (it.k === 'a') {
     game.runB += pay(it.rare ? 15 : 10);

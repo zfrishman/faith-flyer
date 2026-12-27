@@ -77,6 +77,14 @@ const flyer = (rad) => ({
   touch: (it, P) => within(it, P, rad, rad - 4) && it.k,
 });
 
+// The plane is tested as a point at its middle. These are how far its nose, tail and belly
+// reach from there, kept a little inside the picture so a near miss is still a miss.
+const NOSE = 50,
+  TAIL = 28,
+  BELLY = 16;
+/** True if the plane touches a serpent's head: an oval `rx` by `ry` centred on (x, y). */
+const inHead = (P, x, y, rx, ry) => ((P.x - x) / (rx + NOSE)) ** 2 + ((P.y - y) / (ry + BELLY)) ** 2 < 1;
+
 export const THINGS = {
   // ---- worth flying into ----
   b: { good: true, look: 'none', draw: (it, x) => !it.got && drawBlessing(it, x) },
@@ -129,8 +137,14 @@ export const THINGS = {
     near(it, P) {
       if (!it.go && it.x - P.x < Math.max(640, (P.vx || 6) * 135)) it.go = game.t;
     },
-    touch: (it, P) =>
-      treeDrop(it) > 0.15 && P.x > it.x - 100 && P.x < it.x + 84 && P.y < it.y0 + treeReach(it) + 6 && 'tree',
+    // Its body from the leaves down, then its head, which is wider than the body. Both allow
+    // for the plane's own nose and belly, so what looks like a touch is one.
+    touch(it, P) {
+      if (treeDrop(it) <= 0.15) return;
+      const headY = it.y0 + treeReach(it) - 44;
+      if (P.x > it.x - 100 - NOSE && P.x < it.x + 84 + TAIL && P.y < headY) return 'tree';
+      if (inHead(P, it.x - 34, headY, 70, 49)) return 'tree';
+    },
   },
   // A long stretch of grass that shoots up as the plane comes near: `w` wide, `h` tall when
   // grown, and `mode` says what it does (a wall, a hill, or one that sinks and rises). Stay above it. Like the serpent's tree it is found out, not announced.
@@ -152,7 +166,11 @@ export const THINGS = {
     mark: false,
     spot: (it) => ({ x: it.x, y: GY - it.h * 0.7, r: 70 }),
     draw: drawRear,
-    touch: (it, P) => P.x > it.x - 84 && P.x < it.x + 76 && P.y > GY - it.h + 8 && 'rear',
+    touch(it, P) {
+      const headY = GY - it.h + 48;
+      if (P.x > it.x - 84 - NOSE && P.x < it.x + 76 + TAIL && P.y > headY) return 'rear';
+      if (inHead(P, it.x - 22, headY, 78, 55)) return 'rear';
+    },
   },
   bird: flyer(30),
   hawk: flyer(30),
