@@ -57,10 +57,14 @@ export function tankSize() {
   return planeBase(fliesLike(G.fly)).fuel + Math.min(TANK_MAX, G.up.fuel) * 40;
 }
 
-/** Health is counted in bars. Every plane has five; each two levels of Armor add one. */
-export const HEALTH_BARS = 5;
+/**
+ * Health is counted in bars: five on Steady and three on Brave (`bars` in data/difficulty.js),
+ * on every plane. Each two levels of Armor add one.
+ */
 export function hpSize() {
-  return HEALTH_BARS + Math.floor(Math.min(ARMOR_MAX, G.up.armor || 0) / 2);
+  return (
+    ((flightDiff() || chosenDifficulty()).bars || 5) + Math.floor(Math.min(ARMOR_MAX, G.up.armor || 0) / 2)
+  );
 }
 
 /** The great hazards: a bump from one costs more than one bar (see `bigHit` in data/difficulty.js). */

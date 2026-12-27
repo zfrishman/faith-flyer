@@ -444,7 +444,7 @@ test('reaching the gate is one star; the blessings and the carried star are the 
   await expect(page.locator('#storyc .fstar.kept')).toHaveCount(2);
 });
 
-test('a bump shakes the star loose on Steady, and Gentle lets it stay', async ({ page }) => {
+test('a bump shakes a carried star loose, but three chests once found are kept', async ({ page }) => {
   await openWith(page, starSave);
   const steady = await flyToGate(page, 1, { star: true, bump: true });
   expect([steady.carried, steady.after]).toEqual([1, 2]);
@@ -453,10 +453,6 @@ test('a bump shakes the star loose on Steady, and Gentle lets it stay', async ({
   const eden = await flyToGate(page, 0, { star: true, bump: true });
   expect([eden.carried, eden.after]).toEqual([1, 1]);
   expect(eden.rate.eden.steady & 4).toBe(4);
-  await page.evaluate(() => window.setDifficulty('gentle'));
-  const gentle = await flyToGate(page, 1, { star: true, bump: true });
-  expect([gentle.carried, gentle.after]).toEqual([1, 1]);
-  expect(gentle.rate.noah.gentle & 4).toBe(4);
 });
 
 test('the track shows the star: faint while it waits, bright on the plane once caught, grey if dropped', async ({

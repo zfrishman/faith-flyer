@@ -286,13 +286,16 @@ const GRASS = [
   [4700, 100, 'pulse', 0.76],
 ];
 
-/**
- * Puts Eden's grass in, and lifts clear any fuel lamp that would be left inside a stretch.
- * Gentle's grass is a little shorter.
- */
+/** The extra grass of the hard level: a pulse among the trees and a hill among the winds. */
+const GRASS_BRAVE = [
+  [1980, 100, 'pulse', 0.7],
+  [3090, 130, 'hill', 0.8],
+];
+
+/** Puts Eden's grass in, and lifts clear any fuel lamp that would be left inside a stretch. */
 function placeGrass(span) {
-  const soft = flightDiff().id === 'gentle' ? 0.85 : 1;
-  for (const [m, len, mode, share] of GRASS) {
+  // Brave grows two more stretches in the middle of the story.
+  for (const [m, len, mode, share] of flightDiff().extras ? GRASS.concat(GRASS_BRAVE) : GRASS) {
     // The grass stands where it was put on every level of difficulty. A swarm that would
     // hover over it is taken away; if a serpent is there the grass gives way.
     const over = (it) => {
@@ -302,7 +305,7 @@ function placeGrass(span) {
     if (game.things.some((it) => (it.k === 'tree' || it.k === 'rear') && over(it))) continue;
     if (m + len > FINISH_M - 120) continue;
     game.things = game.things.filter((it) => !(it.k === 'bee' && over(it)));
-    const h = span * share * soft;
+    const h = span * share;
     game.things.push({ k: 'grass', mode, x: m * M, w: len * M, h });
     for (const it of game.things)
       if (it.k === 'f' && it.x > (m - 12) * M && it.x < (m + len + 12) * M && it.y > GY - h - 150)

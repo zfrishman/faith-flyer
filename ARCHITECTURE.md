@@ -111,14 +111,18 @@ including offline play.
 
 ## Difficulty
 
-The player picks Gentle, Steady or Brave on the home screen, at any time between flights.
+The player picks Steady (the normal game) or Brave (the hard one) on the home screen, at any
+time between flights. The two differ in how many mistakes there are to make and what a mistake
+costs, never in how the plane flies: speed, climb and fuel are the same on both, so a level is
+not a way to get a faster plane. Those come from the Workshop.
 
-- **A level is one record in `data/difficulty.js`**: its name, picture, medal (1 bronze, 2 silver,
-  3 gold) and plain multipliers on today's game: `speed`, `hazGap`, `damage`, `fuelUse`,
-  `blessings`. Steady is all ones and must stay so: it is the game as tuned everywhere else.
+- **A level is one record in `data/difficulty.js`**: its name, picture, medal (2 silver, 3 gold)
+  and what it changes: `hazGap` (more hazards), `bars` (health), `hitCost` (blessings lost to a
+  bump), `wind`, `blessings` and `extras` (a story's own hard-level hazards). Steady is the game
+  as tuned everywhere else.
 - **A flight keeps the level it started on.** `startRun` calls `latchDifficulty()`
   (`flight/plane-stats.js`), which copies the chosen record to `game.diff`. Flight code reads it
-  only through `flightDiff()` (and `speed()`, `hitFraction()`, `fuelUse()`, `pay()` beside it); no
+  only through `flightDiff()` (and `hpSize()`, `hitBars()`, `pay()` beside it); no
   code compares a level's id. To make a level change something new, add a multiplier to all
   three records and read it there.
 - **Saved as `G.diff`** (missing means Steady) and **`G.won[levelKey]`**, the best medal each
@@ -142,7 +146,7 @@ The player picks Gentle, Steady or Brave on the home screen, at any time between
   the blessings one flight to the gate earned (`recordScore`, `bestScore`).
 - **During a flight** `game.blessAll` is what every blessing placed is worth, `game.blessGot`
   what has been gathered, `game.star` 0 not caught, 1 carried, 2 dropped. A bump drops the
-  star unless the difficulty has `keepStar` (Gentle). `startCut` in `flight/finish.js` works
+  star (three chests, in a story that has them, are kept). `startCut` in `flight/finish.js` works
   out the stars and puts what the flight earned in `game.result` for the finish card.
 - **Story planes are prizes.** Planes with a `story` in `data/planes.js` are not sold: three
   stars in that story on any one difficulty win it (the Chariot of Fire takes
@@ -320,8 +324,8 @@ content scrolls, and the card keeps one height so the bar does not move between 
   `back` (`'play'`, `'map'`, `'title'` or `'end'`) is where `closeCol` returns to. The module
   remembers the tab, `back` and the story picked, so a detail note's OK comes back to the same place.
 - The old `#book` and `#case` elements in `index.html` are no longer used.
-The Animal Book and the Trophy Case are the Animals and Trophies tabs here, reached through the
-home screen's Collection door.
+  The Animal Book and the Trophy Case are the Animals and Trophies tabs here, reached through the
+  home screen's Collection door.
 
 ## Hazards in three sizes (Garden of Eden first)
 

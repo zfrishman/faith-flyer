@@ -7,7 +7,7 @@
 //   chaser   steers for every fuel lamp
 //   dodger   a drifter that looks ahead and steers round Eden's large hazards
 // The first two ignore hazards; all spend coins on the first upgrade they can afford between flights.
-// Usage: node tools/lab/balance.mjs [levels] [drifter|chaser|dodger] [gentle|steady|brave|all].
+// Usage: node tools/lab/balance.mjs [levels] [drifter|chaser|dodger] [steady|brave|all].
 // With no difficulty (or `all`) it plays all three, each from a new save, and ends with a table
 // of flights needed per story. A rough guide, not the truth: the bots are weak players who
 // never dodge, so read the three columns against each other, not as what a child will need.
@@ -18,7 +18,7 @@ import { spawn } from 'node:child_process';
 const LEVELS = Number(process.argv[2] || 4),
   SKILL = process.argv[3] || 'drifter',
   WHICH = process.argv[4] || 'all',
-  DIFFS = WHICH === 'all' ? ['gentle', 'steady', 'brave'] : [WHICH],
+  DIFFS = WHICH === 'all' ? ['steady', 'brave'] : [WHICH],
   MAX_TRIES = 40;
 const srv = spawn('node', ['tools/serve.mjs'], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 700));

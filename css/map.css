@@ -239,7 +239,7 @@
   width: 22px;
   height: 22px;
 }
-/* The star's metal is the hardest level the story was finished on: Gentle, Steady, Brave. */
+/* The star's metal is the hardest level the story was finished on: Steady or Brave. */
 #map .stopbadge.medal1 .mapstar {
   fill: #cd7f32;
   stroke: #8a5220;

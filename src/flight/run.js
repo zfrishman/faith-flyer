@@ -381,11 +381,11 @@ export function hurt(kind) {
     c: '#f6e2a8',
   });
   // A hit knocks a few of this flight's blessings loose: enough to notice, never a debt.
-  const lost = Math.min(HIT_COST, game.runB);
+  const lost = Math.min(flightDiff().hitCost || HIT_COST, game.runB);
   game.runB -= lost;
   if (lost) burstAt(game.P.x, game.P.y, 5, 1);
-  // On Steady and Brave a bump shakes the star loose; Gentle lets it stay.
-  if (game.star === 1 && !flightDiff().keepStar && !game.trioAt) {
+  // A bump shakes loose a star that is being carried (three chests, once found, are kept).
+  if (game.star === 1 && !game.trioAt) {
     game.star = 2;
     burstAt(game.P.x, game.P.y - 70, 12, 1);
     toast('Ouch! The star slipped away!', 2200);
@@ -635,10 +635,7 @@ export function pickup(it) {
     game.star = 1;
     SFX.rare();
     burstAt(it.x, it.y, 14, 1);
-    toast(
-      flightDiff().keepStar ? 'You caught the star!' : 'You caught the star! Carry it to the gate!',
-      2400,
-    );
+    toast('You caught the star! Carry it to the gate!', 2400);
   } else if (it.k === 'shield') {
     game.P.shield = SHIELD.seconds;
     SFX.heal();

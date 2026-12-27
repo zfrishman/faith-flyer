@@ -1,5 +1,5 @@
-// The three difficulty levels (data/difficulty.js): Steady must be the game exactly as it
-// was, Gentle slower and wider, Brave faster and tighter; the choice is saved, a flight keeps
+// The two difficulty levels (data/difficulty.js): Steady is the game as tuned, Brave flies
+// the same with more hazards, fewer hearts and dearer bumps; the choice is saved, a flight keeps
 // the level it started on, and each story remembers the best medal it was finished with.
 import { test, expect } from '@playwright/test';
 
@@ -62,6 +62,8 @@ const measure = (page, level, diff) =>
         baseGap: LEVELS[level].hazGap,
         hazards: bad.length,
         hit: hitBars('rear'),
+        bars: window.FF.p().hpMax,
+        hitCost: window.FF.diff().hitCost,
       };
       window.show('title');
       return out;
@@ -117,41 +119,34 @@ test('an unknown saved level falls back to Steady, and an unknown choice is igno
 });
 
 for (const level of [0, 5, 9]) {
-  test(`story ${level + 1}: Steady is unchanged, Gentle is slower and wider, Brave faster and tighter`, async ({
+  test(`story ${level + 1}: Brave flies like Steady, with more hazards, fewer hearts and dearer bumps`, async ({
     page,
   }) => {
     const game = await openGame(page);
     const steady = await measure(page, level, 'steady');
-    const gentle = await measure(page, level, 'gentle');
     const brave = await measure(page, level, 'brave');
     expect(steady.flying).toBe('steady');
     // The plane's own number times the game's pace (PACE in flight/plane-stats.js), and
-    // nothing else: Steady adds no multiplier of its own.
+    // nothing else: a level of difficulty never changes how the plane flies.
     expect(steady.speed).toBeCloseTo(steady.baseSpeed * 1.15 + 4.5, 10);
     expect(steady.hit).toBe(2); // bars a serpent costs
+    expect(steady.bars).toBe(5);
     // Eden places its hazards by hand; every other story's first gap is the record's hazGap,
     // stretched by the calm opening scene (LEVEL_SHAPE[0] in flight/world.js).
     if (level > 0) expect(steady.gap).toBeCloseTo(steady.baseGap * 1.3, 6);
 
-    expect(gentle.flying).toBe('gentle');
-    expect(gentle.speed).toBeLessThan(steady.speed);
-    // (Eden opens with grass that stands in the same place on every level, so its first gap is the same.)
-    if (level > 0) expect(gentle.gap).toBeGreaterThan(steady.gap);
-    expect(gentle.hazards).toBeLessThan(steady.hazards);
-    expect(gentle.hit).toBeLessThan(steady.hit);
-
     expect(brave.flying).toBe('brave');
-    expect(brave.speed).toBeGreaterThan(steady.speed);
+    expect(brave.speed).toBe(steady.speed);
+    // (Eden opens with grass that stands in the same place on both levels, so its first gap is the same.)
     if (level > 0) expect(brave.gap).toBeLessThan(steady.gap);
     expect(brave.hazards).toBeGreaterThan(steady.hazards);
-    expect(brave.hit).toBe(steady.hit);
+    expect(brave.bars).toBe(3);
+    expect(brave.hitCost).toBeGreaterThan(steady.hitCost);
     await game.expectHealthy();
   });
 }
 
-test('fuel lasts longer on Gentle and less long on Brave; Steady burns what it always did', async ({
-  page,
-}) => {
+test('fuel burns the same on both levels', async ({ page }) => {
   const game = await openGame(page);
   const burn = (diff) =>
     page.evaluate((diff) => {
@@ -170,8 +165,7 @@ test('fuel lasts longer on Gentle and less long on Brave; Steady burns what it a
   // One step is 1/60 s; the launch assist counts as climbing, which burns 8 a second,
   // times the game's pace (PACE in flight/plane-stats.js).
   expect(steady).toBeCloseTo((8 * (1.15 + 4.5 / 6.1)) / 60, 10);
-  expect(await burn('gentle')).toBeLessThan(steady);
-  expect(await burn('brave')).toBeGreaterThan(steady);
+  expect(await burn('brave')).toBe(steady);
   await game.expectHealthy();
 });
 
@@ -179,7 +173,7 @@ for (const size of [
   { name: 'phone', width: 900, height: 420 },
   { name: 'tablet', width: 1180, height: 820 },
 ]) {
-  test(`the switch on a ${size.name}: three big buttons, the choice is saved and survives a reload`, async ({
+  test(`the switch on a ${size.name}: two big buttons, the choice is saved and survives a reload`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
@@ -187,8 +181,8 @@ for (const size of [
     await mount(page);
     await mount(page); // drawing it again must not double anything
     const buttons = page.locator('#diffslot .diffb');
-    await expect(buttons).toHaveCount(3);
-    await expect(buttons).toHaveText(['🪶Gentle', '✈️Steady', '⚡Brave']);
+    await expect(buttons).toHaveCount(2);
+    await expect(buttons).toHaveText(['✈️Steady', '⚡Brave']);
     await expect(page.locator('#diffslot .diffb.on')).toHaveText('✈️Steady');
     for (const b of await buttons.all()) {
       const box = await b.boundingBox();
@@ -197,12 +191,12 @@ for (const size of [
       expect(await b.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(13);
     }
     const whole = await page.locator('#diffslot .diffsw').boundingBox();
-    expect(whole.width).toBeGreaterThanOrEqual(220);
+    expect(whole.width).toBeGreaterThanOrEqual(160);
     expect(whole.width).toBeLessThanOrEqual(320);
     expect(whole.height).toBeGreaterThanOrEqual(50);
     expect(whole.height).toBeLessThanOrEqual(58);
 
-    await buttons.nth(2).click();
+    await buttons.nth(1).click();
     await expect(page.locator('#diffslot .diffb.on')).toHaveCount(1);
     await expect(page.locator('#diffslot .diffb.on')).toHaveText('⚡Brave');
     await expect(page.locator('#toast')).toContainText('Brave');
@@ -215,9 +209,9 @@ for (const size of [
     await mount(page);
     await expect(page.locator('#diffslot .diffb.on')).toHaveText('⚡Brave');
     // A choice made in code shows on the switch the next time it is drawn.
-    await page.evaluate(() => window.setDifficulty('gentle'));
+    await page.evaluate(() => window.setDifficulty('steady'));
     await mount(page);
-    await expect(page.locator('#diffslot .diffb.on')).toHaveText('🪶Gentle');
+    await expect(page.locator('#diffslot .diffb.on')).toHaveText('✈️Steady');
     await game.expectHealthy();
   });
 }
@@ -247,7 +241,7 @@ test('changing the level during a flight does not change that flight', async ({ 
     const after = { world: world(), speed: cruise(), flying: FF.diff().id, chosen: window.getDifficulty() };
     window.startRun();
     FF.launch(-150, 100);
-    const next = { flying: FF.diff().id, speed: cruise() };
+    const next = { flying: FF.diff().id, speed: cruise(), bars: FF.p().hpMax };
     return { before, after, next };
   });
   expect(r.after.chosen).toBe('brave');
@@ -255,7 +249,8 @@ test('changing the level during a flight does not change that flight', async ({ 
   expect(r.after.world).toBe(r.before.world);
   expect(r.after.speed).toBeCloseTo(r.before.speed, 6);
   expect(r.next.flying).toBe('brave');
-  expect(r.next.speed).toBeGreaterThan(r.before.speed * 1.05);
+  expect(r.next.speed).toBeCloseTo(r.before.speed, 6);
+  expect(r.next.bars).toBe(3);
   await game.expectHealthy();
 });
 
@@ -273,16 +268,12 @@ test('a Brave finish is a gold medal, pays about half as much again, and is neve
   // Progress is shared: the next story is open whatever the level.
   expect(await page.evaluate(() => window.FF.g().open)).toBe(1);
 
-  await page.evaluate(() => window.setDifficulty('gentle'));
-  expect(await finishLevel(page, 0)).toBe('win');
-  const gentle = (await page.evaluate(() => window.FF.g().b)) - brave;
-  expect(gentle).toBeGreaterThanOrEqual(108);
-  expect(brave / gentle).toBeGreaterThan(1.4);
-  expect(brave / gentle).toBeLessThan(1.6);
-  expect(await finishLevel(page, 1)).toBe('win');
-  expect((await medals(page)).slice(0, 3)).toEqual([3, 1, 0]);
-
   await page.evaluate(() => window.setDifficulty('steady'));
+  expect(await finishLevel(page, 0)).toBe('win');
+  const steady = (await page.evaluate(() => window.FF.g().b)) - brave;
+  expect(steady).toBeGreaterThanOrEqual(108);
+  expect(brave / steady).toBeGreaterThan(1.4);
+  expect(brave / steady).toBeLessThan(1.6);
   expect(await finishLevel(page, 1)).toBe('win');
   expect((await medals(page)).slice(0, 3)).toEqual([3, 2, 0]);
   expect(await page.evaluate(() => window.FF.g().won)).toEqual({ eden: 3, noah: 2 });
@@ -306,11 +297,29 @@ test('stories finished before there were levels count as finished on Steady', as
   expect(old.slice(0, 4)).toEqual([2, 2, 2, 0]);
   expect(old.slice(4, 9)).toEqual([0, 0, 0, 0, 0]);
   expect(await page.evaluate(() => window.getDifficulty())).toBe('steady');
-  // The same save loaded again is not converted twice: a Gentle finish stays bronze.
-  await page.evaluate(() => window.setDifficulty('gentle'));
+  // The same save loaded again is not converted twice, and the level that no longer
+  // exists is not a choice: asking for it leaves Steady chosen.
+  expect(await page.evaluate(() => window.setDifficulty('gentle'))).toBe('steady');
   expect(await finishLevel(page, 3)).toBe('win');
   await page.reload();
   await page.waitForFunction(() => window.FF && window.FF.st);
-  expect((await medals(page)).slice(0, 5)).toEqual([2, 2, 2, 1, 0]);
+  expect((await medals(page)).slice(0, 5)).toEqual([2, 2, 2, 2, 0]);
+  await game.expectHealthy();
+});
+
+test('a save from when there were three levels keeps what was won on Gentle, as Steady', async ({ page }) => {
+  const game = await openGame(page, {
+    muted: true,
+    hint: true,
+    open: 2,
+    diff: 'gentle',
+    won: { eden: 1, noah: 3 },
+    rate: { eden: { gentle: 3, steady: 4 }, noah: { brave: 1 } },
+  });
+  const g = await page.evaluate(() => window.FF.g());
+  expect(g.diff).toBe('steady');
+  expect(g.won).toMatchObject({ eden: 2, noah: 3 });
+  expect(g.rate.eden).toEqual({ steady: 7 });
+  expect(g.rate.noah).toEqual({ brave: 1 });
   await game.expectHealthy();
 });

@@ -187,6 +187,14 @@ export function loadSavedGame() {
     if (G.wildPlane == null) G.wildPlane = G.fly | 0;
     if (!ownsPlane(G.wildPlane | 0)) G.wildPlane = G.owned | 0;
     G.diff = difficultyOf(G.diff).id;
+    // There were once three levels. Gentle is gone: what was won on it counts as Steady.
+    if (G.won && typeof G.won === 'object') for (const k in G.won) if (G.won[k] === 1) G.won[k] = 2;
+    if (G.rate && typeof G.rate === 'object')
+      for (const k in G.rate)
+        if (G.rate[k] && G.rate[k].gentle) {
+          G.rate[k].steady = (G.rate[k].steady || 0) | G.rate[k].gentle;
+          delete G.rate[k].gentle;
+        }
     // The hardest level each story has been finished on. A save from before there were
     // levels played what is now Steady, so its finished stories count as Steady.
     if (!G.won || typeof G.won !== 'object' || Array.isArray(G.won)) {
@@ -310,7 +318,7 @@ export function recordWin(levelIndex, medal) {
   if (medal > (G.won[key] || 0)) G.won[key] = medal;
 }
 
-/** The best medal story `levelIndex` has been finished with: 0 none, 1 bronze (Gentle), 2 silver (Steady), 3 gold (Brave). */
+/** The best medal story `levelIndex` has been finished with: 0 none, 2 silver (Steady), 3 gold (Brave). */
 export function bestMedal(levelIndex) {
   const L = LEVELS[levelIndex];
   return (L && G.won[L.key]) || 0;

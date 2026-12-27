@@ -17,7 +17,7 @@ for (const [screen, w, h] of [
   ['tablet', 1180, 820],
   ['phone', 844, 390],
 ]) {
-  for (const diff of ['gentle', 'steady', 'brave']) {
+  for (const diff of ['steady', 'brave']) {
     const c = await b.newContext({ viewport: { width: w, height: h } });
     const p = await c.newPage();
     await p.addInitScript(

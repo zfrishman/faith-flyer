@@ -5,7 +5,7 @@ import { SFX } from '../core/audio.js';
 import { DIFFICULTIES } from '../data/difficulty.js';
 import { toast } from './hud.js';
 
-/** The id of the level the player has chosen: 'gentle', 'steady' or 'brave'. */
+/** The id of the level the player has chosen: 'steady' or 'brave'. */
 export const getDifficulty = () => chosenDifficulty().id;
 
 /** Marks the chosen button in every switch on the page. */
