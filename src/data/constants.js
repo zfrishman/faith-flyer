@@ -5,3 +5,5 @@ export const M = 8,
   BLEND = 320 * M,
   GY = 732,
   COL_NEED = 12;
+/** Half the width of a gust's column of wind, by strength: breeze, strong wind, gale. */
+export const GUST_W = [0, 120, 160, 210];

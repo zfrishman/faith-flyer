@@ -274,20 +274,62 @@ export const GUST_H = 250;
  * blows, and the leaves spill out past its far end, so what it will do to the plane reads
  * before the plane arrives.
  */
+// How each strength of wind is painted: a breeze is one thin lane of small arrows and a few
+// leaves; a strong wind is three lanes; a gale is three lanes of doubled arrows, darker and
+// much faster, in a thicker column with a storm of leaves.
+const GUST_LOOK = [
+  null,
+  {
+    lanes: [0],
+    arrow: 0.72,
+    twin: 0,
+    march: 2.4,
+    streaks: 3,
+    leaves: 10,
+    veil: 0.24,
+    ink: '#3f7fb3',
+    sandInk: '#94692f',
+  },
+  {
+    lanes: [-1, 0, 1],
+    arrow: 1,
+    twin: 0,
+    march: 3.8,
+    streaks: 6,
+    leaves: 22,
+    veil: 0.38,
+    ink: '#2c5f8a',
+    sandInk: '#7a5320',
+  },
+  {
+    lanes: [-1, 0, 1],
+    arrow: 1.25,
+    twin: 1,
+    march: 6.4,
+    streaks: 10,
+    leaves: 38,
+    veil: 0.56,
+    ink: '#173a5c',
+    sandInk: '#5c3c12',
+  },
+];
+
 export function drawGust(x, it) {
   const dir = Math.sign(it.pow) || 1,
+    L = GUST_LOOK[it.str || 2],
     w = it.w * 1.12,
     Hh = GUST_H,
-    ink = it.sand ? '#7a5320' : '#2c5f8a',
-    run = (game.t * 3.6 * dir) % 150;
+    ink = it.sand ? L.sandInk : L.ink,
+    gap = 150,
+    run = (game.t * L.march * dir) % gap;
   X.save();
   X.translate(x, it.y);
   // The column itself: a soft pale band, fading at top and bottom.
   const g = X.createLinearGradient(0, -Hh, 0, Hh);
   const tint = it.sand ? '226,190,130' : '255,255,255';
   g.addColorStop(0, `rgba(${tint},0)`);
-  g.addColorStop(0.22, `rgba(${tint},.38)`);
-  g.addColorStop(0.78, `rgba(${tint},.38)`);
+  g.addColorStop(0.22, `rgba(${tint},${L.veil})`);
+  g.addColorStop(0.78, `rgba(${tint},${L.veil})`);
   g.addColorStop(1, `rgba(${tint},0)`);
   X.fillStyle = g;
   X.beginPath();
@@ -296,39 +338,44 @@ export function drawGust(x, it) {
   X.lineCap = 'round';
   X.lineJoin = 'round';
   // Long streaks of wind, each a wavering line that slides along the column.
-  for (let i = 0; i < 6; i++) {
-    const lx = (i - 2.5) * w * 0.34,
+  for (let i = 0; i < L.streaks; i++) {
+    const lx = ((i + 0.5) / L.streaks - 0.5) * w * 1.7,
       len = 150 + (i % 3) * 40,
       span = Hh * 2 + len,
-      y = ((((i * 131 + game.t * 7 * dir) % span) + span) % span) - span / 2,
+      y = ((((i * 131 + game.t * L.march * 1.9 * dir) % span) + span) % span) - span / 2,
       a = Math.max(0, 1 - Math.abs(y) / (span / 2));
     X.globalAlpha = a * 0.9;
     X.strokeStyle = '#ffffff';
-    X.lineWidth = 7;
+    X.lineWidth = 5 + (it.str || 2);
     X.beginPath();
     X.moveTo(lx, y - (len / 2) * dir);
     X.quadraticCurveTo(lx + 26 * (i % 2 ? 1 : -1), y, lx, y + (len / 2) * dir);
     X.stroke();
   }
-  // Arrowheads marching up or down in three lanes.
-  for (let lane = -1; lane <= 1; lane++) {
+  // Arrowheads marching up or down.
+  const ah = 26 * L.arrow,
+    aw = 44 * L.arrow;
+  for (const lane of L.lanes) {
     const lx = lane * w * 0.5,
       reach = Hh * (lane ? 0.72 : 0.95);
     for (let i = -3; i <= 3; i++) {
-      const y = i * 150 + run + (lane ? 75 : 0);
+      const y = i * gap + run + (lane ? gap / 2 : 0);
       if (Math.abs(y) > reach) continue;
       X.globalAlpha = Math.min(1, (1 - Math.abs(y) / reach) * 1.6);
-      for (const [lw, c] of [
-        [26, ink],
-        [15, '#ffffff'],
-      ]) {
-        X.strokeStyle = c;
-        X.lineWidth = lw;
-        X.beginPath();
-        X.moveTo(lx - 44, y - 26 * dir);
-        X.lineTo(lx, y + 26 * dir);
-        X.lineTo(lx + 44, y - 26 * dir);
-        X.stroke();
+      for (let t = 0; t <= L.twin; t++) {
+        const yy = y - t * ah * 1.5 * dir;
+        for (const [lw, c] of [
+          [26 * L.arrow, ink],
+          [15 * L.arrow, '#ffffff'],
+        ]) {
+          X.strokeStyle = c;
+          X.lineWidth = lw;
+          X.beginPath();
+          X.moveTo(lx - aw, yy - ah * dir);
+          X.lineTo(lx, yy + ah * dir);
+          X.lineTo(lx + aw, yy - ah * dir);
+          X.stroke();
+        }
       }
     }
   }
@@ -336,9 +383,10 @@ export function drawGust(x, it) {
   // out well past the other.
   X.strokeStyle = it.sand ? '#7a5320' : '#143d1c';
   X.lineWidth = 3;
-  const span = Hh * 2.9;
-  for (let i = 0; i < 22; i++) {
-    const u = (((i * 0.137 + game.t * 0.0085 * (1 + (i % 4) * 0.18)) % 1) + 1) % 1, // 0 entering, 1 thrown clear
+  const span = Hh * 2.9,
+    rush = 0.0022 * L.march;
+  for (let i = 0; i < L.leaves; i++) {
+    const u = (((i * 0.137 + game.t * rush * (1 + (i % 4) * 0.18)) % 1) + 1) % 1, // 0 entering, 1 thrown clear
       y = (u - 0.42) * span * dir,
       fan = u > 0.7 ? (u - 0.7) * 3.3 : 0, // past the end they spread out
       lx = (((i * 67) % 200) / 100 - 1) * w * (0.75 + fan * 0.9) + Math.sin(game.t * 0.1 + i * 2.1) * 18,

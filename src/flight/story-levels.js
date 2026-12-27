@@ -1,6 +1,6 @@
 import { game } from '../core/state.js';
 import { X, bandY, flightTop } from '../core/view.js';
-import { GY, LEVEL_M, M } from '../data/constants.js';
+import { GUST_W, GY, LEVEL_M, M } from '../data/constants.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
 import { makeCol } from './collectibles.js';
 import { flightDiff } from './plane-stats.js';
@@ -88,7 +88,8 @@ export function placeStoryHaz(id) {
           k: 'gust',
           x,
           y: bandY(0.38 + (m % 3) * 0.12),
-          w: 170,
+          w: GUST_W[1 + (step % 3)],
+          str: 1 + (step % 3),
           pow: m % 2 ? 1 : -1,
           sand: 1,
         });
@@ -174,7 +175,8 @@ export function placeStoryHaz(id) {
           k: 'gust',
           x,
           y: bandY(0.45),
-          w: 150,
+          w: GUST_W[1 + (step % 3)],
+          str: 1 + (step % 3),
           pow: 1,
         });
       m += Math.max(170, L.hazGap - si * 20) * LEVEL_SHAPE[si] * flightDiff().hazGap;

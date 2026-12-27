@@ -53,6 +53,10 @@ import { drawRear, drawSwarm, drawTree, treeDrop, treeReach } from '../render/ed
 import { drawFinMark } from '../render/launch.js';
 import { drawMark } from '../render/backdrop.js';
 import { cycMode, stormMode } from './run.js';
+import { windGrip } from './plane-stats.js';
+
+/** Peak push of a gust, in units a step, by strength. A held climb is about 9.6. */
+const GUST_PUSH = [0, 4.2, 8, 13];
 
 const at = (it, r) => ({ x: it.x, y: it.y, r });
 const onGround = (frac, fallback, r) => (it) => ({ x: it.x, y: GY - (it.h || fallback) * frac, r });
@@ -158,9 +162,11 @@ export const THINGS = {
       if (Math.abs(it.x - P.x) < 70 && P.y > GY - it.h - 20) P.inHeat = 1;
     },
   },
-  // A gust is a column of wind that carries the plane up or down by a good part of the sky
-  // (`pow` below zero lifts, above zero presses down). It does not hurt, so it wears no
-  // danger mark and gets no warning at the screen edge: those are kept for things that hurt.
+  // A gust is a column of wind that carries the plane up or down (`pow` below zero lifts,
+  // above zero presses down). It comes in three strengths (`str`): a breeze the plane can fly
+  // against, a strong wind it can only just hold level in, and a gale that carries it
+  // whatever the player does. It does not hurt, so it wears no danger mark and gets no
+  // warning at the screen edge: those are kept for things that hurt.
   gust: {
     bad: true,
     mark: false,
@@ -174,10 +180,13 @@ export const THINGS = {
       // Strongest in the middle of the column; a downdraught eases off near the grass so it
       // never lands the plane by itself.
       const dir = Math.sign(it.pow),
+        str = it.str || 2,
         room = dir > 0 ? Math.max(0, Math.min(1, (GY - 130 - P.y) / 200)) : 1,
-        push = dir * (1 - u * u) * 4.4 * room;
+        push = dir * (1 - u * u) * GUST_PUSH[str] * windGrip() * room;
       P.y += push;
-      P.vy += push * 0.12;
+      P.vy += push * 0.1;
+      // A gale shakes the plane and dulls its steering while it is inside.
+      if (str > 2) P.wobT = Math.max(P.wobT || 0, 0.12);
     },
   },
   deb: {

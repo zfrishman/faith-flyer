@@ -45,6 +45,9 @@ export function pouchOffset() {
   };
 }
 
+/** Every plane's picture is drawn at this share of its listed size, to leave more sky round it. */
+const PLANE_SCALE = 0.8;
+
 function planeVis() {
   if (Math.min(W, H) >= 700) return 1;
   const screen = 136 * vScale();
@@ -128,7 +131,7 @@ export function drawPlane() {
   X.rotate(Math.max(-0.75, Math.min(0.7, game.P.ang || 0)));
   const bank = Math.max(-0.6, Math.min(0.6, -((game.P.vy || 0) * 0.045)));
   X.transform(1, 0, bank * 0.45, 1 - Math.abs(bank) * 0.12, 0, 0);
-  X.scale(planeVis(), planeVis());
+  X.scale(planeVis() * PLANE_SCALE, planeVis() * PLANE_SCALE);
   X.shadowColor = 'rgba(24,16,8,.75)';
   X.shadowBlur = 8;
   X.shadowOffsetY = 6;

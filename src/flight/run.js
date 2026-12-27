@@ -136,10 +136,10 @@ export function launchFrom(a) {
 // How the plane feels in the hand. A glider should float when the finger lifts and lean into
 // a climb when it presses, not flip between a full climb and a full dive.
 const FEEL = {
-  climb: 7.4, // rise speed while holding
-  climbEase: 0.095, // how quickly a press turns into a climb (1 = at once)
-  sink: 0.56, // share of a plane's glide figure that becomes its sink speed
-  sinkEase: 0.06, // how quickly a release turns into a descent
+  climb: 9.6, // rise speed while holding
+  climbEase: 0.13, // how quickly a press turns into a climb (1 = at once)
+  sink: 0.7, // share of a plane's glide figure that becomes its sink speed
+  sinkEase: 0.085, // how quickly a release turns into a descent
   diveSpeed: 0.13, // forward speed gained per unit of descent (and lost per unit of climb)
   tilt: 0.62, // how much of the true flight angle the picture leans
 };

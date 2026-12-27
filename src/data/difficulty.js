@@ -12,6 +12,7 @@
 //   hazGap     metres between hazards (above 1: fewer of them)
 //   damage     health lost per hit
 //   fuelUse    fuel burned per second
+//   wind       how hard a gust pushes
 //   blessings  blessings earned, from pickups, distance and the finish prize
 //   keepStar   true if a bump does not shake loose the star being carried to the gate
 // After changing a number run `npm run balance` (it plays all three) and `npm run feel`.
@@ -21,14 +22,15 @@ export const DIFFICULTIES = [
     name: 'Gentle',
     label: 'Easy',
     icon: '🪶',
-    about: 'Gentle: a slower plane and softer bumps.',
+    about: 'Gentle: a slower plane, softer bumps and lighter winds.',
     medal: 1,
     medalName: 'bronze',
     color: '#cd7f32',
-    speed: 0.88,
-    hazGap: 1.35,
-    damage: 0.6,
+    speed: 0.85,
+    hazGap: 1.5,
+    damage: 0.5,
     fuelUse: 0.6,
+    wind: 0.7,
     blessings: 1,
     keepStar: true,
   },
@@ -45,6 +47,7 @@ export const DIFFICULTIES = [
     hazGap: 1,
     damage: 1,
     fuelUse: 1,
+    wind: 1,
     blessings: 1,
   },
   {
@@ -52,14 +55,15 @@ export const DIFFICULTIES = [
     name: 'Brave',
     label: 'Tricky',
     icon: '⚡',
-    about: 'Brave: faster and harder, with more blessings!',
+    about: 'Brave: much faster, stronger winds, and more blessings!',
     medal: 3,
     medalName: 'gold',
     color: '#f2b705',
-    speed: 1.15,
-    hazGap: 0.78,
-    damage: 1.4,
-    fuelUse: 1.25,
+    speed: 1.3,
+    hazGap: 0.65,
+    damage: 1.6,
+    fuelUse: 1.3,
+    wind: 1.25,
     blessings: 1.5,
   },
 ];

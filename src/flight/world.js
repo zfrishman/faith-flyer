@@ -1,6 +1,6 @@
 import { game } from '../core/state.js';
 import { bandY, flightTop } from '../core/view.js';
-import { GY, LEVEL_M, M } from '../data/constants.js';
+import { GUST_W, GY, LEVEL_M, M } from '../data/constants.js';
 import { LEVELS } from '../data/levels.js';
 import { EDEN_ITEMS } from '../data/items.js';
 import { makeCol, pickEden } from './collectibles.js';
@@ -305,16 +305,23 @@ function placeEden(span, hard) {
         });
     }
     if (sc.haz.includes('leaf')) {
-      let m = a + 80;
+      // The garden's winds grow: a breeze first, then a strong wind, then a gale. A gust just
+      // before a rearing serpent always lifts, so the wind never throws the plane onto one.
+      let m = a + 80,
+        n = 0;
       while (m < b) {
+        const str = 1 + (n % 3),
+          serpent = game.things.some((it) => it.k === 'rear' && it.x > (m - 40) * M && it.x < (m + 130) * M);
         game.things.push({
           k: 'gust',
           x: m * M,
           y: bandY(0.42),
-          w: 150,
-          pow: m % 2 ? 1 : -1,
+          w: GUST_W[str],
+          str,
+          pow: serpent || n % 2 ? -1 : 1,
           leaf: 1,
         });
+        n++;
         m += (step(m) + 40) * wide;
       }
     }
