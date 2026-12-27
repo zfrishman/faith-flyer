@@ -58,6 +58,7 @@ function buildSegment() {
   });
   stampGold();
   placeBlessings(id);
+  if (id === 0) guideOverGrass();
   game.trioAt = null;
   if (trio) placeTrio();
   // What every blessing in the story is worth together: the second star is a share of this.
@@ -272,16 +273,17 @@ function placeFuel(id) {
 }
 
 // Eden's stretches of growing grass: metres along, metres long, what each does, and how much
-// of the sky it fills when grown. They open and close the story. The opening teaches it in
-// three steps: a plain wall, a hill to arc over, and one that sinks and rises to be timed.
-// The run to the gate is the finale: a staircase that climbs to nearly three quarters of the
-// sky, then a last tall one that sinks and rises just before the healing fruit and the gate.
+// of the sky it fills when grown. They are walls that send the plane up into the top of the
+// sky, and they open and close the story. The opening teaches it in three steps: a plain wall,
+// a long hill to arc over, and one that sinks and rises to be timed. The run to the gate is
+// the finale: a long staircase that climbs until only the top of the sky is left, then a last
+// tall one that sinks and rises just before the healing fruit and the gate.
 const GRASS = [
-  [450, 70, 'wall', 0.5],
-  [610, 120, 'hill', 0.75],
-  [800, 90, 'pulse', 0.6],
-  [4440, 170, 'stairs', 0.72],
-  [4680, 90, 'pulse', 0.66],
+  [440, 90, 'wall', 0.64],
+  [610, 170, 'hill', 0.84],
+  [850, 110, 'pulse', 0.74],
+  [4420, 230, 'stairs', 0.86],
+  [4700, 100, 'pulse', 0.76],
 ];
 
 /**
@@ -306,6 +308,37 @@ function placeGrass(span) {
       if (it.k === 'f' && it.x > (m - 12) * M && it.x < (m + len + 12) * M && it.y > GY - h - 150)
         it.y = Math.max(flightTop() + 90, GY - h - 170);
   }
+}
+
+/**
+ * No blessing is left inside a stretch of grass, and a line of them is drawn over the top of
+ * each, ending in a big one: the way over is shown, not guessed. Runs after the blessings
+ * are placed.
+ */
+function guideOverGrass() {
+  const value = blessingValue(game.cur),
+    roof = flightTop() + 60;
+  const grass = game.things.filter((it) => it.k === 'grass');
+  for (const g of grass) {
+    game.things = game.things.filter(
+      (it) => !(it.k === 'b' && it.x > g.x - 160 && it.x < g.x + g.w + 160 && it.y > GY - g.h - 120),
+    );
+    // A level line just above the tallest the grass gets, so it is safe all the way along.
+    const n = Math.max(3, Math.round(g.w / M / 40)),
+      y = Math.max(roof, GY - g.h - 95);
+    for (let i = 0; i <= n; i++)
+      game.things.push({
+        x: g.x + (g.w * i) / n,
+        y,
+        k: 'b',
+        got: 0,
+        v: i === n ? value * BIG_TIMES : value,
+        big: i === n ? 1 : 0,
+      });
+  }
+  // Blessings stay first in the list (drawn behind everything else) and in order along the level.
+  const bless = game.things.filter((it) => it.k === 'b').sort((a, b) => a.x - b.x);
+  game.things = bless.concat(game.things.filter((it) => it.k !== 'b'));
 }
 
 function placeEden(span, hard) {

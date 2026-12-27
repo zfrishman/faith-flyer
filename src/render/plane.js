@@ -54,6 +54,16 @@ function planeVis() {
   return Math.max(1, Math.min(2.4, 82 / Math.max(8, screen)));
 }
 
+/**
+ * Half the length of the plane as it is drawn right now, in world units: from its middle to
+ * its nose. Hazards are tested against this, so a touch on screen is a touch in the game
+ * whatever the plane and whatever the size of the screen.
+ */
+export function planeHalfLength() {
+  const plane = PLANES[G.fly | 0] || PLANES[0];
+  return ((plane.size || DEFAULT_SIZE).w * PLANE_SCALE * planeVis()) / 2;
+}
+
 export function drawPlaneShadow() {
   if (!game.P || game.st === 'aim') return;
   const alt = Math.max(0, GY - 12 - (game.P.y || 0)),

@@ -12,7 +12,7 @@
 //   still  true for a hazard drawn without the wobble (something rooted in the ground)
 //   draw   (it, x) paints it; x is its position on screen
 //   near   (it, P) an effect that applies even while the plane is briefly untouchable
-//   touch  (it, P) returns what hit the plane (a name passed to hurt), or nothing.
+//   touch  (it, P) tested at the plane's middle, nose and tail; returns what hit the plane (a name passed to hurt), or nothing.
 //          It may instead push the plane itself and return nothing.
 //
 // To add a hazard: write its drawing in render/hazards.js, add a record here, and place it
@@ -77,13 +77,8 @@ const flyer = (rad) => ({
   touch: (it, P) => within(it, P, rad, rad - 4) && it.k,
 });
 
-// The plane is tested as a point at its middle. These are how far its nose, tail and belly
-// reach from there, kept a little inside the picture so a near miss is still a miss.
-const NOSE = 50,
-  TAIL = 28,
-  BELLY = 16;
-/** True if the plane touches a serpent's head: an oval `rx` by `ry` centred on (x, y). */
-const inHead = (P, x, y, rx, ry) => ((P.x - x) / (rx + NOSE)) ** 2 + ((P.y - y) / (ry + BELLY)) ** 2 < 1;
+/** True if point P is inside a serpent's head: an oval `rx` by `ry` centred on (x, y). */
+const inHead = (P, x, y, rx, ry) => ((P.x - x) / rx) ** 2 + ((P.y - y) / ry) ** 2 < 1;
 
 export const THINGS = {
   // ---- worth flying into ----
@@ -137,12 +132,12 @@ export const THINGS = {
     near(it, P) {
       if (!it.go && it.x - P.x < Math.max(640, (P.vx || 6) * 135)) it.go = game.t;
     },
-    // Its body from the leaves down, then its head, which is wider than the body. Both allow
-    // for the plane's own nose and belly, so what looks like a touch is one.
+    // Its body from the leaves down, then its head, which is wider than the body. (The
+    // plane's nose and tail are tested as well as its middle: see `touches` in flight/run.js.)
     touch(it, P) {
       if (treeDrop(it) <= 0.15) return;
       const headY = it.y0 + treeReach(it) - 44;
-      if (P.x > it.x - 100 - NOSE && P.x < it.x + 84 + TAIL && P.y < headY) return 'tree';
+      if (P.x > it.x - 100 && P.x < it.x + 84 && P.y < headY) return 'tree';
       if (inHead(P, it.x - 34, headY, 70, 49)) return 'tree';
     },
   },
@@ -168,7 +163,7 @@ export const THINGS = {
     draw: drawRear,
     touch(it, P) {
       const headY = GY - it.h + 48;
-      if (P.x > it.x - 84 - NOSE && P.x < it.x + 76 + TAIL && P.y > headY) return 'rear';
+      if (P.x > it.x - 84 && P.x < it.x + 76 && P.y > headY) return 'rear';
       if (inHead(P, it.x - 22, headY, 78, 55)) return 'rear';
     },
   },

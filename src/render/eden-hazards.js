@@ -463,11 +463,16 @@ function grassGrow(it) {
  */
 function grassHeight(it, u) {
   const g = grassGrow(it);
-  let share = 1;
-  if (it.mode === 'hill') share = 0.3 + 0.7 * Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
-  else if (it.mode === 'stairs') share = u < 0.34 ? 0.55 : u < 0.67 ? 0.78 : 1;
-  else if (it.mode === 'pulse' && it.go) share = 0.62 + 0.38 * Math.cos((game.t - it.go - 58) * 0.05);
+  let share = grassShare(it.mode, u);
+  if (it.mode === 'pulse' && it.go) share = 0.66 + 0.34 * Math.cos((game.t - it.go - 58) * 0.05);
   return GRASS_LOW + (it.h * share - GRASS_LOW) * g;
+}
+
+/** The share of its full height that grass of this `mode` reaches `u` of the way along it. */
+export function grassShare(mode, u) {
+  if (mode === 'hill') return 0.3 + 0.7 * Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
+  if (mode === 'stairs') return u < 0.34 ? 0.55 : u < 0.67 ? 0.78 : 1;
+  return 1;
 }
 
 /** The height on screen of the top of the grass at world position `x`: the plane must stay above it. */

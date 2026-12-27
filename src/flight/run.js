@@ -30,6 +30,7 @@ import { planeBase } from '../data/planes.js';
 import { hud, show, toast } from '../ui/hud.js';
 import { burstAt, plusAt } from '../render/pickups.js';
 import { maybeGrabTip } from '../render/launch.js';
+import { planeHalfLength } from '../render/plane.js';
 import { openFlightMenu } from '../ui/flight-menu.js';
 import { menuBar } from '../ui/menu-nav.js';
 export function startLevel(i) {
@@ -403,12 +404,39 @@ function checkHazards() {
     if (!T) continue;
     if (T.near) T.near(it, P);
     if (P.inv > 0 || !T.touch) continue;
-    const why = T.touch(it, P);
+    const why = touches(T, it, P);
     if (why) {
       hurt(why);
       return;
     }
   }
+}
+
+/** How much of the drawn plane counts, from its middle: a little inside the picture, so a near miss stays a miss. */
+const PLANE_GIVE = 0.82;
+
+/**
+ * Tests a hazard against the whole plane, not only its middle: its middle, the tip of its
+ * nose and its tail, along the way it is tilted. Returns what hit it, or nothing. Every
+ * hazard is tested the same way, so none is more forgiving than another.
+ */
+function touches(T, it, P) {
+  const half = planeHalfLength() * PLANE_GIVE,
+    a = Math.max(-0.75, Math.min(0.7, P.ang || 0)),
+    x = P.x,
+    y = P.y,
+    vy = P.vy;
+  let why;
+  for (const along of [0, 1, -0.8]) {
+    P.x = x + Math.cos(a) * half * along;
+    P.y = y + Math.sin(a) * half * along;
+    why = T.touch(it, P);
+    // A hazard that pushes instead of hurting (a dust devil) has pushed: once is enough.
+    if (why || P.vy !== vy) break;
+  }
+  P.x = x;
+  P.y = y;
+  return why;
 }
 export function moveHazards() {
   for (const it of game.things) {
