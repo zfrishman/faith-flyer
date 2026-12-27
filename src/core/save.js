@@ -318,7 +318,7 @@ export function recordWin(levelIndex, medal) {
   if (medal > (G.won[key] || 0)) G.won[key] = medal;
 }
 
-/** The best medal story `levelIndex` has been finished with: 0 none, 2 silver (Steady), 3 gold (Brave). */
+/** The best medal story `levelIndex` has been finished with: 0 none, 2 gold (Steady), 3 blazing gold (Brave). */
 export function bestMedal(levelIndex) {
   const L = LEVELS[levelIndex];
   return (L && G.won[L.key]) || 0;

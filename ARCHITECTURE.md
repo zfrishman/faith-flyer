@@ -116,7 +116,7 @@ time between flights. The two differ in how many mistakes there are to make and 
 costs, never in how the plane flies: speed, climb and fuel are the same on both, so a level is
 not a way to get a faster plane. Those come from the Workshop.
 
-- **A level is one record in `data/difficulty.js`**: its name, picture, medal (2 silver, 3 gold)
+- **A level is one record in `data/difficulty.js`**: its name, picture, medal (2 gold stars, 3 gold stars rimmed with fire)
   and what it changes: `hazGap` (more hazards), `bars` (health), `hitCost` (blessings lost to a
   bump), `wind`, `blessings` and `extras` (a story's own hard-level hazards). Steady is the game
   as tuned everywhere else.

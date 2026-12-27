@@ -8,7 +8,7 @@
 //   icon       the small picture on the switch
 //   about      one line saying what the level means, shown when it is picked
 //   medal      2 or 3: what finishing a story on this level is worth (G.won)
-//   medalName  the medal's metal; `color` is its colour, for the map's stars
+//   medalName  the look of its stars: gold, or `blaze` (gold rimmed with fire); `color` goes with it
 //   speed, fuelUse   kept at 1 on both levels (see above)
 //   hazGap     metres between hazards (below 1: more of them)
 //   bars       health bars the plane starts with (Armor adds to this)
@@ -26,8 +26,8 @@ export const DIFFICULTIES = [
     icon: '✈️',
     about: 'Steady: the journey as it was made.',
     medal: 2,
-    medalName: 'silver',
-    color: '#b9c2cc',
+    medalName: 'gold',
+    color: '#f5b324',
     speed: 1,
     fuelUse: 1,
     hazGap: 1,
@@ -44,8 +44,8 @@ export const DIFFICULTIES = [
     icon: '⚡',
     about: 'Brave: more to dodge, only three hearts, and more blessings!',
     medal: 3,
-    medalName: 'gold',
-    color: '#f2b705',
+    medalName: 'blaze',
+    color: '#ff7a2e',
     speed: 1,
     fuelUse: 1,
     hazGap: 0.6,

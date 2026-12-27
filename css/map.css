@@ -230,8 +230,10 @@
   height: 1.2em;
   flex: none;
   vertical-align: -0.22em;
-  fill: #f5b324;
-  stroke: #b97a10;
+  fill: #ffc531;
+  stroke: #d6341c;
+  stroke-width: 2.2px;
+  filter: drop-shadow(0 0 3px rgba(255, 110, 30, 0.9));
   stroke-width: 1.6px;
   stroke-linejoin: round;
 }
@@ -239,18 +241,17 @@
   width: 22px;
   height: 22px;
 }
-/* The star's metal is the hardest level the story was finished on: Steady or Brave. */
-#map .stopbadge.medal1 .mapstar {
-  fill: #cd7f32;
-  stroke: #8a5220;
-}
+/* The star shows the hardest level the story was finished on: gold for Steady, gold rimmed
+   with fire for Brave. An earned star is never grey or blue, which reads as not earned. */
 #map .stopbadge.medal2 .mapstar {
-  fill: #a9b8c8;
-  stroke: #56657a;
-}
-#map .stopbadge.medal3 .mapstar {
   fill: #f5b324;
   stroke: #b97a10;
+}
+#map .stopbadge.medal3 .mapstar {
+  fill: #ffc531;
+  stroke: #d6341c;
+  stroke-width: 2.2px;
+  filter: drop-shadow(0 0 3px rgba(255, 110, 30, 0.9));
 }
 #map .maplock {
   width: 20px;
@@ -628,7 +629,7 @@
 
 /* ---- Stars ---------------------------------------------------------------------------
    A finished stop shows its three stars for the difficulty chosen on the switch, in that
-   difficulty's metal (bronze, silver, gold); a star not yet won is a pale outline. */
+   difficulty's look (gold, or gold rimmed with fire); a star not yet won is a pale outline. */
 #map .stopinfo {
   flex-direction: column;
   gap: 1px;
@@ -646,17 +647,15 @@
   fill: rgba(255, 255, 255, 0.55);
   stroke: #b9a682;
 }
-#map .stopstars.medal1 .on .mapstar {
-  fill: #cd7f32;
-  stroke: #8a5220;
-}
 #map .stopstars.medal2 .on .mapstar {
-  fill: #a9b8c8;
-  stroke: #56657a;
-}
-#map .stopstars.medal3 .on .mapstar {
   fill: #f5b324;
   stroke: #b97a10;
+}
+#map .stopstars.medal3 .on .mapstar {
+  fill: #ffc531;
+  stroke: #d6341c;
+  stroke-width: 2.2px;
+  filter: drop-shadow(0 0 3px rgba(255, 110, 30, 0.9));
 }
 #map .stopbest {
   font-size: 0.86em;

@@ -573,20 +573,17 @@ body.compact.tip-on #toast {
   stroke-width: 1.4px;
   stroke-linejoin: round;
 }
-.fstars.medal1 .on svg,
-.fstars.medal1 .kept svg {
-  fill: #cd7f32;
-  stroke: #8a5220;
-}
 .fstars.medal2 .on svg,
 .fstars.medal2 .kept svg {
-  fill: #a9b8c8;
-  stroke: #56657a;
+  fill: #f5b324;
+  stroke: #b97a10;
 }
 .fstars.medal3 .on svg,
 .fstars.medal3 .kept svg {
-  fill: #f5b324;
-  stroke: #b97a10;
+  fill: #ffc531;
+  stroke: #d6341c;
+  stroke-width: 2.2px;
+  filter: drop-shadow(0 0 3px rgba(255, 110, 30, 0.9));
 }
 .fstar.kept svg {
   opacity: 0.55;
