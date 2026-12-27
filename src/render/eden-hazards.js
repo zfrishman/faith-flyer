@@ -444,6 +444,108 @@ export function drawSwarm(it) {
 
 // ---- the growing grass ----
 
+const PETALS = ['#ff7eb6', '#ffffff', '#b99cf0', '#ffb347'];
+
+/** One flower: five petals round a yellow middle, outlined, `r` across its petals. */
+function bloom(x, y, r, colour, turn) {
+  X.save();
+  X.translate(x, y);
+  X.rotate(turn);
+  X.fillStyle = colour;
+  X.strokeStyle = '#3a1a2a';
+  X.lineWidth = Math.max(2, r * 0.14);
+  for (let i = 0; i < 5; i++) {
+    X.rotate((Math.PI * 2) / 5);
+    X.beginPath();
+    X.ellipse(0, -r * 0.62, r * 0.36, r * 0.5, 0, 0, 7);
+    X.fill();
+    X.stroke();
+  }
+  X.fillStyle = '#ffd23c';
+  X.beginPath();
+  X.arc(0, 0, r * 0.34, 0, 7);
+  X.fill();
+  X.stroke();
+  X.restore();
+}
+
+/**
+ * What grows out of the grass, each with a job:
+ *   thorn tips   dark red points on the blades: this grass is sharp
+ *   blossoms     small flowers that open among the blades as it grows, for depth
+ *   crest blooms a tall flower on a stem at each high point (the top of the hill, each
+ *                stair, both ends of a wall), so the height to clear is marked by something
+ *   seeds        a puff of petals thrown up while it is shooting up: it is moving, look out
+ */
+function grassGrowth(it, topAt, grown, n) {
+  X.save();
+  // Thorn tips on every other near blade.
+  X.fillStyle = '#a3261d';
+  X.strokeStyle = '#0f3a17';
+  X.lineWidth = 3;
+  for (let i = 0; i <= n; i += 2) {
+    const bx = (i / n) * it.w,
+      tall = topAt(bx) * (0.86 + 0.14 * Math.abs(Math.sin(i * 12.9 + 4.1))),
+      lean = Math.sin(game.t * 0.07 + i * 0.9 + 1) * (8 + grown * 16) + (i % 2 ? 10 : -10);
+    X.beginPath();
+    X.moveTo(bx + lean, -tall - 4);
+    X.lineTo(bx + lean * 0.8 - 7, -tall * 0.9);
+    X.lineTo(bx + lean * 0.8 + 7, -tall * 0.9);
+    X.closePath();
+    X.fill();
+    X.stroke();
+  }
+  // Blossoms: they open one after another once the grass is most of the way up.
+  for (let i = 1; i < n; i += 3) {
+    const bx = ((i + 0.3) / n) * it.w,
+      open = Math.max(0, Math.min(1, grown * 2.4 - 0.9 - (i % 4) * 0.12));
+    if (!open) continue;
+    const up = topAt(bx) * (0.42 + 0.34 * Math.abs(Math.sin(i * 7.3))),
+      sway = Math.sin(game.t * 0.06 + i) * 7;
+    bloom(bx + sway, -up, 20 * open, PETALS[i % PETALS.length], i + Math.sin(game.t * 0.04 + i) * 0.2);
+  }
+  // Crest blooms: a tall flower standing at each high point, its head level with the top.
+  const crests = it.mode === 'hill' ? [0.5] : it.mode === 'stairs' ? [0.17, 0.5, 0.84] : [0.08, 0.92];
+  crests.forEach((u, i) => {
+    const bx = u * it.w,
+      top = topAt(bx),
+      open = Math.max(0, Math.min(1, grown * 2 - 0.7)),
+      sway = Math.sin(game.t * 0.05 + i * 2) * 9;
+    if (!open) return;
+    X.strokeStyle = '#0f3a17';
+    X.lineWidth = 9;
+    X.beginPath();
+    X.moveTo(bx, -top * 0.5);
+    X.quadraticCurveTo(bx + sway * 0.4, -top * 0.8, bx + sway, -top + 6);
+    X.stroke();
+    X.strokeStyle = '#3fae3a';
+    X.lineWidth = 5;
+    X.stroke();
+    bloom(bx + sway, -top + 6, 40 * open, i % 2 ? '#ffffff' : '#ff7eb6', game.t * 0.01 + i);
+  });
+  // Seeds and petals thrown up while it grows, drifting off afterwards.
+  if (it.go) {
+    const age = game.t - it.go - 8;
+    if (age > 0 && age < 150)
+      for (let i = 0; i < 14; i++) {
+        const u = (i * 0.618) % 1,
+          bx = u * it.w,
+          rise = Math.min(1, age / 60),
+          y = -topAt(bx) - 20 - rise * (60 + (i % 5) * 26) - Math.max(0, age - 60) * 0.6,
+          x = bx + Math.sin(age * 0.05 + i * 1.7) * 26 + Math.max(0, age - 40) * 0.5;
+        X.globalAlpha = Math.max(0, Math.min(1, age / 12, (150 - age) / 60));
+        X.fillStyle = i % 3 ? PETALS[i % PETALS.length] : '#fffdf2';
+        X.strokeStyle = '#3a1a2a';
+        X.lineWidth = 2;
+        X.beginPath();
+        X.ellipse(x, y, 9, 5, age * 0.08 + i, 0, 7);
+        X.fill();
+        X.stroke();
+      }
+  }
+  X.restore();
+}
+
 /** How tall the grass stands before the plane comes near. */
 const GRASS_LOW = 46;
 
@@ -523,6 +625,7 @@ export function drawGrass(it) {
     X.lineTo(bx + 2, -topAt(bx) * 0.55);
     X.stroke();
   }
+  grassGrowth(it, topAt, grown, n);
   if (grown > 0.05) {
     X.globalAlpha = grown * 0.9;
     X.strokeStyle = '#fffdf2';

@@ -281,27 +281,27 @@ function placeFuel(id) {
 const GRASS = [
   [440, 90, 'wall', 0.64],
   [610, 170, 'hill', 0.84],
-  [850, 110, 'pulse', 0.74],
+  [950, 110, 'pulse', 0.74],
   [4420, 230, 'stairs', 0.86],
   [4700, 100, 'pulse', 0.76],
 ];
 
 /**
- * Puts Eden's grass in. A stretch is moved along if a swarm or a serpent stands where it
- * would grow, so that the way over it is always open, and a fuel lamp that would be left
- * inside one is lifted clear of it. Gentle's grass is a little shorter.
+ * Puts Eden's grass in, and lifts clear any fuel lamp that would be left inside a stretch.
+ * Gentle's grass is a little shorter.
  */
 function placeGrass(span) {
   const soft = flightDiff().id === 'gentle' ? 0.85 : 1;
-  for (const [m0, len, mode, share] of GRASS) {
-    let m = m0;
-    const taken = (at) =>
-      game.things.some((it) => {
-        const im = (it.x0 ?? it.x) / M;
-        return (it.k === 'bee' || it.k === 'tree' || it.k === 'rear') && im > at - 110 && im < at + len + 110;
-      });
-    for (let tries = 0; tries < 3 && taken(m); tries++) m += 110;
-    if (taken(m) || m + len > FINISH_M - 120) continue;
+  for (const [m, len, mode, share] of GRASS) {
+    // The grass stands where it was put on every level of difficulty. A swarm that would
+    // hover over it is taken away; if a serpent is there the grass gives way.
+    const over = (it) => {
+      const im = (it.x0 ?? it.x) / M;
+      return im > m - 110 && im < m + len + 110;
+    };
+    if (game.things.some((it) => (it.k === 'tree' || it.k === 'rear') && over(it))) continue;
+    if (m + len > FINISH_M - 120) continue;
+    game.things = game.things.filter((it) => !(it.k === 'bee' && over(it)));
     const h = span * share * soft;
     game.things.push({ k: 'grass', mode, x: m * M, w: len * M, h });
     for (const it of game.things)
@@ -612,14 +612,18 @@ function placeStar(id) {
   game.things.push({ k: 'star', x: STAR_M * M, y: bandY(p), got: 0 });
 }
 
-/** About where the three chests are, in metres: two early and easy, one late and hard. */
+/** About where the three chests are, in metres, when the hazard each belongs to is missing. */
 const TRIO_M = [950, 2200, 4000];
 
 /**
- * A story's three treasure chests. Each sits off the line the blessings draw, so fetching it
- * is a choice. The first two hang in open sky a short way above or below the path. The third
- * is low in the grass just behind a rearing serpent: the plane must clear the serpent's head
- * and dive at once. Finding all three in one flight earns the third star.
+ * A story's three treasure chests. Each sits off the line the blessings draw and belongs to
+ * a hazard, so fetching it is a choice and a small feat, harder each time:
+ *   1  low in the gap between the hill of grass and the grass that sinks and rises: come
+ *      down the far side of the hill, take it, and climb out before the next grass is up
+ *   2  tucked just under the chin of the serpent in the tree: skim beneath its head
+ *   3  low in the grass just behind the last rearing serpent: clear its head and dive at once
+ * Finding all three in one flight earns the third star. `npm run chests` flies many routes
+ * at each one and says what share of them work; run it after moving a chest or a hazard.
  */
 function placeTrio() {
   const bless = game.things.filter((it) => it.k === 'b'),
@@ -646,6 +650,10 @@ function placeTrio() {
         m = (rear.x + speed() * frames - 48) / M;
         y = GY - 150;
       }
+    } else if (n === 0 && trioGap()) {
+      [m, y] = trioGap();
+    } else if (n === 1 && trioTree()) {
+      [m, y] = trioTree();
     } else {
       // The clearest spot near here that is off the path but not far: try a few metres along.
       // The first hangs high and the second low where both are free.
@@ -665,6 +673,40 @@ function placeTrio() {
     return m;
   });
 }
+
+/** Where the first chest goes: [metres, height], low in the gap after the hill of grass. */
+function trioGap() {
+  const grass = game.things.filter((it) => it.k === 'grass').sort((a, b) => a.x - b.x),
+    hill = grass.find((g) => g.mode === 'hill'),
+    next = hill && grass.find((g) => g.x > hill.x);
+  if (!hill || !next) return null;
+  const from = hill.x + hill.w,
+    gap = next.x - from;
+  if (gap < 30 * M || gap > 220 * M) return null;
+  return [(from + gap * TRIO_TUNE.gapAlong) / M, GY - TRIO_TUNE.gapUp];
+}
+
+/** Where the second chest goes: [metres, height], under the chin of the tree serpent nearest half-way. */
+function trioTree() {
+  // A tree with nothing else dangerous close by, so the feat is the serpent and only the serpent.
+  const all = game.things.filter((it) => it.k === 'tree' && it.x / M < 2600),
+    alone = all.filter(
+      (t) =>
+        !game.things.some(
+          (it) =>
+            it !== t && THINGS[it.k]?.bad && it.k !== 'gust' && Math.abs((it.x0 ?? it.x) - t.x) < 200 * M,
+        ),
+    ),
+    trees = alone.length ? alone : all;
+  if (!trees.length) return null;
+  const tree = trees.reduce((a, b) =>
+    Math.abs(b.x / M - TRIO_M[1]) < Math.abs(a.x / M - TRIO_M[1]) ? b : a,
+  );
+  return [(tree.x + TRIO_TUNE.treeBehind) / M, tree.y0 + tree.len + TRIO_TUNE.treeUnder];
+}
+
+/** The numbers that set how hard the first two chests are. See `npm run chests`. */
+const TRIO_TUNE = { gapAlong: 0.55, gapUp: 560, treeBehind: 190, treeUnder: 5 };
 
 let pruneIn = 0; // steps until things far behind the plane are next cleared away
 

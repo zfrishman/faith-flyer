@@ -135,13 +135,14 @@ for (const level of [0, 5, 9]) {
 
     expect(gentle.flying).toBe('gentle');
     expect(gentle.speed).toBeLessThan(steady.speed);
-    expect(gentle.gap).toBeGreaterThan(steady.gap);
+    // (Eden opens with grass that stands in the same place on every level, so its first gap is the same.)
+    if (level > 0) expect(gentle.gap).toBeGreaterThan(steady.gap);
     expect(gentle.hazards).toBeLessThan(steady.hazards);
     expect(gentle.hit).toBeLessThan(steady.hit);
 
     expect(brave.flying).toBe('brave');
     expect(brave.speed).toBeGreaterThan(steady.speed);
-    expect(brave.gap).toBeLessThan(steady.gap);
+    if (level > 0) expect(brave.gap).toBeLessThan(steady.gap);
     expect(brave.hazards).toBeGreaterThan(steady.hazards);
     expect(brave.hit).toBe(steady.hit);
     await game.expectHealthy();
