@@ -6,7 +6,8 @@ import { openCol } from './collection.js';
 import { BLESS_SHARE, G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { FINISH_M, STAR_M, metersOf } from '../flight/world.js';
-import { FUEL_CRIT, FUEL_LOW, pauseGame } from '../flight/run.js';
+import { FUEL_CRIT, FUEL_LOW, pauseGame, useBoost } from '../flight/run.js';
+import { boostMax } from '../flight/plane-stats.js';
 import { takePhoto } from './photo.js';
 import { syncFlyMenu } from './flight-menu.js';
 import { maybeGrabTip } from '../render/launch.js';
@@ -177,8 +178,44 @@ function fuelHud() {
     hh.innerHTML = Array.from({ length: bars }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('');
     hh.setAttribute('aria-label', `Health: ${left} of ${bars}`);
   }
-  hh.classList.toggle('low', left === 2);
+  hh.classList.toggle('low', left === 2 && bars > 3);
   hh.classList.toggle('crit', left <= 1);
+  boostHud();
+}
+
+/**
+ * The boost button: shown in a flight when the plane has an engine, with one flame for each
+ * boost left. It is its own button, so pressing it never counts as a hold to climb.
+ */
+function boostHud() {
+  const b = $('boostbtn'),
+    max = game.st === 'fly' ? boostMax() : 0;
+  b.hidden = !max;
+  if (!max) return;
+  const left = Math.max(0, game.P.charges | 0),
+    key = max + ':' + left;
+  if (b.dataset.n !== key) {
+    b.dataset.n = key;
+    b.querySelector('span').innerHTML = Array.from(
+      { length: max },
+      (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`,
+    ).join('');
+    b.setAttribute('aria-label', `Boost: ${left} left`);
+  }
+  b.classList.toggle('empty', !left);
+  b.classList.toggle('going', game.P.boost > 0);
+}
+
+/** Attaches the boost button and its key (B or Shift) once. */
+export function wireBoost() {
+  $('boostbtn').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    useBoost();
+  });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'b' || e.key === 'B' || e.key === 'Shift') useBoost();
+  });
 }
 
 /** The Sound button says in a picture and a word whether sound is on. */

@@ -6,11 +6,14 @@ import { test, expect } from '@playwright/test';
 const M = 8; // world pixels per metre (data/constants.js)
 const SAVE = {
   open: 9,
+  owned: 6, // a plane of the third tier, which every story accepts
+  fly: 0,
   hint: true,
   fuelTip: true,
   grabTip: true,
   holdTip: true,
   muted: true,
+  eco: 2,
   tips: { snake: true, bolt: true, heat: true, heal: true },
 };
 
@@ -130,7 +133,7 @@ for (const level of [0, 5, 9]) {
     // nothing else: a level of difficulty never changes how the plane flies.
     expect(steady.speed).toBeCloseTo(steady.baseSpeed * 1.15 + 4.5, 10);
     expect(steady.hit).toBe(2); // bars a serpent costs
-    expect(steady.bars).toBe(5);
+    expect(steady.bars).toBe(2); // a plane with no armor
     // Eden places its hazards by hand; every other story's first gap is the record's hazGap,
     // stretched by the calm opening scene (LEVEL_SHAPE[0] in flight/world.js).
     if (level > 0) expect(steady.gap).toBeCloseTo(steady.baseGap * 1.3, 6);
@@ -140,7 +143,7 @@ for (const level of [0, 5, 9]) {
     // (Eden opens with grass that stands in the same place on both levels, so its first gap is the same.)
     if (level > 0) expect(brave.gap).toBeLessThan(steady.gap);
     expect(brave.hazards).toBeGreaterThan(steady.hazards);
-    expect(brave.bars).toBe(3);
+    expect(brave.bars).toBe(1);
     expect(brave.hitCost).toBeGreaterThan(steady.hitCost);
     await game.expectHealthy();
   });
@@ -250,28 +253,28 @@ test('changing the level during a flight does not change that flight', async ({ 
   expect(r.after.speed).toBeCloseTo(r.before.speed, 6);
   expect(r.next.flying).toBe('brave');
   expect(r.next.speed).toBeCloseTo(r.before.speed, 6);
-  expect(r.next.bars).toBe(3);
+  expect(r.next.bars).toBe(1);
   await game.expectHealthy();
 });
 
 test('a Brave finish is a gold medal, pays about half as much again, and is never lowered', async ({
   page,
 }) => {
-  const game = await openGame(page, { muted: true, hint: true });
+  const game = await openGame(page, { muted: true, eco: 2, hint: true });
   await page.evaluate(() => window.setDifficulty('brave'));
   expect(await finishLevel(page, 0)).toBe('win');
   expect((await medals(page))[0]).toBe(3);
-  // Steady pays 108 for the same flight (100 for distance and the prize of 8), plus whatever
+  // Steady pays 65 for the same flight (50 for distance and the prize of 15), plus whatever
   // blessings lie on the way to the gate; Brave pays half as much again for each.
   const brave = await page.evaluate(() => window.FF.g().b);
-  expect(brave).toBeGreaterThanOrEqual(162);
+  expect(brave).toBeGreaterThanOrEqual(97);
   // Progress is shared: the next story is open whatever the level.
   expect(await page.evaluate(() => window.FF.g().open)).toBe(1);
 
   await page.evaluate(() => window.setDifficulty('steady'));
   expect(await finishLevel(page, 0)).toBe('win');
   const steady = (await page.evaluate(() => window.FF.g().b)) - brave;
-  expect(steady).toBeGreaterThanOrEqual(108);
+  expect(steady).toBeGreaterThanOrEqual(65);
   expect(brave / steady).toBeGreaterThan(1.4);
   expect(brave / steady).toBeLessThan(1.6);
   expect(await finishLevel(page, 1)).toBe('win');
@@ -288,6 +291,7 @@ test('stories finished before there were levels count as finished on Steady', as
   // An old save: three stories finished, the fourth open, the last one finished too.
   const game = await openGame(page, {
     muted: true,
+    eco: 2,
     hint: true,
     open: 3,
     stories: ['eden', 'noah', 'abr', 'beth'],
@@ -310,6 +314,7 @@ test('stories finished before there were levels count as finished on Steady', as
 test('a save from when there were three levels keeps what was won on Gentle, as Steady', async ({ page }) => {
   const game = await openGame(page, {
     muted: true,
+    eco: 2,
     hint: true,
     open: 2,
     diff: 'gentle',

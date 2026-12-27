@@ -3,10 +3,10 @@ import { game } from './state.js';
 import { $, X, flightTop, vOff, vScale, worldW } from './view.js';
 import { GY } from '../data/constants.js';
 import { G, save } from './save.js';
-import { ensureWorld } from '../flight/world.js';
+import { dangerSpan, ensureWorld } from '../flight/world.js';
 import { hpSize } from '../flight/plane-stats.js';
 import { hud, show } from '../ui/hud.js';
-import { hurt, launchFrom, stormMode } from '../flight/run.js';
+import { hurt, launchFrom, stormMode, useBoost } from '../flight/run.js';
 import { PLANES } from '../data/planes.js';
 import { FEELGAMES, drawFeelScreen, feelGo, showFeelPick } from '../minigames/feel.js';
 import { draw, publish, update } from '../flight/scene.js';
@@ -126,6 +126,14 @@ export function startDevHooks() {
       },
       mode(it) {
         return it && it.k === 'storm' ? stormMode(it) : '';
+      },
+      /** The heights hazard `it` can reach, as [top, bottom]. */
+      span(it) {
+        return dangerSpan(it);
+      },
+      /** Presses the boost button. */
+      boost() {
+        return useBoost();
       },
       setT(n) {
         game.t = n;

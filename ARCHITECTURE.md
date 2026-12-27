@@ -109,6 +109,25 @@ On Steady the casual bot should finish the first story within about three flight
 more than about six for any story. `npm run check:live` exercises the published site,
 including offline play.
 
+## Planes, parts and prices
+
+- **Every plane cruises at the same speed, starts with the same tank and is drawn the same
+  length** (`PLANE_W` in `render/plane.js`, which is also what hazards are tested against). A
+  level is the same distance and time for all of them.
+- **Planes come in four tiers** (`tierOf` in `data/planes.js`). Within a tier they differ in
+  character only: an even plane, a climber and a diver, each as able as the others.
+- **Parts are shared by all planes**, and a plane of tier N can use level N of a part
+  (`tierCap`; the flight reads a part's level through `part()` in `flight/plane-stats.js`). So a
+  stronger plane always carries what a lesser one can, and more. The parts: Armor (one health
+  bar a level, from two), Tank, Wings (sharper climb and dive, steadier in wind), Magnet, and
+  Engine (boosts; the Glider has none).
+- **One price ladder**: a part of tier N costs 100, 200, 400 or 800; the plane that opens a tier
+  costs four times that, the others in it once. What a flight pays follows the same ladder
+  (`blessingValue` in `flight/world.js`): about one part of the story's tier for a good flight.
+- **Stories 7 to 9 ask for a plane of the second tier and story 10 for the third**
+  (`tierNeeded` in `data/levels.js`); the map shows the plane needed.
+- **The boost** (`useBoost` in `flight/run.js`) is never needed to finish a story.
+
 ## Difficulty
 
 The player picks Steady (the normal game) or Brave (the hard one) on the home screen, at any
@@ -117,7 +136,7 @@ costs, never in how the plane flies: speed, climb and fuel are the same on both,
 not a way to get a faster plane. Those come from the Workshop.
 
 - **A level is one record in `data/difficulty.js`**: its name, picture, medal (2 gold stars, 3 gold stars rimmed with fire)
-  and what it changes: `hazGap` (more hazards), `bars` (health), `hitCost` (blessings lost to a
+  and what it changes: `hazGap` (more hazards), `barsLess` (health), `hitCost` (blessings lost to a
   bump), `wind`, `blessings` and `extras` (a story's own hard-level hazards). Steady is the game
   as tuned everywhere else.
 - **A flight keeps the level it started on.** `startRun` calls `latchDifficulty()`

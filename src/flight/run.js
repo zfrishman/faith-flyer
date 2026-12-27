@@ -3,20 +3,25 @@ import { useLevelArt } from '../core/assets.js';
 import { game } from '../core/state.js';
 import { $, bandY, flightTop, vScale, worldW } from '../core/view.js';
 import { GY, LEVEL_M } from '../data/constants.js';
-import { LAST_LEVEL, LEVELS } from '../data/levels.js';
+import { LAST_LEVEL, LEVELS, tierNeeded } from '../data/levels.js';
 import { paintIco } from '../render/item-icons.js';
 import { itemById } from '../data/items.js';
 import { ALL_T, AREAS } from '../data/collections.js';
-import { PCOST, PLANES, SHOP_LAST, TRACKS, capOf, costOf } from '../data/planes.js';
+import { PCOST, PLANES, SHOP_LAST, TRACKS, costOf, tierCap, tierOf, tierPlane } from '../data/planes.js';
 import { buyPlane, buyUp } from '../ui/shop.js';
 import { STORIES } from '../data/stories.js';
-import { BLESS_SHARE, G, fliesLike, save } from '../core/save.js';
+import { BLESS_SHARE, G, planeFits, save } from '../core/save.js';
 import { SFX, ac, tone } from '../core/audio.js';
-import { ensureWorld, metersOf } from './world.js';
+import { blessingValue, ensureWorld, metersOf } from './world.js';
 import { gameUnlocked } from './collectibles.js';
 import {
+  boostMax,
+  climbShare,
   collectR,
+  diveShare,
   flightDiff,
+  flying,
+  smashing,
   fuelR,
   fuelUse,
   hitBars,
@@ -26,7 +31,6 @@ import {
   speed,
   tankSize,
 } from './plane-stats.js';
-import { planeBase } from '../data/planes.js';
 import { hud, show, toast } from '../ui/hud.js';
 import { burstAt, plusAt } from '../render/pickups.js';
 import { maybeGrabTip } from '../render/launch.js';
@@ -35,6 +39,11 @@ import { openFlightMenu } from '../ui/flight-menu.js';
 import { menuBar } from '../ui/menu-nav.js';
 export function startLevel(i) {
   if (i > G.open || i > LAST_LEVEL) return;
+  // The later stories ask for a stronger plane (data/levels.js).
+  if (!planeFits(i)) {
+    toast(`${LEVELS[i].n} needs a stronger plane: the ${PLANES[tierPlane(tierNeeded(i))].name}`, 2600);
+    return;
+  }
   game.cur = i;
   startRun();
 }
@@ -61,6 +70,7 @@ export function startRun() {
     fuelMax: tank,
     hp,
     hpMax: hp,
+    charges: boostMax(),
     inv: 0,
     shake: 0,
     flash: 0,
@@ -121,7 +131,7 @@ export function pullOf(a) {
 }
 export function launchPower(dist) {
   const pull = Math.min(1, Math.max(0, dist) / 260),
-    mult = 1 + (G.up.launch || 0) * 0.16 + fliesLike(G.fly) * 0.02;
+    mult = 1;
   return (8.4 + pull * 10) * mult;
 }
 export function launchFrom(a) {
@@ -146,9 +156,26 @@ const FEEL = {
   diveSpeed: 0.13, // forward speed gained per unit of descent (and lost per unit of climb)
   tilt: 0.62, // how much of the true flight angle the picture leans
 };
+/** A boost from the plane's own engine: shorter than a rainbow's, and the player chooses when. */
+const BOOST = { seconds: 1.8 };
+
+/**
+ * Spends one of the plane's boosts, if it has one and is not already boosting. Never needed
+ * to finish a story: it is there for the fun of it, and for a tight spot.
+ */
+export function useBoost() {
+  const P = game.P;
+  if (game.st !== 'fly' || !P || !(P.charges > 0) || P.boost > 0 || P.fuel <= 0 || P.hp <= 0) return false;
+  P.charges--;
+  P.boost = BOOST.seconds;
+  P.flash = 0.2;
+  SFX.win();
+  return true;
+}
+
 // The one power-up: flying through a rainbow. For `seconds` the plane is `speed` faster and
 // burns no fuel, and it leaves a trail in the rainbow's colours.
-const RAINBOW = { seconds: 3.2, speed: 2.4, bless: 6 };
+const RAINBOW = { seconds: 3.2, speed: 2.4, bless: 3 };
 const RAINBOW_COLOURS = ['#e86b6b', '#f0c14a', '#7ec87a', '#6aa4e0', '#b48ad4'];
 let trailIn = 0,
   trailN = 0;
@@ -189,8 +216,7 @@ const HEAT_FUEL_DRAIN = 4;
 
 /** How fast the plane in use sinks, in units a step, with fuel in the tank and no finger down. */
 export function poweredSink() {
-  const base = planeBase(fliesLike(G.fly));
-  return Math.max(base.glideFloor || 5.2, base.glide - (G.up.wings || 0) * 0.4) * FEEL.sink;
+  return flying().glide * diveShare() * FEEL.sink;
 }
 
 export function step(k, dt) {
@@ -202,17 +228,8 @@ export function step(k, dt) {
     const spd = speed() + (game.P.boost > 0 ? RAINBOW.speed : 0) + game.P.vy * FEEL.diveSpeed;
     game.P.vx += (spd - game.P.vx) * 0.08 * k;
   } else game.P.vx += (3.2 - game.P.vx) * 0.035 * k;
-  // Up and down keep step with the level of difficulty's speed, so a faster game steers as
-  // sharply across the screen as a slower one.
-  const pace = flightDiff().speed;
   const hpF = game.P.hpMax ? Math.max(0, Math.min(1, game.P.hp / game.P.hpMax)) : 1;
-  const base = planeBase(fliesLike(G.fly)),
-    wingN = G.up.wings || 0;
-  const target = climbing
-    ? -FEEL.climb * pace
-    : powered
-      ? poweredSink() * pace
-      : Math.max(1.2, (base.deadGlide || 2.35) - wingN * 0.08);
+  const target = climbing ? -FEEL.climb * climbShare() : powered ? poweredSink() : 2.35;
   const steer = game.P.wobT > 0 ? 0.42 : 1;
   game.P.vy += (target - game.P.vy) * (climbing ? FEEL.climbEase : powered ? FEEL.sinkEase : 0.1) * k * steer;
   const vmax = powered ? 16 : 2.6;
@@ -381,7 +398,7 @@ export function hurt(kind) {
     c: '#f6e2a8',
   });
   // A hit knocks a few of this flight's blessings loose: enough to notice, never a debt.
-  const lost = Math.min(flightDiff().hitCost || HIT_COST, game.runB);
+  const lost = Math.min((flightDiff().hitCost || HIT_COST) * blessingValue(game.cur), game.runB);
   game.runB -= lost;
   if (lost) burstAt(game.P.x, game.P.y, 5, 1);
   // A bump shakes loose a star that is being carried (three chests, once found, are kept).
@@ -406,6 +423,13 @@ function checkHazards() {
     if (P.inv > 0 || !T.touch) continue;
     const why = touches(T, it, P);
     if (why) {
+      // A top-tier plane in a boost knocks a small hazard aside and takes no harm.
+      if (smashing() && hitBars(why) === 1) {
+        P.inv = 0.5;
+        burstAt(P.x, P.y, 8, 0);
+        SFX.pop();
+        return;
+      }
       hurt(why);
       return;
     }
@@ -592,7 +616,7 @@ export function pickup(it) {
     toast(mended ? '+1 health!' : 'Health is full!');
     burstAt(it.x, it.y, 10, 0);
   } else if (it.k === 'a') {
-    game.runB += pay(it.rare ? 15 : 10);
+    game.runB += pay((it.rare ? 5 : 3) * blessingValue(game.cur));
     if (it.rare) {
       SFX.rare();
       toast('⭐ Rare!');
@@ -604,7 +628,7 @@ export function pickup(it) {
       if (!it.rare) toast('You found ' + it.pair + '!');
     }
   } else if (it.k === 't') {
-    game.runB += pay(it.rare ? 12 : 8);
+    game.runB += pay((it.rare ? 5 : 3) * blessingValue(game.cur));
     const meta = ALL_T.find((t) => t.id === it.id);
     const first = !G.found.t.includes(it.id);
     if (first) {
@@ -647,8 +671,10 @@ export function pickup(it) {
     burstAt(it.x, it.y, 8, 0);
     toast('Magnet! Blessings come to you!');
   } else if (it.k === 'rain') {
-    game.runB += pay(RAINBOW.bless);
+    game.runB += pay(RAINBOW.bless * blessingValue(game.cur));
     game.P.boost = RAINBOW.seconds;
+    // A rainbow also gives back one of the plane's own boosts.
+    game.P.charges = Math.min(boostMax(), (game.P.charges || 0) + 1);
     game.P.vy -= 1.2;
     SFX.win();
     toast('Rainbow boost!');
@@ -698,10 +724,13 @@ export function pickup(it) {
       );
   }
 }
-/** Blessings paid for distance alone: one for every 50 metres flown. */
+/** Blessings paid for distance alone: one blessing's worth for every 100 metres flown. */
 export function distanceBonus(meters) {
-  return Math.floor(meters / 50);
+  return Math.floor(meters / 100) * blessingValue(game.cur);
 }
+
+/** What reaching the gate adds: fifteen blessings' worth. */
+export const gatePrize = () => 15 * blessingValue(game.cur);
 
 // What the Flight Report shows; kept so the report can be redrawn after a purchase.
 let report = null;
@@ -719,11 +748,19 @@ function endRun() {
   const distB = pay(distanceBonus(m));
   game.runB += distB;
   G.b += game.runB;
+  // The first flight that falls short always leaves enough for the first Plane Armor: a
+  // bare plane has two health bars, and the way on is to buy the third.
+  let gift = 0;
+  if (!G.starter) {
+    G.starter = true;
+    if (!G.up.armor) gift = Math.max(0, costOf('armor', 0) - G.b);
+    G.b += gift;
+  }
   const rec = m > (G.lb[game.cur] || 0);
   if (rec) G.lb[game.cur] = m;
   if (m > G.best) G.best = m;
   save();
-  report = { m, distB, rec, earned: game.runB, glided: game.P.fuel > 0 && game.P.hp > 0 };
+  report = { m, distB, rec, gift, earned: game.runB, glided: game.P.fuel > 0 && game.P.hp > 0 };
   if (rec) SFX.best();
   else SFX.land();
   showReport();
@@ -732,8 +769,9 @@ function endRun() {
 function showReport() {
   const { m, distB, rec, earned, glided } = report;
   // One piece of advice at most: a child reads one line, not three.
-  const advice =
-    game.P.hp <= 0
+  const advice = report.gift
+    ? `A gift to get you started: +${report.gift} ✨. Get Plane Armor for one more health bar!`
+    : game.P.hp <= 0
       ? 'Your plane needs a rest! Upgrade Plane Armor to fly farther.'
       : game.P.fuel <= 0
         ? 'The tank ran dry. Grab the glowing lamps next time.'
@@ -771,7 +809,7 @@ function nextGoal() {
   let best = null;
   for (const tr of TRACKS) {
     const lv = G.up[tr.k],
-      cap = capOf(tr.k);
+      cap = tierCap(tr.k, tierOf(G.owned | 0)); // only what the best plane bought can carry
     if (lv >= cap) continue;
     const c = costOf(tr.k, lv);
     if (!best || c < best.cost)

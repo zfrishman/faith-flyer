@@ -18,7 +18,7 @@ import { PLANES } from '../data/planes.js';
 import { paintIco } from '../render/item-icons.js';
 import { SFX } from '../core/audio.js';
 import { show } from '../ui/hud.js';
-import { distanceBonus } from './run.js';
+import { distanceBonus, gatePrize } from './run.js';
 import { gameUnlocked } from './collectibles.js';
 import { flightDiff, pay } from './plane-stats.js';
 
@@ -36,7 +36,7 @@ export function startCut() {
   if (m > G.best) G.best = m;
   // A finish pays everything a crash at the same spot would (pickups and distance) plus the
   // level's prize, so reaching the gate is never worth less than falling short of it.
-  game.winB = game.runB + pay(8 + game.cur * 5 + distanceBonus(m));
+  game.winB = game.runB + pay(gatePrize() + distanceBonus(m));
   G.b += game.winB;
   game.runB = 0;
   game.opened = game.cur < LAST_LEVEL && (G.open | 0) <= game.cur ? game.cur + 1 : -1;

@@ -780,3 +780,17 @@
     font-size: 15px;
   }
 }
+
+/* A story that asks for a stronger plane shows that plane. */
+#map .stopneed {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.05;
+}
+#map .stopneed img {
+  height: 1.7em;
+}
+#map .mapstop.short .stoppic img {
+  filter: saturate(0.55);
+}

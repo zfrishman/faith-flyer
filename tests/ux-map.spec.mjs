@@ -5,7 +5,7 @@
 // for a finger, locked places say what opens them, and after a finish the plane flies on.
 import { test, expect } from '@playwright/test';
 
-const BASE = { hint: true, fuelTip: true, grabTip: true, holdTip: true, muted: true };
+const BASE = { hint: true, fuelTip: true, grabTip: true, holdTip: true, muted: true, eco: 2 };
 const SAVES = {
   'a new player': { ...BASE, open: 0 },
   'mid-game': {

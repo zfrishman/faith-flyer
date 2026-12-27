@@ -1,5 +1,17 @@
 import { $ } from '../core/view.js';
-import { PCOST, PLANES, SHOP_LAST, TRACKS, capOf, costOf, planeBase } from '../data/planes.js';
+import {
+  PCOST,
+  PLANES,
+  SHOP_LAST,
+  TRACKS,
+  capOf,
+  costOf,
+  planeBase,
+  tierCap,
+  tierFor,
+  tierOf,
+  tierPlane,
+} from '../data/planes.js';
 import { LEVELS } from '../data/levels.js';
 import { CHARIOT_STARS, G, fliesLike, ownsPlane, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
@@ -20,9 +32,12 @@ export function shopFly() {
  * Buys the next step of an upgrade. Returns true if it was bought. The Workshop is shown
  * afterwards unless `stay` is set (the Flight Report buys in place).
  */
+/** The highest level of part `k` the best plane bought can carry. */
+const ownCap = (k) => tierCap(k, tierOf(G.owned | 0));
+
 export function buyUp(k, stay) {
   const lv = G.up[k],
-    cap = capOf(k);
+    cap = ownCap(k);
   if (lv >= cap) return false;
   const c = costOf(k, lv);
   if (G.b < c) return false;
@@ -49,87 +64,54 @@ export function buyPlane(then) {
   showReveal(prev, typeof then === 'function' ? then : openShop);
 }
 
-function planeStat(i) {
-  const b = planeBase(fliesLike(i));
+// What a child sees of a plane: five rows of pips, not numbers. Each row is one thing the
+// plane can do, counted the way the flight counts it (flight/plane-stats.js).
+const UP_ICON = { armor: '🛡️', fuel: '⛽', engine: '🔥', wings: '🪶', magnet: '🧲' };
+
+/** How plane `i` flies with the parts it can carry: health bars, climb, dive, fuel, boosts. */
+function flyingAs(i) {
+  const b = planeBase(fliesLike(i)),
+    lv = (k) => Math.min(G.up[k] || 0, tierCap(k, b.tier));
   return {
-    speed: b.speed.toFixed(1),
-    glide: b.glide.toFixed(1),
-    fuel: b.fuel,
-    hearts: b.hearts,
+    name: b.word,
+    tier: b.tier,
+    hearts: 2 + lv('armor'),
+    climb: Math.round(b.climb * (1 + lv('wings') * 0.05) * 5),
+    dive: Math.round(b.dive * (1 + lv('wings') * 0.05) * 5),
+    fuel: 1 + lv('fuel'),
+    boost: b.tier >= 2 ? 1 + lv('engine') : 0,
   };
+}
+
+const STAT_ROWS = [
+  ['❤️', 'Health', 'hearts', 6, 'he'],
+  ['⬆️', 'Climb', 'climb', 7, 'sp'],
+  ['⬇️', 'Dive', 'dive', 7, 'gl'],
+  ['⛽', 'Fuel', 'fuel', 5, 'fu'],
+  ['🔥', 'Boost', 'boost', 4, 'bo'],
+];
+
+function statBars(i) {
+  const f = flyingAs(i);
+  return STAT_ROWS.map(([ico, name, k, max, cls]) => {
+    const pct = Math.round((100 * Math.min(max, f[k])) / max);
+    return `<div class="stat" data-stat="${k}" data-n="${f[k]}"><i>${ico}</i><span>${name}</span><div class="statbar ${cls}" role="img" aria-label="${name} ${f[k]} of ${max}"><div style="width:${pct}%"></div></div></div>`;
+  }).join('');
 }
 
 function showReveal(prev, then) {
   const A = PLANES[prev],
     B = PLANES[G.fly],
-    a = planeStat(prev),
-    b = planeStat(G.fly);
-  const bar = (n, x, y, max) =>
-    `<p style="margin:.35em 0 .1em;text-align:left">${n} <b>${x}</b> → <b>${y}</b></p><div class="bar"><div style="width:${Math.max(6, Math.min(100, (y / max) * 100))}%"></div></div>`;
+    a = flyingAs(prev),
+    b = flyingAs(G.fly);
+  const news =
+    b.tier > a.tier
+      ? `<p class="tiernew"><b>A stronger plane!</b> It can carry better parts${a.tier === 1 ? ', and it has an engine: press 🔥 to boost' : ''}.</p>`
+      : `<p class="tiernew">A <b>${b.name}</b>: ${b.name === 'Climber' ? 'quick to rise, slow to drop' : b.name === 'Diver' ? 'quick to drop, slow to rise' : 'even up and down'}.</p>`;
   $('notec').innerHTML =
-    `<h2>${B.name}</h2><img alt="" src="${B.src}" style="height:92px"><p style="font-size:18px">Was ${A.name}</p>${bar('Top speed', a.speed, b.speed, Math.max(14, +b.speed + 0.4))}${bar('Glide sink', a.glide, b.glide, 10)}${bar('Fuel', a.fuel, b.fuel, Math.max(180, b.fuel))}${bar('Hearts', a.hearts, b.hearts, Math.max(160, b.hearts))}<button class="g" type="button" id="revealok">Nice!</button>`;
+    `<h2>${B.name}</h2><img alt="" src="${B.src}" style="height:92px"><p style="font-size:18px">Was ${A.name}</p>${news}<div class="revealstats">${statBars(G.fly | 0)}</div><button class="g" type="button" id="revealok">Nice!</button>`;
   $('revealok').onclick = () => then();
   show('note');
-}
-
-// What a child sees of a plane: four bars, not four numbers. Each bar runs from the weakest
-// plane with no upgrades to the strongest with every upgrade, so buying anything moves one.
-const UP_ICON = { armor: '🛡️', fuel: '⛽', engine: '⚙️', wings: '🪶', magnet: '🧲', launch: '🏹' };
-// The same sums as flight/plane-stats.js and step() in flight/run.js; keep them in step.
-const WING_STEP = 0.4,
-  ENGINE_STEP = 0.7,
-  TANK_STEP = 40,
-  ARMOR_STEP = 10;
-
-/** How plane `i` flies with the player's upgrades. `sink` is how fast it falls: less is better. */
-function flying(i, up) {
-  const b = planeBase(fliesLike(i));
-  return {
-    speed: b.speed + up.engine * ENGINE_STEP,
-    sink: Math.max(b.glideFloor || 5.2, b.glide - up.wings * WING_STEP),
-    fuel: b.fuel + up.fuel * TANK_STEP,
-    hearts: b.hearts + up.armor * ARMOR_STEP,
-  };
-}
-
-let statRange = null;
-function ranges() {
-  if (statRange) return statRange;
-  const none = { engine: 0, wings: 0, fuel: 0, armor: 0 },
-    all = { engine: capOf('engine'), wings: capOf('wings'), fuel: capOf('fuel'), armor: capOf('armor') };
-  const every = PLANES.slice(0, SHOP_LAST + 1).flatMap((_, i) => {
-    const b = planeBase(i);
-    const at = (up) => ({
-      speed: b.speed + up.engine * ENGINE_STEP,
-      sink: Math.max(b.glideFloor || 5.2, b.glide - up.wings * WING_STEP),
-      fuel: b.fuel + up.fuel * TANK_STEP,
-      hearts: b.hearts + up.armor * ARMOR_STEP,
-    });
-    return [at(none), at(all)];
-  });
-  statRange = {};
-  for (const k of ['speed', 'sink', 'fuel', 'hearts']) {
-    const v = every.map((f) => f[k]);
-    statRange[k] = [Math.min(...v), Math.max(...v)];
-  }
-  return statRange;
-}
-
-function statBars(i) {
-  const f = flying(i, G.up),
-    r = ranges();
-  const row = (ico, name, k, cls, lessIsMore) => {
-    let t = (f[k] - r[k][0]) / (r[k][1] - r[k][0] || 1);
-    if (lessIsMore) t = 1 - t;
-    const pct = Math.round(10 + 90 * Math.max(0, Math.min(1, t)));
-    return `<div class="stat" data-stat="${k}"><i>${ico}</i><span>${name}</span><div class="statbar ${cls}" role="img" aria-label="${name} ${pct} out of 100"><div style="width:${pct}%"></div></div></div>`;
-  };
-  return (
-    row('⚡', 'Speed', 'speed', 'sp') +
-    row('🪶', 'Glide', 'sink', 'gl', true) +
-    row('⛽', 'Fuel', 'fuel', 'fu') +
-    row('❤️', 'Hearts', 'hearts', 'he')
-  );
 }
 
 let planeNote = '';
@@ -169,16 +151,25 @@ function upgradeTile(tr) {
   const lv = G.up[tr.k],
     cap = capOf(tr.k),
     maxed = lv >= cap,
+    // The next level may be more than the best plane bought can carry: then the tile shows
+    // the plane that can, instead of a price.
+    locked = !maxed && lv >= ownCap(tr.k),
     c = maxed ? 0 : costOf(tr.k, lv),
-    can = !maxed && G.b >= c,
-    soon = !maxed && !can && G.b >= c * 0.6;
-  const pips = Array.from({ length: cap }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
+    can = !maxed && !locked && G.b >= c,
+    soon = !maxed && !locked && !can && G.b >= c * 0.6;
+  const pips = Array.from(
+    { length: cap },
+    (_, i) => `<i class="${i < lv ? 'on' : i >= ownCap(tr.k) ? 'shut' : ''}"></i>`,
+  ).join('');
+  const opener = PLANES[tierPlane(tierFor(tr.k, lv + 1))];
   const buy = maxed
     ? '<span class="upgmax">★ All done!</span>'
-    : can
-      ? `<button class="g" type="button" data-up="${tr.k}" aria-label="Get ${tr.n} for ${c} blessings">Get · ${c} ✨</button>`
-      : `<button type="button" disabled aria-label="${tr.n} costs ${c} blessings">${soon ? 'Almost! ' : ''}${c} ✨</button>`;
-  return `<div class="upg ${maxed ? 'max' : can ? 'can' : soon ? 'soon' : 'cant'}" data-track="${tr.k}"><div class="upgtop"><i>${UP_ICON[tr.k] || '⭐'}</i><div><b>${tr.n}</b><span>${tr.d}</span></div></div><div class="pipbar" role="img" aria-label="Level ${lv} of ${cap}">${pips}</div>${buy}</div>`;
+    : locked
+      ? `<span class="upglock" role="img" aria-label="Needs the ${opener.name}"><img alt="" src="${opener.src}"><small>Needs the ${opener.name}</small></span>`
+      : can
+        ? `<button class="g" type="button" data-up="${tr.k}" aria-label="Get ${tr.n} for ${c} blessings">Get · ${c} ✨</button>`
+        : `<button type="button" disabled aria-label="${tr.n} costs ${c} blessings">${soon ? 'Almost! ' : ''}${c} ✨</button>`;
+  return `<div class="upg ${maxed ? 'max' : locked ? 'locked' : can ? 'can' : soon ? 'soon' : 'cant'}" data-track="${tr.k}"><div class="upgtop"><i>${UP_ICON[tr.k] || '⭐'}</i><div><b>${tr.n}</b><span>${tr.d}</span></div></div><div class="pipbar" role="img" aria-label="Level ${lv} of ${cap}">${pips}</div>${buy}</div>`;
 }
 
 /** The next plane in line: the Workshop's big prize, always in view. */

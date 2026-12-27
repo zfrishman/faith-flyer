@@ -70,7 +70,7 @@ test('each hazard hits, pushes or spares the plane as its record says', async ({
 
 test('every kind the levels place has a record', async ({ page }) => {
   await page.addInitScript(() =>
-    localStorage.setItem('ff', JSON.stringify({ open: 9, muted: true, hint: true, grabTip: true })),
+    localStorage.setItem('ff', JSON.stringify({ open: 9, muted: true, eco: 2, hint: true, grabTip: true })),
   );
   await page.goto('/?playtest&nosw');
   await page.waitForFunction(() => window.FF);

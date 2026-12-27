@@ -51,7 +51,7 @@ const PLANE_SCALE = 0.8;
 function planeVis() {
   // On a tablet the plane is drawn a fifth larger than its listed size allows for, so it is
   // not lost on the big screen; on a phone it is enlarged further, below, to stay readable.
-  if (Math.min(W, H) >= 700) return 1.2;
+  if (Math.min(W, H) >= 700) return 1.35;
   const screen = 136 * vScale();
   return Math.max(1, Math.min(2.4, 82 / Math.max(8, screen)));
 }
@@ -62,8 +62,7 @@ function planeVis() {
  * whatever the plane and whatever the size of the screen.
  */
 export function planeHalfLength() {
-  const plane = PLANES[G.fly | 0] || PLANES[0];
-  return ((plane.size || DEFAULT_SIZE).w * PLANE_SCALE * planeVis()) / 2;
+  return (PLANE_W * PLANE_SCALE * planeVis()) / 2;
 }
 
 export function drawPlaneShadow() {
@@ -79,7 +78,8 @@ export function drawPlaneShadow() {
   X.restore();
 }
 
-const DEFAULT_SIZE = { w: 136 };
+/** Every plane's picture is drawn this wide, whatever its shape: one length for all, and the length hazards are tested against. */
+const PLANE_W = 200;
 
 // Every plane wears a cream edge, like a sticker, so it stands clear of whatever is painted
 // behind it: sand, sheep, a crowd. A pale plane has a thin dark edge inside that as well.
@@ -154,13 +154,8 @@ export function drawPlane() {
     X.shadowOffsetY = 0;
     spinProp(150, 70);
   } else {
-    const size = plane.size || DEFAULT_SIZE;
-    let w = size.w,
+    const w = PLANE_W,
       h = (w * im.height) / Math.max(1, im.width);
-    if (size.minH && h < size.minH) {
-      w *= size.minH / h;
-      h = size.minH;
-    }
     X.drawImage(outlined(im, plane.outline), -w * 0.5, -h * 0.5, w, h);
     X.shadowBlur = 0;
     X.shadowOffsetY = 0;

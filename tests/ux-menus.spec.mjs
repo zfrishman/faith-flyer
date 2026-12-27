@@ -3,7 +3,16 @@
 // an eye need (big enough, far enough apart, on the screen), not only that nothing broke.
 import { test, expect } from '@playwright/test';
 
-const MID_GAME = { open: 4, b: 180, hint: true, grabTip: true, fuelTip: true, holdTip: true, muted: true };
+const MID_GAME = {
+  open: 4,
+  b: 180,
+  hint: true,
+  grabTip: true,
+  fuelTip: true,
+  holdTip: true,
+  muted: true,
+  eco: 2,
+};
 const PHONE_SMALL = { width: 667, height: 375 };
 const TABLET = { width: 1024, height: 768 };
 
@@ -123,9 +132,9 @@ for (const [device, viewport] of [
     test('the Workshop shows every upgrade, the next plane and Fly! without scrolling', async ({ page }) => {
       const game = await openGame(page);
       await page.evaluate(() => window.openShop());
-      await expect(page.locator('#ups .upg')).toHaveCount(6);
+      await expect(page.locator('#ups .upg')).toHaveCount(5);
       await expect(page.locator('#history')).toBeHidden();
-      for (const sel of ['#shopfly', '#planebuybtn', '#ups .upg >> nth=5', '#shop [data-go=home]'])
+      for (const sel of ['#shopfly', '#planebuybtn', '#ups .upg >> nth=4', '#shop [data-go=home]'])
         await expect(page.locator(sel)).toBeInViewport({ ratio: 1 });
       expect(await scrollNeeded(page, '#shop')).toBe(0);
       expect(await fingerProblems(page, '#shop')).toEqual([]);
@@ -190,20 +199,25 @@ for (const [device, viewport] of [
 test('an upgrade the player can afford has a Get button; one they cannot is switched off', async ({
   page,
 }) => {
-  const game = await openGame(page, { ...MID_GAME, b: 20 });
+  const game = await openGame(page, { ...MID_GAME, b: 170 });
   await page.evaluate(() => window.openShop());
   const tile = (k) => page.locator(`#ups .upg[data-track="${k}"]`);
   await expect(tile('fuel')).toHaveClass(/can/);
-  await expect(tile('fuel').locator('button')).toHaveText('Get · 14 ✨');
-  await expect(tile('engine').locator('button')).toBeDisabled();
-  await expect(tile('engine').locator('button')).toHaveText('Almost! 24 ✨');
-  await expect(page.locator('#planebuybtn')).toHaveCount(0); // 36 is out of reach: a bar instead
-  await expect(page.locator('#planebuy .need')).toHaveText('20 / 36 ✨');
+  await expect(tile('fuel').locator('button')).toHaveText('Get · 100 ✨');
+  // The Glider has no engine: the tile shows the plane that does, not a price.
+  await expect(tile('engine')).toHaveClass(/locked/);
+  await expect(tile('engine').locator('button')).toHaveCount(0);
+  await expect(tile('engine')).toContainText('Needs the Red Biplane');
   await tile('fuel').locator('button').click();
   expect(await page.evaluate(() => window.FF.g().up.fuel)).toBe(1);
-  await expect(page.locator('#sbl')).toHaveText('6');
+  await expect(page.locator('#sbl')).toHaveText('70');
   await expect(tile('fuel').locator('.pipbar i.on')).toHaveCount(1);
-  await expect(tile('fuel').locator('button')).toBeDisabled();
+  // A plane of the first tier carries one level of a part: the next waits for a stronger plane.
+  await expect(tile('fuel')).toHaveClass(/locked/);
+  await expect(tile('armor').locator('button')).toBeDisabled();
+  await expect(tile('armor').locator('button')).toHaveText('Almost! 100 ✨');
+  await expect(page.locator('#planebuybtn')).toHaveCount(0); // 100 is out of reach: a bar instead
+  await expect(page.locator('#planebuy .need')).toHaveText('70 / 100 ✨');
   await game.expectHealthy();
 });
 

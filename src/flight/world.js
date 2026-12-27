@@ -160,17 +160,18 @@ const SHAPES = {
 };
 
 /**
- * What one ordinary blessing is worth on level `id`: 3, 5, 8, then 10 on the last story. The
- * old ones paid 1, 2, 3 and 4 and there were about three times as many, so a flight that
- * drifts through the middle of the sky, or one that chases every blessing, earns a little
- * more than it used to and never less.
+ * What one ordinary blessing is worth on level `id`: 1 in the first three stories, then 2,
+ * then 4, then 7 in the last. Everything a flight pays is a multiple of this, and the
+ * Workshop's prices double each tier beside it (data/planes.js), so one good flight in the
+ * stories of a tier pays for about one part of that tier.
  */
+const WORTH = [1, 1, 1, 2, 2, 2, 4, 4, 4, 7];
 export function blessingValue(id) {
-  return Math.round(2.6 * (1 + Math.floor(id / 3)));
+  return WORTH[Math.max(0, Math.min(WORTH.length - 1, id | 0))];
 }
 
-/** The stretch of sky, top to bottom, that a hazard can reach. */
-function dangerSpan(it) {
+/** The heights a hazard can reach, as [top, bottom]: what a pilot must stay out of. */
+export function dangerSpan(it) {
   const s = spotOf(it);
   if (it.boltLen) return [it.y, it.y + it.boltLen];
   if (it.h) return [GY - it.h, GY];

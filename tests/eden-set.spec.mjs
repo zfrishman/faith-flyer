@@ -6,7 +6,7 @@ async function openGame(page) {
   page.on('pageerror', (e) => problems.push('page error: ' + e.message));
   await page.addInitScript(() => {
     if (!localStorage.getItem('ff'))
-      localStorage.setItem('ff', JSON.stringify({ open: 9, hint: true, muted: true, fuelTip: true }));
+      localStorage.setItem('ff', JSON.stringify({ open: 9, hint: true, muted: true, eco: 2, fuelTip: true }));
   });
   await page.goto('/?playtest&nosw');
   await page.waitForFunction(() => window.FF && window.FF.st);

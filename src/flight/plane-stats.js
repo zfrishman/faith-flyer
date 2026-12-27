@@ -1,4 +1,4 @@
-import { ARMOR_MAX, TANK_MAX, planeBase } from '../data/planes.js';
+import { planeBase, tierCap } from '../data/planes.js';
 import { G, chosenDifficulty, fliesLike } from '../core/save.js';
 import { game } from '../core/state.js';
 
@@ -13,58 +13,72 @@ export function latchDifficulty() {
   game.diff = chosenDifficulty();
 }
 
+/** The plane in use, as the game flies it: a story plane flies like the best plane bought. */
+export const flying = () => planeBase(fliesLike(G.fly));
+
 /**
- * How fast the whole game flies. Every plane's own number is scaled a little and then lifted
- * by the same amount, so the first planes are much quicker than their numbers say while the
- * fastest are barely changed: the game is lively from the first flight and never frantic.
- * Fuel burns faster by the same share, so a tank still carries each plane the same distance
- * and the tuning in metres (hazard gaps, lamps, how far a first flight gets) is unchanged;
- * only the time it takes is shorter. The Workshop still shows each plane's own number.
+ * The level of part `k` at work on the plane in use: what has been bought, up to what a
+ * plane of its tier can carry. Parts are kept when a lesser plane is flown; it just cannot
+ * use all of them.
+ */
+export const part = (k) => Math.min(G.up[k] || 0, tierCap(k, flying().tier));
+
+/**
+ * How fast the game flies. Every plane cruises at the same speed: a plane's own number is
+ * scaled and lifted, as it always was, but the number is now the same for all of them.
  */
 export const PACE = { scale: 1.15, lift: 4.5 };
-
-const ownSpeed = () => planeBase(fliesLike(G.fly)).speed + G.up.engine * 0.7;
-/** How many times faster than its own number the plane in use flies. */
-export const pace = () => PACE.scale + PACE.lift / ownSpeed();
+export const pace = () => PACE.scale + PACE.lift / flying().speed;
 
 export function speed() {
-  return ownSpeed() * pace() * flightDiff().speed;
+  return flying().speed * pace();
 }
 
 /** Fuel burned is multiplied by this. */
-export const fuelUse = () => flightDiff().fuelUse * pace();
+export const fuelUse = () => pace();
+
+/** How much of the game's rise and sink the plane in use has: its character, sharpened by Wings. */
+const WING_TURN = 0.05;
+export const climbShare = () => flying().climb * (1 + part('wings') * WING_TURN);
+export const diveShare = () => flying().dive * (1 + part('wings') * WING_TURN);
 
 /**
- * How much of a gust's push reaches the plane. Later planes are heavier and better wings
- * hold a line, so both are carried less; the level of difficulty scales the wind itself.
+ * How much of a gust's push reaches the plane. Wings hold a line; the level of difficulty
+ * scales the wind itself. A plane of the third tier or better is not pushed at all while it
+ * boosts.
  */
 export const windGrip = () =>
-  (flightDiff().wind || 1) / (1 + (G.up.wings || 0) * 0.07 + (fliesLike(G.fly) | 0) * 0.012);
+  game.P && game.P.boost > 0 && flying().tier >= 3 ? 0 : (flightDiff().wind || 1) / (1 + part('wings') * 0.1);
+
+/** How many boosts the plane in use carries: none without an engine (tier 1), then one and one more a level. */
+export const boostMax = () => (flying().tier >= 2 ? 1 + part('engine') : 0);
+
+/** True while a boost carries a plane of the top tier, which then knocks small hazards aside. */
+export const smashing = () => !!(game.P && game.P.boost > 0 && flying().tier >= 4);
 
 /** What `n` blessings are worth on this flight's level. */
 export const pay = (n) => Math.round(n * flightDiff().blessings);
 
 export function collectR() {
-  return 76 + G.up.magnet * 14;
+  return 76 + part('magnet') * 14;
 }
 
 /** How close the plane must pass to a fuel lamp to pick it up. Lamps are generous; the magnet helps more. */
 export function fuelR() {
-  return 128 + G.up.magnet * 10;
+  return 128 + part('magnet') * 10;
 }
 
 export function tankSize() {
-  return planeBase(fliesLike(G.fly)).fuel + Math.min(TANK_MAX, G.up.fuel) * 40;
+  return flying().fuel + part('fuel') * 40;
 }
 
 /**
- * Health is counted in bars: five on Steady and three on Brave (`bars` in data/difficulty.js),
- * on every plane. Each two levels of Armor add one.
+ * Health is counted in bars. A plane with no armor has two: one bump takes half, and a
+ * serpent ends the flight. Each level of Armor adds one. The hard level takes one away.
  */
+export const BARE_BARS = 2;
 export function hpSize() {
-  return (
-    ((flightDiff() || chosenDifficulty()).bars || 5) + Math.floor(Math.min(ARMOR_MAX, G.up.armor || 0) / 2)
-  );
+  return Math.max(1, BARE_BARS + part('armor') - ((flightDiff() || chosenDifficulty()).barsLess || 0));
 }
 
 /** The great hazards: a bump from one costs more than one bar (see `bigHit` in data/difficulty.js). */

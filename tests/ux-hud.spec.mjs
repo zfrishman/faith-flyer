@@ -16,6 +16,7 @@ const SAVE = {
   fuelTip: true,
   holdTip: true,
   muted: true,
+  eco: 2,
   tips: { snake: true, bolt: true, heat: true, heal: true },
 };
 
@@ -183,7 +184,7 @@ test('blessings come in a few large formations, each worth more, and show their 
     expect(world.count).toBeLessThan(80);
     expect(world.most).toBeLessThanOrEqual(10);
     expect(world.worth).toHaveLength(2); // ordinary and big
-    expect(world.worth[0]).toBeGreaterThanOrEqual(3);
+    expect(world.worth[0]).toBeGreaterThanOrEqual(1);
     expect(world.worth[1]).toBe(world.worth[0] * 2);
     expect(world.last).toBeLessThan(4940);
   }
@@ -371,7 +372,7 @@ test('every story has a healing gift half-way as well as near the end, clear of 
 
 // ---- stars, the star to carry, and the later power-ups ----
 
-const starSave = { muted: true, hint: true, grabTip: true, open: 9 };
+const starSave = { muted: true, eco: 2, hint: true, grabTip: true, open: 9 };
 
 async function openWith(page, save) {
   await page.addInitScript((s) => {

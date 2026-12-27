@@ -8,6 +8,7 @@ const SAVE = {
   fuelTip: true,
   grabTip: true,
   muted: true,
+  eco: 2,
   lb: Array(10).fill(0),
   tips: { snake: true, bolt: true, heat: true, heal: true },
 };

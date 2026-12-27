@@ -1,5 +1,5 @@
-import { LAST_LEVEL, LEVELS } from '../data/levels.js';
-import { ARMOR_MAX, PLANES, SHOP_LAST, TANK_MAX, giftPlanes } from '../data/planes.js';
+import { LAST_LEVEL, LEVELS, tierNeeded } from '../data/levels.js';
+import { PLANES, SHOP_LAST, TRACKS, capOf, giftPlanes, tierOf } from '../data/planes.js';
 import { DIFFICULTIES, difficultyOf } from '../data/difficulty.js';
 
 // Save data. Progress is one piece of text under 'ff' in this browser's storage for this web
@@ -81,20 +81,20 @@ export function loadSavedGame() {
   G = loadSave();
   (function migrate() {
     if (!G.up) G.up = {};
-    if (G.up.engine == null) {
-      const o = G.up;
-      G.up = {
-        engine: o.prop || 0,
-        wings: o.wings || 0,
-        fuel: Math.max(o.prop || 0, o.tail || 0),
-        magnet: 0,
-        launch: o.sling || 0,
-      };
+    // The Workshop was rebuilt (tiers of planes, parts with four levels, new prices): a save
+    // from before it starts the Workshop again with the Glider and no blessings. Stories
+    // opened, stars and everything found are kept.
+    if (G.eco !== 2) {
+      G.eco = 2;
+      G.b = 0;
+      G.up = {};
+      G.owned = 0;
+      G.fly = 0;
+      G.plane = 0;
     }
-    for (const k of ['engine', 'wings', 'fuel', 'magnet', 'launch', 'armor'])
-      if (G.up[k] == null) G.up[k] = 0;
-    G.up.fuel = Math.max(0, Math.min(TANK_MAX, Math.round(G.up.fuel) || 0));
-    G.up.armor = Math.max(0, Math.min(ARMOR_MAX, Math.round(G.up.armor) || 0));
+    delete G.up.launch;
+    for (const k of TRACKS.map((t) => t.k))
+      G.up[k] = Math.max(0, Math.min(capOf(k), Math.round(G.up[k]) || 0));
     if (G.b == null) G.b = 0;
     if (G.best == null) G.best = 0;
     if (G.plane == null) G.plane = 0;
@@ -224,6 +224,9 @@ export function loadSavedGame() {
 export function ownsPlane(i) {
   return i >= 0 && (i <= Math.min(SHOP_LAST, G.owned | 0) || (G.gift || []).includes(i));
 }
+
+/** True if the best plane bought is strong enough for story `i`. */
+export const planeFits = (i) => tierOf(G.owned | 0) >= tierNeeded(i);
 
 /** The plane whose numbers plane `i` flies with. A story plane flies like the best plane bought. */
 export const fliesLike = (i) => (i > SHOP_LAST ? Math.min(SHOP_LAST, G.owned | 0) : i | 0);

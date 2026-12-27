@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 test('after one online visit the game starts and flies offline', async ({ page, context }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() =>
-    localStorage.setItem('ff', JSON.stringify({ open: 9, muted: true, hint: true })),
+    localStorage.setItem('ff', JSON.stringify({ open: 9, muted: true, eco: 2, hint: true })),
   );
   await page.goto('/?playtest');
   await page.evaluate(() => navigator.serviceWorker.ready);

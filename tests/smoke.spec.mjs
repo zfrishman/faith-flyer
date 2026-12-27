@@ -22,10 +22,13 @@ const WILD = ['eden', 'noah', 'abr', 'joseph', 'redsea'];
 const FULL_SAVE = {
   open: 9,
   b: 500,
+  owned: 6, // a plane of the third tier, which every story accepts
+  fly: 0,
   hint: true,
   fuelTip: true,
   grabTip: true,
   muted: true,
+  eco: 2,
   stories: STORIES,
   lb: Array(10).fill(5000),
   best: 5000,
@@ -191,12 +194,12 @@ for (const level of [0, 4, 9]) {
 test('the shop sells an upgrade and the pause menu opens during a flight', async ({ page }) => {
   const game = await openGame(page);
   await page.evaluate(() => window.openShop());
-  const before = await page.evaluate(() => window.FF.g().up.engine);
+  const before = await page.evaluate(() => window.FF.g().up.armor);
   await page.evaluate(() => {
     window.FF.g().b = 99999;
-    window.buyUp('engine');
+    window.buyUp('armor');
   });
-  expect(await page.evaluate(() => window.FF.g().up.engine)).toBe(before + 1);
+  expect(await page.evaluate(() => window.FF.g().up.armor)).toBe(before + 1);
   await page.evaluate(() => window.startLevel(2));
   await launch(page);
   await page.waitForTimeout(500);
@@ -206,7 +209,7 @@ test('the shop sells an upgrade and the pause menu opens during a flight', async
 });
 
 test('the Play button continues with the newest story the player has opened', async ({ page }) => {
-  const game = await openGame(page, { open: 3, muted: true, hint: true });
+  const game = await openGame(page, { open: 3, muted: true, eco: 2, hint: true });
   const next = page.locator('#map .mapstop.next');
   await expect(next.locator('.stopname')).toHaveText('Joseph');
   await expect(next.locator('.stopinfo')).toHaveText('Play');
@@ -230,7 +233,7 @@ test('switching away during a flight pauses it', async ({ page }) => {
 });
 
 test('a flight pays blessings for distance even when it ends early', async ({ page }) => {
-  const game = await openGame(page, { muted: true, hint: true });
+  const game = await openGame(page, { muted: true, eco: 2, hint: true });
   await page.evaluate(() => window.startLevel(0));
   await launch(page);
   await page.evaluate(() => {
@@ -238,7 +241,7 @@ test('a flight pays blessings for distance even when it ends early', async ({ pa
     window.FF.p().fuel = 0;
   });
   await page.waitForFunction(() => window.FF.st() === 'done', null, { timeout: 30_000 });
-  expect(await page.evaluate(() => window.FF.g().b)).toBeGreaterThanOrEqual(20); // 1000 m is 20 blessings
+  expect(await page.evaluate(() => window.FF.g().b)).toBeGreaterThanOrEqual(10); // 1000 m is 10 blessings
   await game.expectHealthy();
 });
 
@@ -251,11 +254,11 @@ async function finishLevel(page, n) {
 }
 
 test('finishing pays at least as much as crashing at the gate, and shows the total', async ({ page }) => {
-  const game = await openGame(page, { muted: true, hint: true });
+  const game = await openGame(page, { muted: true, eco: 2, hint: true });
   await finishLevel(page, 0);
   const paid = await page.evaluate(() => window.FF.g().b);
-  // A crash at 5000 m pays 100 for distance; the finish adds the level's prize on top.
-  expect(paid).toBeGreaterThanOrEqual(108);
+  // A crash at 5000 m pays 50 for distance; the finish adds the gate's prize of 15 on top.
+  expect(paid).toBeGreaterThanOrEqual(65);
   await expect(page.locator('#storyc')).toContainText(`Score: ${paid} ✨`);
   await game.expectHealthy();
 });
@@ -263,7 +266,7 @@ test('finishing pays at least as much as crashing at the gate, and shows the tot
 test("the finish card's big button leads to the map, where the next story is ready to play", async ({
   page,
 }) => {
-  const game = await openGame(page, { muted: true, hint: true });
+  const game = await openGame(page, { muted: true, eco: 2, hint: true });
   await finishLevel(page, 0);
   const next = page.locator('#storyc button.xl');
   await expect(next).toHaveText("Next stop: Noah's Ark");
@@ -306,7 +309,7 @@ test('finishing the last story offers the Trophy Case instead of a next story', 
   await game.expectHealthy();
 });
 
-test("a hit costs up to three of the flight's blessings and never goes below zero", async ({ page }) => {
+test("a hit costs up to two of the flight's blessings and never goes below zero", async ({ page }) => {
   const game = await openGame(page);
   await page.evaluate(() => window.startLevel(0));
   await launch(page);
@@ -328,14 +331,23 @@ test("a hit costs up to three of the flight's blessings and never goes below zer
     return { start: bless(), a: hit(), b: hit(), c: hit() };
   });
   expect(seen.start).toBe(5);
-  expect(seen.a).toEqual({ bless: 2, toast: 'Ouch! −3 ✨', hits: 1 });
-  expect(seen.b).toEqual({ bless: 0, toast: 'Ouch! −2 ✨', hits: 2 });
-  expect(seen.c).toEqual({ bless: 0, toast: 'Ouch!', hits: 3 });
+  expect(seen.a).toEqual({ bless: 3, toast: 'Ouch! −2 ✨', hits: 1 });
+  expect(seen.b).toEqual({ bless: 1, toast: 'Ouch! −2 ✨', hits: 2 });
+  expect(seen.c).toEqual({ bless: 0, toast: 'Ouch! −1 ✨', hits: 3 });
+  const last = await page.evaluate(() => {
+    const p = window.FF.p();
+    p.inv = 0;
+    p.hp = p.hpMax;
+    window.FF.items().push({ k: 'deb', x: p.x + 10, y: p.y, y0: p.y });
+    window.FF.tick(1);
+    return document.getElementById('toast').textContent;
+  });
+  expect(last).toBe('Ouch!');
   await game.expectHealthy();
 });
 
 test('the Flight Report sells the next upgrade and stays on the report', async ({ page }) => {
-  const game = await openGame(page, { muted: true, hint: true, b: 500 });
+  const game = await openGame(page, { muted: true, eco: 2, hint: true, b: 500 });
   await page.evaluate(() => window.startLevel(0));
   await launch(page);
   await page.evaluate(() => (window.FF.p().fuel = 0));
@@ -356,7 +368,7 @@ test('the Flight Report sells the next upgrade and stays on the report', async (
 });
 
 test('the Workshop has a Fly! button that starts the newest open story', async ({ page }) => {
-  const game = await openGame(page, { open: 3, muted: true, hint: true });
+  const game = await openGame(page, { open: 3, muted: true, eco: 2, hint: true });
   await page.evaluate(() => window.openShop());
   await page.locator('#shopfly').click();
   expect(await state(page)).toBe('aim');
@@ -370,6 +382,7 @@ const found = (key, n) => Object.fromEntries(Array.from({ length: n }, (_, i) =>
 test('the mini-game list shows unlock progress, and Back returns to the list', async ({ page }) => {
   const game = await openGame(page, {
     muted: true,
+    eco: 2,
     hint: true,
     items: { noah: found('noah', 4), abr: found('abr', 10) },
   });
@@ -406,7 +419,7 @@ test('the treasure that opens a mini-game says so', async ({ page }) => {
 });
 
 test('holding to climb for a moment is remembered as learned', async ({ page }) => {
-  const game = await openGame(page, { muted: true, hint: true, grabTip: true });
+  const game = await openGame(page, { muted: true, eco: 2, hint: true, grabTip: true });
   await page.evaluate(() => window.startLevel(0));
   await launch(page);
   expect(await page.evaluate(() => window.FF.g().holdTip)).toBe(false);
@@ -419,7 +432,15 @@ test('holding to climb for a moment is remembered as learned', async ({ page }) 
 
 // ---- saved progress is never lost to a bad save ----
 
-const PROGRESS = { muted: true, hint: true, open: 3, b: 120, lb: [5000, 5000, 5000, 900], up: { fuel: 2 } };
+const PROGRESS = {
+  muted: true,
+  eco: 2,
+  hint: true,
+  open: 3,
+  b: 120,
+  lb: [5000, 5000, 5000, 900],
+  up: { fuel: 2 },
+};
 
 async function bootWith(page, store) {
   await page.addInitScript((store) => {
@@ -492,7 +513,7 @@ test('a save code carries progress to another device, and a damaged code is refu
   // Another device: a new player, who pastes the code in.
   const other = await (await browser.newContext({ viewport: { width: 844, height: 390 } })).newPage();
   await other.addInitScript(() => {
-    if (!localStorage.getItem('ff')) localStorage.setItem('ff', '{"muted":true,"hint":true,"b":3}');
+    if (!localStorage.getItem('ff')) localStorage.setItem('ff', '{"muted":true,"eco":2,"hint":true,"b":3}');
   });
   await other.goto(new URL('/?nosw&playtest&save', page.url()).href);
   await other.waitForFunction(() => window.FF);

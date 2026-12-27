@@ -530,3 +530,10 @@ export function sceneAt(level, meters) {
     fade,
   };
 }
+
+/**
+ * The tier of plane (data/planes.js) a story asks for: any plane for the first six, a plane
+ * of the second tier for stories seven to nine, and one of the third for the last. The top
+ * tier is never asked for; it is for the hard level and the stars.
+ */
+export const tierNeeded = (i) => (i >= 9 ? 3 : i >= 6 ? 2 : 1);

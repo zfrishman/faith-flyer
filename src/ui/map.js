@@ -6,11 +6,11 @@
 // the plane along the trail to a story that has just been opened.
 import { game } from '../core/state.js';
 import { $ } from '../core/view.js';
-import { LEVELS } from '../data/levels.js';
+import { LEVELS, tierNeeded } from '../data/levels.js';
 import { LEVEL_M } from '../data/constants.js';
-import { PLANES } from '../data/planes.js';
+import { PLANES, tierPlane } from '../data/planes.js';
 import { CHEST_SVG, GAMES_SVG, TOOL_SVG } from './svg.js';
-import { G, bestMedal, bestScore, chosenDifficulty, starBits, totalStars } from '../core/save.js';
+import { G, bestMedal, bestScore, chosenDifficulty, planeFits, starBits, totalStars } from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { show, toast } from './hud.js';
 import { openCol } from './collection.js';
@@ -58,7 +58,10 @@ function starsLine(i) {
 function stopHtml(L, i, next, cols) {
   const done = storyDone(i);
   const locked = i > G.open;
-  const state = locked ? 'lock' : i === next && !done ? 'next' : done ? 'done' : 'open';
+  // A story that is open but asks for a stronger plane than the best one bought.
+  const short = !locked && !planeFits(i),
+    need = PLANES[tierPlane(tierNeeded(i))];
+  const state = locked ? 'lock' : short ? 'short' : i === next && !done ? 'next' : done ? 'done' : 'open';
   // Two-row layout: the path runs left to right along the top, then back along the bottom.
   const row = Math.floor(i / cols);
   const col = row % 2 ? cols - (i % cols) : (i % cols) + 1;
@@ -66,6 +69,9 @@ function stopHtml(L, i, next, cols) {
   if (locked) {
     info = `<span class="stopinfo">Finish ${esc(LEVELS[i - 1].n)}</span>`;
     label = `${L.n}. Finish ${LEVELS[i - 1].n} to open it.`;
+  } else if (short) {
+    info = `<span class="stopinfo stopneed"><img alt="" src="${need.src}">Needs the ${esc(need.name)}</span>`;
+    label = `${L.n}. Needs a stronger plane: the ${need.name}.`;
   } else if (state === 'next' || state === 'open') {
     info = `<span class="stopinfo stopgo">${PLAY}Play</span>`;
     label = `Play ${L.n}`;
@@ -210,7 +216,16 @@ function onMapTap(e) {
   const stop = e.target.closest('[data-level]');
   if (stop) {
     const i = +stop.dataset.level;
-    if (i <= G.open) return startLevel(i);
+    if (i <= G.open && planeFits(i)) return startLevel(i);
+    if (i <= G.open) {
+      // Open, but the plane is not strong enough: say which plane is, and offer the Workshop.
+      SFX.click();
+      toast(`${LEVELS[i].n} needs a stronger plane: the ${PLANES[tierPlane(tierNeeded(i))].name}`, 2600);
+      stop.classList.remove('nope');
+      void stop.offsetWidth;
+      stop.classList.add('nope');
+      return;
+    }
     // A place still to come: say what opens it, and give the stop a little shake.
     SFX.click();
     toast(`Finish ${LEVELS[i - 1].n} to open ${LEVELS[i].n}`, 2400);
