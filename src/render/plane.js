@@ -49,7 +49,9 @@ export function pouchOffset() {
 const PLANE_SCALE = 0.8;
 
 function planeVis() {
-  if (Math.min(W, H) >= 700) return 1;
+  // On a tablet the plane is drawn a fifth larger than its listed size allows for, so it is
+  // not lost on the big screen; on a phone it is enlarged further, below, to stay readable.
+  if (Math.min(W, H) >= 700) return 1.2;
   const screen = 136 * vScale();
   return Math.max(1, Math.min(2.4, 82 / Math.max(8, screen)));
 }
