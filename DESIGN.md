@@ -215,9 +215,10 @@ numbers against each other and against these targets; a child's own numbers will
 
 Measured 27 Dec 2026, tablet, Normal, plane the story is meant for.
 
-| Story            | Pressure                | State                                                                     |
-| ---------------- | ----------------------- | ------------------------------------------------------------------------- |
-| 1 Garden of Eden | 0.33 tablet, 0.56 phone | being finished; the pattern for the rest                                  |
-| 2 to 10          | 0.00 to 0.08            | not yet rebuilt: no pressure, so the plane they ask for is not yet earned |
+| Story            | Pressure                | State                                                                                                                                                                                        |
+| ---------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Garden of Eden | 0.33 tablet, 0.56 phone | being finished; the pattern for the rest                                                                                                                                                     |
+| 2 Noah's Ark     | 0.00                    | Eden's frame is in (three chests, fruit, rain-grey wind, every blessing reachable); its obstacles and finale are not yet designed, so it has no pressure and chests 2 and 3 are far too easy |
+| 3 to 10          | 0.00 to 0.08            | not yet rebuilt: no pressure, so the plane they ask for is not yet earned                                                                                                                    |
 
 Next: finish Eden, then take the stories one at a time, in order, each to the targets above.

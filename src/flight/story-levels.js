@@ -91,7 +91,7 @@ export function placeStoryHaz(id) {
           w: GUST_W[1 + (step % 3)],
           str: 1 + (step % 3),
           pow: m % 2 ? 1 : -1,
-          sand: 1,
+          sand: id > 1 ? 1 : 0, // Noah's wind is rain-grey; the desert stories blow sand
         });
       else if (k === 'deb')
         game.things.push({

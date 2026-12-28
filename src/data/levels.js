@@ -76,6 +76,7 @@ export const LEVELS = [
   {
     key: 'noah',
     n: "Noah's Ark",
+    trio: true,
     bg: 1,
     play: 1,
     col: 'Animal pairs',

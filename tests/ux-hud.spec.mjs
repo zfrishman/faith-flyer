@@ -472,9 +472,10 @@ test('reaching the gate is one star; the blessings and the carried star are the 
 
 test('a bump shakes a carried star loose, but three chests once found are kept', async ({ page }) => {
   await openWith(page, starSave);
-  const steady = await flyToGate(page, 1, { star: true, bump: true });
+  // (Abraham still has a star to carry; Eden and Noah have chests.)
+  const steady = await flyToGate(page, 2, { star: true, bump: true });
   expect([steady.carried, steady.after]).toEqual([1, 2]);
-  expect(steady.rate.noah.steady & 4).toBe(0);
+  expect(steady.rate.abr.steady & 4).toBe(0);
   // Three treasure chests, once found, are not lost to a bump.
   const eden = await flyToGate(page, 0, { star: true, bump: true });
   expect([eden.carried, eden.after]).toEqual([1, 1]);
@@ -488,7 +489,7 @@ test('the track shows the star: faint while it waits, bright on the plane once c
   const star = page.locator('#pstar');
   const at = () => star.evaluate((e) => parseFloat(e.style.left));
   await page.evaluate(() => {
-    window.startLevel(1);
+    window.startLevel(2);
     window.FF.launch(-150, 100);
     window.FF.tick(20);
   });
@@ -517,7 +518,7 @@ test('the track shows the star: faint while it waits, bright on the plane once c
   expect(await page.evaluate(() => window.FF_ERRORS.length)).toBe(0);
   // Flown past without catching it: greyed as well.
   await page.evaluate(() => {
-    window.startLevel(1);
+    window.startLevel(2);
     window.FF.launch(-150, 100);
     window.FF.tick(20);
     window.FF.jump(3400 * 8, 300);
@@ -574,7 +575,7 @@ test('three stars in a story win its plane, which flies like the best plane boug
   const ark = await page.evaluate(() => window.FF.planes().findIndex((p) => p.name === "Noah's Ark"));
   expect(r.rate.noah.steady).toBe(15);
   expect(r.gift).toEqual([ark]);
-  await expect(page.locator('#storyc .prize')).toContainText("You won the Noah's Ark!");
+  await expect(page.locator('#storyc .prize').first()).toContainText("You won the Noah's Ark!");
   await page.evaluate(() => {
     window.openShop();
     document.getElementById('tabplanes').click();

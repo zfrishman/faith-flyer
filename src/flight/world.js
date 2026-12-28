@@ -786,7 +786,7 @@ function placeHeal(id) {
   healAt(id).forEach((m, n) =>
     game.things.push({
       k: 'heal',
-      kind: id === 0 ? 'fruit' : id === 1 ? 'ring' : 'jar',
+      kind: id <= 1 ? 'fruit' : 'jar', // health is a fruit in every story rebuilt to Eden's pattern
       x: m * M,
       y: bandY(n ? 0.42 : clearHeight(m)),
       got: 0,
@@ -864,7 +864,9 @@ function placeTrio() {
   game.trioAt = TRIO_M.map((m0, n) => {
     let m = m0,
       y = bandY(0.5);
-    if (n === 2) {
+    if (game.cur === 1 && trioNoah(n)) {
+      [m, y] = trioNoah(n);
+    } else if (n === 2) {
       // The last rearing serpent of the story. The chest is as far behind it as this plane,
       // at this speed, needs to drop from the serpent's head to the grass if it dives at once.
       const rear = game.things.filter((it) => it.k === 'rear').pop();
@@ -897,6 +899,29 @@ function placeTrio() {
     game.things.push({ k: 'gem', n, x: m * M, y, got: 0 });
     return m;
   });
+}
+
+/**
+ * Noah's three chests, each belonging to a hazard of the flood (until the story's own
+ * obstacles are designed, these are the ones it has):
+ *   1  low on the water just past the first driftwood: hop it and drop at once
+ *   2  in the path of the lightning under the cloud nearest half-way: go between flashes
+ *   3  high under the last cloud, close beneath it, where the flash leaves the least room
+ */
+function trioNoah(n) {
+  const of = (k) => game.things.filter((it) => it.k === k).sort((a, b) => a.x - b.x),
+    wood = of('deb')[0],
+    clouds = of('storm');
+  if (n === 0) return wood ? [(wood.x + 110) / M, wood.y] : null;
+  if (!clouds.length) return null;
+  if (n === 1) {
+    const c = clouds.reduce((a, b) =>
+      Math.abs(b.x / M - TRIO_M[1]) < Math.abs(a.x / M - TRIO_M[1]) ? b : a,
+    );
+    return [c.x / M, c.y + c.boltLen * 0.6];
+  }
+  const c = clouds[clouds.length - 1];
+  return [c.x / M, c.y + c.boltLen * 0.22];
 }
 
 /** Where the first chest goes: [metres, height], low in the gap after the hill of grass. */
