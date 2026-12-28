@@ -795,7 +795,8 @@ const NUT_EVERY = 70,
   NUT_PULL = 0.22;
 export const NUT_R = 40;
 /** What a wind does to a coconut thrown into it: a kick upward and a steady lift, per step. */
-const NUT_WIND = { kick: 12, lift: 0.8 };
+// (strong enough to carry it up the whole sky, slow enough that it is a danger all the way)
+const NUT_WIND = { kick: 3.5, lift: 0.28 };
 /** The monkey is drawn this many times its drawing's size, and so sits this far below the top (`h`). */
 const MONKEY = 2.2;
 export const ROCK_SEAT = 118 * MONKEY;
@@ -809,19 +810,20 @@ export function rockNuts(it) {
   if (!it.go) return [];
   const out = [],
     since = game.t - it.go - 15,
-    last = Math.floor(since / NUT_EVERY),
+    every = it.every || NUT_EVERY,
+    last = Math.floor(since / every),
     hx = it.x - 46 * MONKEY,
     hy = GY - it.h + 40;
   for (let n = Math.max(0, last - 3); n <= last; n++) {
-    const tau = since - n * NUT_EVERY,
+    const tau = since - n * every,
       high = n % 2 === 0,
       up = Math.sqrt(2 * NUT_PULL * (high ? it.reach : 150)),
       y = hy - up * tau + (NUT_PULL * tau * tau) / 2;
-    const vx = high ? 3.2 : 6.5;
+    const vx = (high ? 3.2 : 6.5) * (it.fast || 1);
     let ny = y,
       turn = tau * 0.14;
     // A monkey with a wind beside it throws into the wind: from the moment a coconut enters
-    // the column it is swept up, fast, and out of the top of the sky.
+    // the column it is carried up the sky and out of the top.
     if (it.wind) {
       const t1 = (hx - (it.wind.x + it.wind.w)) / vx;
       if (tau > t1) {
@@ -870,7 +872,8 @@ export function drawRock(it) {
   const h = it.h,
     seat = -h + ROCK_SEAT, // the top of the rock, where the monkey sits
     since = it.go ? game.t - it.go - 15 : -1,
-    beat = since < 0 ? 0.5 : (since % NUT_EVERY) / NUT_EVERY, // 0 just thrown, 1 about to throw
+    every = it.every || NUT_EVERY,
+    beat = since < 0 ? 0.5 : (since % every) / every, // 0 just thrown, 1 about to throw
     wind = beat > 0.7 ? (beat - 0.7) / 0.3 : beat < 0.12 ? 1 - beat / 0.12 : 0,
     bob = Math.sin(game.t * 0.1 + (it.phase || 0)) * 3;
   X.save();

@@ -80,6 +80,9 @@ equally able: climb times dive stays within 3% of the even plane's.
 armor that means one bump takes half and a serpent ends the flight. Hard takes one bar away.
 A healing fruit gives back 1 bar.
 
+**The rainbow** is the one power-up that changes how the plane flies: over a third faster
+for 4.4 seconds, burning no fuel, with the air streaking past.
+
 **A bump stuns.** Besides the bars it costs, a hit leaves the plane flying at 60% of its
 pace and answering the finger sluggishly for about two seconds, then it is itself again.
 Nothing can hurt it until just after it recovers.
@@ -132,6 +135,10 @@ short leaves at least 100: enough for Armor 1.
 - Wind is drawn as wind, with no arrows: streaks and leaves sliding the way it blows, more
   and faster for a stronger wind. It blows one way per section.
 - The gate stands well clear of the last hazard: the story ends on open sky.
+- Hazards of one kind come in sizes, set by where they stand in the flow. Eden's serpents:
+  short when a waterfall, monkey or grass follows within 200 m (the plane must be on line
+  for it) ; long when there is open sky round them (180 m before, 230 m after), which makes
+  the big moments; medium otherwise. The first of each kind is never long.
 - Every story ends with a landing. From the chequered line on the child has no control:
   the plane flies through the gate, glides down, touches the grass, hops once and rolls to
   a stop (about five seconds), and only then does the story's ending open. It cannot be

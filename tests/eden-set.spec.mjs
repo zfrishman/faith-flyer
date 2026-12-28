@@ -193,7 +193,9 @@ test("the ideas of Eden's finale stand apart, with open sky between them", async
   await game.expectHealthy();
 });
 
-test('a coconut thrown into the wind is swept up fast, and still hurts', async ({ page }) => {
+test('the third monkey throws faster, and the wind carries its coconuts up the sky, where they still hurt', async ({
+  page,
+}) => {
   const game = await openGame(page);
   const r = await page.evaluate(async () => {
     const FF = window.FF,
@@ -233,9 +235,62 @@ test('a coconut thrown into the wind is swept up fast, and still hurts', async (
     FF.jump(inWind.x, inWind.y);
     FF.game.t = inWind.t - 1;
     FF.tick(1);
-    return { windy: Math.round(windy), calm: Math.round(calm), lost: full - P.hp, why: P.last };
+    const thrown = (set) => [...was.keys()].filter((k) => k.startsWith(set + ':')).length,
+      top = Math.min(...[...was.entries()].filter(([k]) => k.startsWith('1:')).map(([, y]) => y));
+    return {
+      windy: Math.round(windy),
+      calm: Math.round(calm),
+      thrown: [thrown(1), thrown(0)],
+      reachedTop: top < FF.view().top + 60,
+      lost: full - P.hp,
+      why: P.last,
+    };
   });
-  expect(r.windy).toBeGreaterThan(r.calm * 1.5);
+  expect(r.thrown[0]).toBeGreaterThanOrEqual(r.thrown[1] * 1.5); // half as many throws again, or more
+  expect(r.reachedTop).toBe(true);
+  expect(r.windy).toBeLessThan(30); // carried up, not shot out of sight
   expect(r.lost).toBe(1);
+  await game.expectHealthy();
+});
+
+test('serpents come in three sizes, by where they stand in the story', async ({ page }) => {
+  const game = await openGame(page);
+  for (const diff of ['steady', 'brave']) {
+    const r = await page.evaluate((diff) => {
+      window.setDifficulty(diff);
+      window.startLevel(0);
+      const v = window.FF.view(),
+        span = v.ground - v.top,
+        L = window.FF.items(),
+        solid = L.filter((it) => ['tree', 'rear', 'grass', 'wfall', 'rock'].includes(it.k)).sort(
+          (a, b) => a.x - b.x,
+        ),
+        snakes = solid.filter((it) => it.k === 'tree' || it.k === 'rear');
+      const out = snakes.map((s) => ({
+        k: s.k,
+        size: s.size,
+        share: (s.k === 'tree' ? s.len : s.h) / span,
+        after: Math.min(9999, ...solid.filter((o) => o.x > s.x).map((o) => (o.x - s.x) / 8)),
+      }));
+      window.show('title');
+      return out;
+    }, diff);
+    const sizes = new Set(r.map((s) => s.size));
+    expect(sizes.has('short') && sizes.has('long')).toBe(true);
+    // The first of each kind is never long, and a long one always has open sky after it.
+    expect(r.find((s) => s.k === 'tree').size).not.toBe('long');
+    expect(r.find((s) => s.k === 'rear').size).not.toBe('long');
+    for (const s of r) {
+      if (s.size === 'long') expect(s.after).toBeGreaterThanOrEqual(230);
+      if (s.after < 200) expect(s.size).toBe('short');
+      // No serpent closes the sky: there is always more than a third of it left to fly through.
+      expect(s.share).toBeLessThanOrEqual(0.62);
+    }
+    const of = (k, size) => r.filter((s) => s.k === k && s.size === size).map((s) => s.share);
+    for (const k of ['tree', 'rear'])
+      for (const long of of(k, 'long'))
+        for (const other of [...of(k, 'short'), ...of(k, 'medium')])
+          expect(long).toBeGreaterThan(other * 1.25);
+  }
   await game.expectHealthy();
 });

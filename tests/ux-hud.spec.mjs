@@ -317,6 +317,8 @@ test('a rainbow is the one power-up: faster for a few seconds and no fuel burned
   const seen = await page.evaluate(() => {
     const rains = window.FF.items().filter((it) => it.k === 'rain');
     const p = window.FF.p();
+    const n = rains.length;
+    rains[1].got = 1; // only the first is flown through here
     p.inv = 99;
     window.FF.jump(rains[0].x - 30, rains[0].y);
     window.FF.tick(1);
@@ -328,15 +330,20 @@ test('a rainbow is the one power-up: faster for a few seconds and no fuel burned
       fast = p.vx;
     // The same climb once the boost has worn off.
     window.FF.hold(false);
-    window.FF.tick(200);
+    for (let i = 0; i < 600 && p.boost > 0; i++) {
+      p.y = rains[0].y; // kept in the air while the boost runs out
+      p.vy = 0;
+      window.FF.tick(1);
+    }
     p.y = rains[0].y;
     window.FF.hold(true);
     window.FF.tick(60);
-    return { n: rains.length, boost, burned, calm: p.vx, fast, got: rains[0].got, left: p.boost };
+    return { n, boost, burned, calm: p.vx, fast, got: rains[0].got, left: p.boost };
   });
   expect(seen.n).toBe(2);
   expect(seen.got).toBe(1);
-  expect(seen.boost).toBeGreaterThan(2.5);
+  expect(seen.boost).toBeGreaterThan(4); // over four seconds
+  expect(seen.fast).toBeGreaterThan(seen.calm * 1.3); // and over 30% faster
   expect(seen.burned).toBe(0);
   expect(seen.left).toBeLessThanOrEqual(0);
   expect(seen.fast).toBeGreaterThan(seen.calm + 1);

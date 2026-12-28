@@ -90,15 +90,16 @@ export function drawArc() {
 export function drawSpeed() {
   if (game.st !== 'fly') return;
   const sp = Math.max(0, game.P.vx),
-    n = 5 + Math.floor(sp * 0.7),
+    rush = game.P.boost > 0, // in a boost the air streaks past: twice the lines, longer and brighter
+    n = (5 + Math.floor(sp * 0.7)) * (rush ? 2 : 1),
     ww = worldW(),
     top = -vOff(),
     span = Math.max(40, worldH()),
     px = 1 / vScale();
   X.save();
   X.lineCap = 'round';
-  const len = 18 + sp * 3.2,
-    a = Math.min(0.34, 0.26 + sp * 0.006);
+  const len = (18 + sp * 3.2) * (rush ? 2.2 : 1),
+    a = rush ? 0.6 : Math.min(0.34, 0.26 + sp * 0.006);
   for (let i = 0; i < n; i++) {
     const y = top + ((i * 83 + 19) % span),
       x = ((((i * 210 - game.t * sp * 2.6) % (ww + 180)) + ww) % (ww + 180)) - 20;

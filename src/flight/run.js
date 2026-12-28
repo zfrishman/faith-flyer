@@ -178,14 +178,15 @@ export function useBoost() {
 
 // The one power-up: flying through a rainbow. For `seconds` the plane is `speed` faster and
 // burns no fuel, and it leaves a trail in the rainbow's colours.
-const RAINBOW = { seconds: 3.2, speed: 2.4, bless: 3 };
+// A rainbow is a real burst: over a third faster for four seconds and more.
+const RAINBOW = { seconds: 4.4, speed: 4.2, bless: 3 };
 const RAINBOW_COLOURS = ['#e86b6b', '#f0c14a', '#7ec87a', '#6aa4e0', '#b48ad4'];
 let trailIn = 0,
   trailN = 0;
 function rainbowTrail(dt) {
   trailIn -= dt;
   if (trailIn > 0) return;
-  trailIn = 0.05;
+  trailIn = 0.03;
   if (!game.P.puffs) game.P.puffs = [];
   game.P.puffs.push({
     x: game.P.x - 50,
@@ -682,6 +683,7 @@ export function pickup(it) {
   } else if (it.k === 'rain') {
     game.runB += pay(RAINBOW.bless * blessingValue(game.cur));
     game.P.boost = RAINBOW.seconds;
+    game.P.flash = 0.25;
     // A rainbow also gives back one of the plane's own boosts.
     game.P.charges = Math.min(boostMax(), (game.P.charges || 0) + 1);
     game.P.vy -= 1.2;

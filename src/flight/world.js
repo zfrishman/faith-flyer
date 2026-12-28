@@ -308,6 +308,8 @@ const EDEN_FINALE = [
 ];
 /** Half the width of a finale wind, in world units: about a second to cross. */
 const FINALE_WIND = 330;
+/** The third monkey: steps between throws (the others take 70) and how much faster its coconuts fly. */
+const WINDY_MONKEY = { every: 44, fast: 1.5 };
 /** The wind the third monkey throws into: how far before the rock it stands, and half its width. */
 const MONKEY_WIND = { back: 380, w: 130 };
 /** Where the finale's guiding blessings run: [from, to, share of the way down the sky]. */
@@ -347,6 +349,9 @@ function placeEdenFinale(span) {
     else {
       const rock = { k, x, h: span * n, reach: span * 0.5 - 40, phase: dm * 0.01 };
       if (windy) {
+        // This monkey throws faster and harder than the others.
+        rock.every = WINDY_MONKEY.every;
+        rock.fast = WINDY_MONKEY.fast;
         rock.wind = { x: x - MONKEY_WIND.back, w: MONKEY_WIND.w, top };
         wind(rock.wind.x, MONKEY_WIND.w, -2);
       }
@@ -362,6 +367,45 @@ function placeEdenFinale(span) {
   // No lamp stands in the waterfall.
   for (const it of game.things)
     if (it.k === 'f' && it.x > (FINALE_M + 10) * M && it.x < (FINALE_M + 80) * M) it.x = (FINALE_M - 10) * M;
+}
+
+/**
+ * How long each serpent is, by where it stands in the flow of the story:
+ *   short   a serpent with a waterfall, a monkey or grass less than 200 m after it. The
+ *           plane has to be on the right line for that next thing, so the serpent must not
+ *           send it far off; and a short one is a gentle first meeting.
+ *   long    a serpent with open sky round it (180 m before, 230 m after), which is room to
+ *           swing wide and come back. These are the big moments: duck right under a serpent
+ *           hanging past the middle of the sky, or climb over one rearing past it.
+ *   medium  the rest, and the first rearing serpent, which teaches the idea.
+ * The first serpent of each kind is never long.
+ */
+const SERPENT_SIZE = {
+  tree: { short: 0.75, long: 1.35, most: 0.62 },
+  rear: { short: 0.8, long: 1.4, most: 0.56 },
+};
+function varySerpents(span) {
+  const solid = game.things
+    .filter((it) => ['tree', 'rear', 'grass', 'wfall', 'rock'].includes(it.k))
+    .sort((a, b) => a.x - b.x);
+  const met = {};
+  for (const s of solid) {
+    if (s.k !== 'tree' && s.k !== 'rear') continue;
+    const before = Math.min(
+        9999,
+        ...solid
+          .filter((o) => o !== s && o.x <= s.x)
+          .map((o) => (s.x - o.x - (o.k === 'grass' ? o.w : 0)) / M),
+      ),
+      after = Math.min(9999, ...solid.filter((o) => o !== s && o.x > s.x).map((o) => (o.x - s.x) / M)),
+      first = !met[s.k];
+    met[s.k] = 1;
+    const size = after < 200 ? 'short' : !first && before >= 180 && after >= 230 ? 'long' : 'medium',
+      S = SERPENT_SIZE[s.k],
+      key = s.k === 'tree' ? 'len' : 'h';
+    s.size = size;
+    if (size !== 'medium') s[key] = Math.min(span * S.most, s[key] * S[size]);
+  }
 }
 
 /** Clears the blessings out of the finale's winds and coconuts and lays the guiding lines. */
@@ -606,6 +650,7 @@ function placeEden(span, hard) {
   placeGrass(span);
   placeEdenSet(span);
   placeEdenFinale(span);
+  varySerpents(span);
 }
 
 function stampGold() {
@@ -814,7 +859,9 @@ function placeTrio() {
       // at this speed, needs to drop from the serpent's head to the grass if it dives at once.
       const rear = game.things.filter((it) => it.k === 'rear').pop();
       if (rear) {
-        const frames = 300 / (poweredSink() * flightDiff().speed) + 14;
+        // (a taller serpent is a longer drop: the chest lies further behind it in proportion)
+        const tall = Math.max(1, rear.h / ((GY - flightTop()) * 0.37)),
+          frames = (300 * tall) / (poweredSink() * flightDiff().speed) + 14;
         m = (rear.x + speed() * frames - 48) / M;
         y = GY - 150;
       }
