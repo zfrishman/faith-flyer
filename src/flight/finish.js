@@ -1,6 +1,6 @@
 import { game } from '../core/state.js';
 import { $, X, bandY, vOff, worldH, worldW } from '../core/view.js';
-import { LEVEL_M, M } from '../data/constants.js';
+import { GY, LEVEL_M, M } from '../data/constants.js';
 import { LAST_LEVEL, LEVELS } from '../data/levels.js';
 import { IMG, ready } from '../core/assets.js';
 import {
@@ -31,6 +31,7 @@ export function startCut() {
   game.st = 'cut';
   game.touch = null;
   game.aim = null;
+  $('boostbtn').hidden = true; // no controls from here on
   const m = LEVEL_M;
   if (m > (G.lb[game.cur] || 0)) G.lb[game.cur] = m;
   if (m > G.best) G.best = m;
@@ -72,17 +73,101 @@ export function startCut() {
   SFX.fanfare();
 }
 
+/**
+ * The landing that ends every story. From the chequered line on, the child has no control:
+ * the plane flies through the gate, glides down, touches the grass, hops once, rolls to a
+ * stop and rests a moment; then the story's ending opens. Speeds are world units a second.
+ */
+const LANDING = {
+  cruise: 620, // through the gate
+  sink: 300, // gliding down, eased off near the grass (the flare)
+  slow: 150, // speed shed each second on the way down
+  hop: 230, // upward speed of the one bounce
+  pull: 900, // gravity during the bounce
+  brake: 420, // speed shed each second on the grass
+  rest: 0.7, // seconds standing still before the ending opens
+  wheels: 46, // the plane's middle stands this far above the grass
+};
+
+function dust(n) {
+  const P = game.P;
+  if (!P.puffs) P.puffs = [];
+  for (let i = 0; i < n; i++)
+    P.puffs.push({ x: P.x - 30 - i * 22, y: GY - 8 - (i % 2) * 10, a: 0.65, c: '#efe3c8' });
+}
+
 export function stepCut(dt) {
-  game.P.cut = (game.P.cut || 0) + dt;
-  const gx = game.P.gateX || finishX();
-  const want = Math.max(0, gx - worldW() * 0.5);
+  const P = game.P,
+    L = LANDING,
+    gx = P.gateX || finishX(),
+    gy = bandY(0.46),
+    ground = GY - L.wheels;
+  P.cut = (P.cut || 0) + dt;
+  P.gateY = gy;
+  const lean = (to) => (P.ang += (to - P.ang) * Math.min(1, dt * 6));
+  if (!P.land) {
+    // Through the gate, level.
+    P.x += L.cruise * dt;
+    P.y += (gy - P.y) * Math.min(1, dt * 4);
+    lean(Math.max(-0.35, Math.min(0.3, (gy - P.y) * 0.004)));
+    if (P.x > gx + 70) {
+      P.land = 'down';
+      P.lvx = L.cruise;
+    }
+  } else if (P.land === 'down') {
+    // Gliding down: nose a little low, then lifted as the grass comes up.
+    const room = ground - P.y,
+      flare = Math.min(1, room / 130 + 0.3);
+    P.lvx = Math.max(L.cruise * 0.62, P.lvx - L.slow * dt);
+    P.x += P.lvx * dt;
+    P.y += L.sink * flare * dt;
+    lean(room > 130 ? 0.16 : -0.1);
+    if (P.y >= ground) {
+      P.y = ground;
+      P.land = 'hop';
+      P.lvy = -L.hop;
+      dust(3);
+      SFX.land();
+    }
+  } else if (P.land === 'hop') {
+    P.lvy += L.pull * dt;
+    P.x += P.lvx * dt;
+    P.y += P.lvy * dt;
+    lean(-0.06);
+    if (P.y >= ground && P.lvy > 0) {
+      P.y = ground;
+      P.land = 'roll';
+      P.dustIn = 0;
+      dust(2);
+      SFX.land();
+    }
+  } else {
+    // Rolling to a stop on the grass, then standing a moment.
+    P.lvx = Math.max(0, P.lvx - L.brake * dt);
+    P.x += P.lvx * dt;
+    P.y = ground;
+    lean(0);
+    P.dustIn = (P.dustIn || 0) - dt;
+    if (P.lvx > 60 && P.dustIn <= 0) {
+      P.dustIn = 0.09;
+      dust(1);
+    }
+    if (P.lvx === 0) {
+      P.rest = (P.rest || 0) + dt;
+      if (P.rest > L.rest) openFinishStory();
+    }
+  }
+  // The dust drifts up and thins.
+  if (P.puffs) {
+    for (const p of P.puffs) {
+      p.a -= dt * 1.3;
+      p.y -= dt * 22;
+    }
+    P.puffs = P.puffs.filter((p) => p.a > 0);
+  }
+  // The camera holds the gate until the plane is through, then goes with the plane.
+  const want = Math.max(0, gx - worldW() * 0.5, P.x - worldW() * 0.45);
   game.cam += (want - game.cam) * Math.min(1, dt * 5);
-  game.P.x += (gx + worldW() * 0.42 - game.P.x) * Math.min(1, dt * 0.55);
-  const gy = bandY(0.46);
-  game.P.gateY = gy;
-  game.P.y += (gy - game.P.y) * Math.min(1, dt * 2.6);
-  game.P.ang = Math.max(-0.35, Math.min(0.3, (gy - game.P.y) * 0.004));
-  if (game.P.cut > 3.6) openFinishStory();
 }
 
 function gateHole(im) {

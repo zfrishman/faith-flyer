@@ -132,6 +132,10 @@ short leaves at least 100: enough for Armor 1.
 - Wind is drawn as wind, with no arrows: streaks and leaves sliding the way it blows, more
   and faster for a stronger wind. It blows one way per section.
 - The gate stands well clear of the last hazard: the story ends on open sky.
+- Every story ends with a landing. From the chequered line on the child has no control:
+  the plane flies through the gate, glides down, touches the grass, hops once and rolls to
+  a stop (about five seconds), and only then does the story's ending open. It cannot be
+  failed.
 - Things worth having are always drawn in front of hazards and scenery.
 - Each story has its own great hazards, sized to be read at a glance, and set pieces that
   teach one idea each (go under, go over, stay above, go in high, time it).

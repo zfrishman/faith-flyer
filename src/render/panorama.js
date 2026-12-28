@@ -44,7 +44,13 @@ function drawFlightScenes(id) {
 
 export function paintScene() {
   const flight =
-    game.st === 'fly' || game.st === 'aim' || game.st === 'bump' || game.st === 'skid' || game.st === 'pause';
+    game.st === 'fly' ||
+    game.st === 'aim' ||
+    game.st === 'bump' ||
+    game.st === 'skid' ||
+    game.st === 'pause' ||
+    // (the landing is flown in front of the same painting as the flight, not a framed still)
+    game.st === 'cut';
   if (flight && LEVELS[game.cur]) {
     drawFlightScenes(game.cur);
     return;
