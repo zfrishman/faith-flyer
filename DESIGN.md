@@ -246,10 +246,12 @@ higher it leaps. No hazard wears the ringed "!" mark.
 
 - The flight is 6,000 m (`len` on the level record); every other story is 5,000 m.
 - A storm cloud is solid, and so is its lightning. Lightning costs two bars; a sea creature costs one.
-- **Water.** A plane that touches the water loses one bar, is stunned as by any bump, and skips
-  back up off the surface. While it is dazed the water holds it at the surface and drags at it;
-  if it is still in the water when it recovers it loses another bar. A plane with no fuel or no
-  health goes under and the flight ends. (`WATER` in flight/run.js.)
+- **Water.** Every time the plane touches the water it loses one bar, is slowed as by any bump,
+  and is thrown high off the surface in a sheet of spray. Pull up at once, or it comes down on
+  the water again about a second later and loses another. Being dazed from an earlier bump does
+  not protect it. A plane with no fuel or no health goes under and the flight ends. (`WATER` in
+  flight/run.js.) The first version held a dazed plane at the surface for 2.5 s, which read as
+  "nothing happens": do not go back to that.
 - **Sea creatures** (`SEA_KINDS` in render/noah-hazards.js). Each is a fin (the whale: a back
   and a spout) until the plane is near, then leaps once, timed so its top meets the plane.
 
@@ -276,17 +278,20 @@ pilot's pressure on Normal is a little under the 0.3 target.
 
 ### The page before a flight (28 Dec 2026)
 
-Tapping a story on the map opens its page (ui/briefing.js) instead of starting the flight: the
-three stars on the chosen level of difficulty, a list of what there is to do with what is done
-ticked off (the gate, the blessings, the chests or the star, and the every-blessing sticker), the
-best score, what the Bible story is about (`about`), its verse, and what the flight asks
-(`flight`, or else the names of its four scenes). Fly! starts it. Fly Again on the finish card
-still starts at once.
+Tapping a story on the map opens its page (ui/briefing.js) instead of starting the flight. Fly
+Again on the finish card still starts at once. Set by Daniel: clear, well-defined sections; the
+two levels of difficulty and what is won on each must be obvious; pictures before words, and
+words only where they help (never stating the obvious); no generic green ticks.
 
-Layout, the same on every screen: a bar (Home, the story's name, Workshop), then two columns.
-The left one is the picture, the stars and Fly!, and never scrolls; the right one is the four
-things to do and the words. It is checked at 915 x 330 (a phone on its side with the browser's
-bars showing), where the four things, the words and Fly! must all be on the first view. Each
-thing to do is a sticker slot wearing its own picture from the flight (the story's gate, a
-blessing, the purple chest or the star, the sticker): a grey ghost until it is won, then the
-picture in colour on a gold card, stuck on askew and stamped with a gold seal. No green ticks.
+- A bar: Home, the story's name, Workshop. Left column, never scrolling: the picture, the best
+  score, and Fly! wearing the chosen level's name.
+- **Your stars**: a table with a row for Normal and a row for Hard, and a column for each thing
+  to win (gate, blessings, chests or star, sticker). Each cell is that thing's own picture from
+  the flight: a grey ghost in a dashed slot until it is won, then in colour, stuck on askew and
+  stamped with a gold seal. The chosen level's row is lit; tapping the other row chooses it.
+- **Next**: the first thing not yet won on the chosen level, with a hint worth reading (a
+  story's `tips`: for the chests, where to look). When all is won it points to the other level.
+- **The mission** (`flight`) and **The story** (`about` and the verse).
+- Checked at 915 x 330 (a phone on its side with the browser's bars showing): every section and
+  Fly! are on the first view. Below 350 px high the three sections of words stand side by side
+  and the story is told by its verse alone.

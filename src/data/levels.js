@@ -10,6 +10,7 @@
 //   tale       two short lines telling the story
 //   about      what the Bible story is about and what it teaches, for the page before a flight
 //   flight     what the flight asks of the pilot, for the same page (else its scenes are listed)
+//   tips       hints for the same page, by what is being gone for: gate, bless, chests, star, full
 //   ink        colour used to tint this level's hazards
 //   sky        three colours, top to bottom, painted behind the panorama
 //   gate       finish gate: art file (without folder or extension) and label
@@ -32,8 +33,13 @@ import { game } from '../core/state.js';
 export const LEVELS = [
   {
     key: 'eden',
+    tips: {
+      gate: 'Fly over the tall grass and wait for a serpent to pull back before you pass its tree.',
+      chests:
+        'Look low after the hill of grass, under a tree serpent, and low behind the last rearing serpent.',
+    },
     about:
-      'God made a garden full of good things for the first people. They did not listen to God and had to leave it, but God never stopped loving them.',
+      'God made a garden full of good things. The first people did not listen and had to leave it, but God never stopped loving them.',
     flight:
       'Fly through the garden past bees, tall grass and the serpent in the trees, then ride the winds to the garden gate.',
     n: 'Garden of Eden',
@@ -86,10 +92,16 @@ export const LEVELS = [
   },
   {
     key: 'noah',
+    tips: {
+      gate: 'Under the lightning of a high cloud, over the top of a low one. Past the flood, keep off the water.',
+      chests:
+        'Look low behind the first low cloud, under the flashing cloud, and by the waves behind the whale.',
+      full: 'Four rows skim the waves. Dive for each one, then climb before the next fin.',
+    },
     about:
-      "People had forgotten God, but Noah listened. God told him to build an ark, and kept his family and two of every animal safe through the flood. The rainbow is God's promise.",
+      'Noah listened to God and built an ark. God kept his family and the animals safe through the flood, and gave the rainbow as his promise.',
     flight:
-      'Start in the sunshine, then thread the row of storm clouds. After the cloudburst the flood keeps rising: stay out of the water, and watch the fins. The bigger the creature, the higher it leaps.',
+      'Thread the storm clouds, ride out the cloudburst, then keep off the rising water. The bigger the fin, the higher the leap.',
     n: "Noah's Ark",
     trio: true,
     // A little longer than the other stories: a sunny start, a storm, then a long flight over the flood.

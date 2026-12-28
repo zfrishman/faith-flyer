@@ -315,7 +315,7 @@ export function step(k, dt) {
   const wob = (1 - hpF) * Math.sin(game.t * 0.2) * 0.1;
   const want = Math.max(-0.5, Math.min(0.46, Math.atan2(game.P.vy, Math.max(3.2, game.P.vx)) * FEEL.tilt));
   game.P.ang += (want + wob - game.P.ang) * 0.16 * k;
-  touchWater(k);
+  touchWater(dt);
   const gy = floorY(game.P.x);
   if (game.P.y > gy) {
     game.P.y = gy;
@@ -329,35 +329,39 @@ export function step(k, dt) {
 }
 /**
  * The water: `belly` is how far under the plane's middle the water is touched, `skip` how
- * hard the plane is thrown back up off it, `drag` how much of its speed each step in the
- * water leaves it.
+ * hard the plane is thrown back up off it, `again` the seconds before it can be hurt by the
+ * water again, and `daze` the seconds its steering is dulled (shorter than for other bumps,
+ * so that pulling up at once gets it clear).
  */
-export const WATER = { belly: 20, skip: 7.5, drag: 0.93 };
+export const WATER = { belly: 20, skip: 12, again: 0.45, daze: 0.6 };
 
 /**
- * Water is not ground. A plane that touches it is hurt (one bar, and stunned as by any
- * bump) and skips back up off the surface in a sheet of spray. While it is still dazed the
- * water holds it at the surface and drags at it; if it is still in the water when it
- * recovers, it is hurt again. A plane with no power left goes under, and the flight is over.
+ * Water is not ground, and it is not scenery. Every time the plane touches it, it loses a
+ * bar, is slowed as by any bump, and is thrown high off the surface in a sheet of spray:
+ * pull up at once, or it comes down on the water again and loses another. Being dazed from
+ * an earlier bump does not protect it. A plane with no power left goes under, and the
+ * flight is over.
  */
-function touchWater(k) {
+function touchWater(dt) {
   const P = game.P;
+  if (P.wet > 0) P.wet -= dt;
   if (!overWater(P.x) || !(P.fuel > 0 && P.hp > 0)) return;
   const top = surfaceY(P.x) - WATER.belly;
   if (P.y <= top) return;
-  if (!(P.inv > 0)) {
-    hurt('water');
-    if (!(P.hp > 0)) return;
-    P.vy = -WATER.skip;
-    P.splash = { x: P.x, t: game.t };
-    spray(12);
-    SFX.bump();
-  } else {
-    P.vx *= Math.pow(WATER.drag, k);
-    if (P.vy > 0) P.vy *= 0.5;
-    if (Math.floor(game.t) % 5 === 0) spray(2);
-  }
   P.y = top;
+  if (P.wet > 0) {
+    if (P.vy > 0) P.vy = 0;
+    return;
+  }
+  P.inv = 0;
+  hurt('water');
+  if (!(P.hp > 0)) return;
+  P.wet = WATER.again;
+  P.vy = -WATER.skip;
+  P.wobT = WATER.daze;
+  P.splash = { x: P.x, t: game.t };
+  spray(16);
+  SFX.bump();
 }
 
 /** Puffs of spray thrown up where the plane is in the water. */
@@ -467,7 +471,7 @@ export function hurt(kind) {
     game.star = 2;
     burstAt(game.P.x, game.P.y - 70, 12, 1);
     toast('Ouch! The star slipped away!', 2200);
-  } else toast((kind === 'water' ? 'Splash!' : 'Ouch!') + (lost ? ` −${lost} ✨` : ''));
+  } else toast((kind === 'water' ? 'Splash! Pull up!' : 'Ouch!') + (lost ? ` −${lost} ✨` : ''));
   SFX.hit();
   try {
     navigator.vibrate?.(60);

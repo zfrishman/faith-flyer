@@ -216,7 +216,7 @@ export function drawSea(sw) {
   }
   // The sheet of spray where the plane last hit the water.
   const hit = game.P && game.P.splash;
-  if (hit) splash(hit.x - game.cam, surfaceY(hit.x), (game.t - hit.t) / 44, 0.9);
+  if (hit) splash(hit.x - game.cam, surfaceY(hit.x), (game.t - hit.t) / 50, 1.7);
   X.restore();
 }
 

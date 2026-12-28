@@ -1035,13 +1035,13 @@ body.compact #shop .hist .era {
   }
 }
 
-/* ---------- Before a flight: the story's stars, what is left to do, and what it is about ----------
-   One layout for every screen: a bar (Map, the story's name, Workshop), then two columns. The
-   left one is the picture, the stars and Fly!, and never scrolls; the right one is the four
-   things to do and the words. On a short screen (a phone on its side, browser bars showing)
-   everything shrinks so that the four things and Fly! are still on the first view. */
+/* ---------- Before a flight ----------
+   One layout for every screen: a bar (Home, the story's name, Workshop), then two columns.
+   Left: the picture, the best score and Fly!, which never scroll. Right: headed sections.
+   "Your stars" is a table, a row for each level of difficulty and a column for each thing to
+   win. Laid out first for a phone on its side with the browser's bars showing (915 x 330). */
 #brief .card {
-  width: min(980px, 96vw);
+  width: min(1000px, 96vw);
   max-width: none;
   max-height: calc(100vh - 16px);
   max-height: calc(100dvh - 16px);
@@ -1069,12 +1069,12 @@ body.compact #shop .hist .era {
   flex: 1;
   min-height: 0;
   display: flex;
-  gap: clamp(12px, 2.4vw, 26px);
+  gap: clamp(10px, 2vw, 22px);
   align-items: stretch;
   text-align: left;
 }
 .bside {
-  flex: 0 0 34%;
+  flex: 0 0 30%;
   min-width: 0;
   min-height: 0;
   display: flex;
@@ -1084,26 +1084,53 @@ body.compact #shop .hist .era {
 .bart {
   flex: 1 1 auto;
   width: 100%;
-  min-height: 60px;
-  max-height: 250px;
+  min-height: 40px;
+  max-height: 280px;
   object-fit: cover;
   border-radius: 18px;
   border: 4px solid #fff;
   box-shadow: 0 3px 0 rgba(90, 59, 22, 0.25);
   box-sizing: border-box;
 }
-#brief .fresult {
+.bbest {
   flex: none;
   margin: 0;
-  gap: 2px 14px;
+  text-align: center;
+  font-size: clamp(15px, 1.9vw, 20px);
+  color: #6b4a1c;
 }
-#brief .fstar.on svg {
-  animation: none;
+.bbest b {
+  font-size: 1.3em;
+  color: #4a2e0c;
 }
-#brief .bside .xl {
+#briefgo {
   flex: none;
   width: 100%;
   margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+#briefgo span {
+  white-space: nowrap;
+}
+#brief #briefgo {
+  font-size: clamp(24px, 3.2vw, 40px);
+  padding-left: 10px;
+  padding-right: 10px;
+}
+#briefgo small {
+  font-size: 0.5em;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #7a4a12;
+  white-space: nowrap;
+}
+#briefgo.blaze small {
+  background: #ff7a2e;
+  color: #fff;
 }
 .bmain {
   flex: 1;
@@ -1112,50 +1139,157 @@ body.compact #shop .hist .era {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
-.babout,
-.bflight,
-.bsum {
+/* A section: a panel with its name on a tab. */
+.bsec {
+  position: relative;
+  margin: 9px 0 0;
+  padding: 14px 12px 8px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 2px solid #e2cf9f;
+}
+.bsec h3 {
+  position: absolute;
+  top: -11px;
+  left: 12px;
   margin: 0;
-  font-size: clamp(15px, 1.9vw, 19px);
-  line-height: 1.35;
+  padding: 2px 12px;
+  border-radius: 99px;
+  font-size: 13px;
+  line-height: 1.3;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #fff;
+  background: #a8642a;
 }
-#brief .verse {
+.bsec p {
   margin: 0;
   font-size: clamp(14px, 1.7vw, 17px);
+  line-height: 1.3;
 }
-.bsum {
-  font-weight: bold;
-  color: #7a4a12;
+.bprog h3 {
+  background: #d18b12;
 }
-.bsum small {
-  font-weight: normal;
+.bnext {
+  background: #fff6d6;
+  border-color: #e9b93f;
 }
-.bgoals {
-  flex: none;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 10px;
+.bnext h3 {
+  background: #d9541e;
 }
-.bgoals li {
+.bmission h3 {
+  background: #2f7fb5;
+}
+.bstory h3 {
+  background: #6a8f3c;
+}
+.bverse {
+  margin-top: 6px !important;
+  padding-top: 6px;
+  border-top: 2px dashed #e2cf9f;
+  font-style: italic;
+  font-size: 0.92em !important;
+}
+.bverse b {
+  font-style: normal;
+  white-space: nowrap;
+}
+.bpair {
   display: flex;
-  align-items: center;
   gap: 10px;
-  padding: 7px 10px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.6);
-  border: 2px dashed #cdbb92;
+  align-items: stretch;
 }
-/* The slot a thing's picture sits in: a ghost of it until it is won. */
+.bstack {
+  flex: 1.15;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bstack .bmission {
+  flex: 1;
+}
+.bstory {
+  flex: 1;
+  min-width: 0;
+}
+/* The table: a head of four words, then a row for each level of difficulty. */
+.bgrid {
+  display: grid;
+  gap: 6px;
+}
+.bhead,
+.brow {
+  display: grid;
+  grid-template-columns: minmax(118px, 1.5fr) repeat(4, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: 6px;
+}
+.bhead span {
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8a6a36;
+}
+#brief .brow {
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 14px;
+  font: inherit;
+  color: #4a2e0c;
+  background: rgba(255, 255, 255, 0.55);
+  border: 2px dashed #cdbb92;
+  box-shadow: none;
+  opacity: 0.8;
+}
+#brief .brow.on {
+  opacity: 1;
+  border-style: solid;
+  border-width: 3px;
+  background: linear-gradient(135deg, #fff3c4, #ffe08a);
+  border-color: #e2a92c;
+  box-shadow: 0 3px 0 #c98d1b;
+}
+#brief .brow.blaze.on {
+  background: linear-gradient(135deg, #ffe4c7, #ffb98a);
+  border-color: #e8662a;
+  box-shadow: 0 3px 0 #c2491a;
+}
+.bmode {
+  justify-self: start;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+  text-align: left;
+}
+.bmode i {
+  grid-row: span 2;
+  font-style: normal;
+  font-size: 26px;
+  line-height: 1;
+}
+.bmode b {
+  font-size: clamp(16px, 2vw, 21px);
+  line-height: 1.05;
+}
+.bmode small {
+  font-size: 12px;
+  line-height: 1.1;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+/* A thing to win: a grey ghost of its picture until it is won, then the picture in colour, stuck on askew, with a seal. */
 .bslot {
   position: relative;
-  flex: none;
-  width: clamp(44px, 6vw, 58px);
-  height: clamp(44px, 6vw, 58px);
+  width: clamp(40px, 5.4vw, 56px);
+  height: clamp(40px, 5.4vw, 56px);
   display: grid;
   place-items: center;
 }
@@ -1170,25 +1304,26 @@ body.compact #shop .hist .era {
 .bslot > img {
   border: 2px solid #fff;
 }
-.bgoals li.todo .bslot > svg:first-child,
-.bgoals li.todo .bslot > img {
-  filter: grayscale(1) brightness(1.15);
-  opacity: 0.38;
+.bslot.ghost > svg:first-child,
+.bslot.ghost > img {
+  filter: grayscale(1) brightness(1.2);
+  opacity: 0.3;
 }
-/* Won: the card turns to gold, the picture is stuck on askew like a sticker, and a seal is stamped on its corner. */
-.bgoals li.done {
-  background: linear-gradient(135deg, #fff3c4, #ffe08a);
-  border: 2px solid #e2a92c;
-  box-shadow: 0 2px 0 #c98d1b;
+.bslot.ghost::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 14px;
+  border: 2px dashed #c9b78c;
 }
-.bgoals li.done .bslot > svg:first-child,
-.bgoals li.done .bslot > img {
+.bslot.won > svg:first-child {
   transform: rotate(-7deg);
-  filter: drop-shadow(0 0 0 #fff) drop-shadow(0 2px 2px rgba(90, 59, 22, 0.35));
-}
-.bgoals li.done .bslot > svg:first-child {
   filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff)
     drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 2px 2px rgba(90, 59, 22, 0.35));
+}
+.bslot.won > img {
+  transform: rotate(-7deg);
+  filter: drop-shadow(0 2px 2px rgba(90, 59, 22, 0.35));
 }
 .bseal {
   position: absolute;
@@ -1199,27 +1334,11 @@ body.compact #shop .hist .era {
   transform: rotate(10deg);
   filter: drop-shadow(0 1px 1px rgba(90, 59, 22, 0.4));
 }
-.bgoals b {
-  display: block;
-  font-size: clamp(14px, 1.8vw, 18px);
-  line-height: 1.15;
-}
-.bgoals small {
-  display: block;
-  font-size: clamp(12px, 1.5vw, 15px);
-  line-height: 1.2;
-  opacity: 0.85;
-}
-.bgoals li.done small {
-  font-weight: bold;
-  color: #8a4b06;
-  opacity: 1;
-}
 @media (max-height: 520px) {
   #brief .card {
-    width: min(980px, 98vw);
+    width: min(1000px, 98vw);
     padding: 6px 10px;
-    gap: 5px;
+    gap: 4px;
     border-width: 3px;
     border-radius: 20px;
     max-height: calc(100dvh - 6px);
@@ -1232,65 +1351,93 @@ body.compact #shop .hist .era {
     vertical-align: middle;
   }
   .bcols {
-    gap: 12px;
+    gap: 10px;
   }
   .bside {
-    flex-basis: 29%;
+    flex-basis: 25%;
     gap: 4px;
   }
   .bart {
-    min-height: 40px;
     border-width: 3px;
     border-radius: 14px;
   }
-  #brief .fstars {
-    gap: 6px;
-  }
-  #brief .fstar svg {
-    width: 26px;
-    height: 26px;
-  }
-  #brief .fstar small {
-    font-size: 11px;
-  }
-  #brief .fresult .bigstat {
+  .bbest {
     font-size: 14px;
   }
-  #brief .bside .xl {
-    min-height: 48px;
-    padding: 4px 10px;
+  #briefgo {
+    min-height: 50px;
+    padding: 4px 8px;
     font-size: 24px;
+    gap: 8px;
   }
   .bmain {
-    gap: 4px;
+    gap: 5px;
   }
-  .babout,
-  .bflight,
-  .bsum {
-    font-size: 13.5px;
-    line-height: 1.22;
-  }
-  #brief .verse {
-    font-size: 12.5px;
-    padding: 3px 10px;
-  }
-  .bgoals {
-    gap: 5px 8px;
-  }
-  .bgoals li {
-    padding: 3px 8px;
-    gap: 8px;
+  .bsec {
+    margin-top: 8px;
+    padding: 10px 9px 5px;
     border-radius: 13px;
   }
+  .bsec h3 {
+    top: -9px;
+    left: 10px;
+    padding: 1px 9px;
+    font-size: 10.5px;
+  }
+  .bsec p {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .bpair,
+  .bstack {
+    gap: 5px;
+  }
+  .bgrid {
+    gap: 4px;
+  }
+  .bhead span {
+    font-size: 10px;
+  }
+  #brief .brow {
+    padding: 3px 8px;
+    border-radius: 12px;
+  }
   .bslot {
-    width: 38px;
-    height: 38px;
+    width: 32px;
+    height: 32px;
   }
-  .bgoals b {
-    font-size: 14px;
+  .bmode i {
+    font-size: 20px;
   }
-  .bgoals small {
-    font-size: 12px;
-    line-height: 1.12;
+  .bmode b {
+    font-size: 15px;
+  }
+  .bmode small {
+    font-size: 10.5px;
+  }
+  .bverse {
+    margin-top: 3px !important;
+    padding-top: 3px;
+  }
+}
+/* Shorter still (a phone on its side with the browser's bars showing): the three sections of
+   words stand side by side, and the story is told by its verse alone. */
+@media (max-height: 350px) {
+  .bstack {
+    display: contents;
+  }
+  .bpair > .bsec,
+  .bstack > .bsec {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .babout {
+    display: none;
+  }
+  .bverse {
+    margin-top: 0 !important;
+    padding-top: 0;
+    border-top: 0;
+    font-size: 13px !important;
   }
 }

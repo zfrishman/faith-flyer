@@ -270,7 +270,7 @@ test('touching the water costs a bar and throws the plane back up; with no power
       deepest = -999;
     for (let i = 0; i < 200 && P.hp === hp; i++) FF.tick(1);
     const after = { lost: hp - P.hp, why: P.last, vy: P.vy, st: FF.st(), stun: P.stun > 1 };
-    // Keep sinking: the water holds the plane at the surface while it is dazed, then hurts again.
+    // Keep sinking: it comes down on the water again and is hurt again, dazed or not.
     for (let i = 0; i < 400 && FF.st() === 'fly' && P.hp > 0; i++) {
       FF.tick(1);
       deepest = Math.max(deepest, P.y - surfaceY(P.x));

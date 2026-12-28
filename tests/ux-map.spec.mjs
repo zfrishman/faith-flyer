@@ -357,58 +357,56 @@ test('finishing a story again leads back to the map with no journey, and Fly Aga
   await expect(page.locator('#map .arriving, #map .arrived')).toHaveCount(0);
 });
 
-test("a story's page comes before its flight: stars, what is left to do, what it is about", async ({
+test("a story's page comes before its flight: both levels of difficulty, what is won, what is next", async ({
   page,
 }) => {
   const problems = [];
   page.on('pageerror', (e) => problems.push(e.message));
-  await page.addInitScript(() =>
-    localStorage.setItem(
-      'ff',
-      JSON.stringify({
-        open: 2,
-        hint: true,
-        muted: true,
-        eco: 2,
-        diff: 'steady',
-        rate: { eden: { steady: 3, brave: 1 }, noah: { steady: 15 } },
-        hi: { eden: 412 },
-      }),
-    ),
-  );
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('ff'))
+      localStorage.setItem(
+        'ff',
+        JSON.stringify({
+          open: 2,
+          hint: true,
+          muted: true,
+          eco: 2,
+          diff: 'steady',
+          rate: { eden: { steady: 3, brave: 1 }, noah: { steady: 15 } },
+          hi: { eden: 412 },
+        }),
+      );
+  });
   await page.goto('/?playtest&nosw');
   await page.waitForFunction(() => window.FF && window.FF.st);
-  // Eden: gate and blessings won on Normal, the chests and the sticker still to do.
+  const won = (mode) => page.locator(`#brief .brow[data-mode="${mode}"] .bslot.won`);
+  // Eden: gate and blessings won on Normal, only the gate on Hard.
   await page.locator('#map [data-level="0"]').click();
   await expect(page.locator('#brief')).toBeVisible();
   expect(await page.evaluate(() => window.FF.st())).toBe('menu'); // not flying yet
   await expect(page.locator('#brief h2')).toContainText('Garden of Eden');
-  await expect(page.locator('#brief .fstar.on')).toHaveCount(2);
-  await expect(page.locator('#brief .bgoals li')).toHaveCount(4);
-  await expect(page.locator('#brief .bgoals li.done')).toHaveCount(2);
-  await expect(page.locator('#brief [data-goal="4"]')).toHaveClass(/todo/);
-  await expect(page.locator('#brief [data-goal="4"]')).toContainText('three treasure chests');
-  await expect(page.locator('#brief [data-goal="8"]')).toContainText('every blessing');
-  await expect(page.locator('#briefsum')).toContainText('2 things still to do on Normal');
-  await expect(page.locator('#briefsum')).toContainText('Hard: 1 of 3 stars');
-  await expect(page.locator('#brief .bigstat')).toContainText('412');
-  await expect(page.locator('#brief .babout')).toContainText('garden');
-  await expect(page.locator('#brief .verse')).toContainText('Genesis');
-  await expect(page.locator('#brief .bflight')).toContainText('serpent');
-  // Nothing is cut off, and the Fly button is on the screen without scrolling.
-  const fit = await page.evaluate(() => {
-    const go = document.getElementById('briefgo').getBoundingClientRect();
-    return go.top >= 0 && go.bottom <= innerHeight && go.width >= 120 && go.height >= 44;
-  });
-  expect(fit).toBe(true);
-  // Back to the map, then a story with everything done, then one never flown.
-  // Each thing to do wears its own picture; a won one is stamped with a seal, an unwon one is not.
-  await expect(page.locator('#brief .bgoals .bslot')).toHaveCount(4);
-  await expect(page.locator('#brief [data-goal="1"] .bslot img')).toHaveAttribute('src', /gate-eden/);
-  await expect(page.locator('#brief .bgoals li.done .bseal')).toHaveCount(2);
-  await expect(page.locator('#brief .bgoals li.todo .bseal')).toHaveCount(0);
-  // On a phone on its side with the browser's bars showing, the four things, the words and
-  // Fly! are all on the first view: nothing scrolls and nothing is off the screen.
+  // A row for each level of difficulty, each with the four things to win; the chosen one is lit.
+  await expect(page.locator('#brief .brow')).toHaveCount(2);
+  await expect(page.locator('#brief .brow .bslot')).toHaveCount(8);
+  await expect(page.locator('#brief .brow.on')).toHaveAttribute('data-mode', 'steady');
+  await expect(page.locator('#brief .brow[data-mode="steady"]')).toContainText('Normal');
+  await expect(page.locator('#brief .brow[data-mode="brave"]')).toContainText('Hard');
+  await expect(won('steady')).toHaveCount(2);
+  await expect(won('brave')).toHaveCount(1);
+  // A won one wears a seal and its own picture; an unwon one is a ghost with no seal.
+  await expect(page.locator('#brief .bslot.won .bseal')).toHaveCount(3);
+  await expect(page.locator('#brief .bslot.ghost .bseal')).toHaveCount(0);
+  await expect(page.locator('#brief .brow.on [data-goal="1"] img')).toHaveAttribute('src', /gate-eden/);
+  await expect(page.locator('#brief .bhead')).toContainText('Chests');
+  // Next is the first thing not yet won on the chosen level, with a hint about this story.
+  await expect(page.locator('#briefnext')).toContainText('3 chests');
+  await expect(page.locator('#briefnext')).toContainText('serpent');
+  await expect(page.locator('#brief .bbest')).toContainText('412');
+  await expect(page.locator('#brief .bmission')).toContainText('serpent');
+  await expect(page.locator('#brief .bstory')).toContainText('Genesis');
+  await expect(page.locator('#briefgo')).toContainText('Normal');
+  // On a phone on its side with the browser's bars showing, every section and Fly! are on the
+  // first view: nothing scrolls and nothing is off the screen.
   for (const [w, h] of [
     [915, 330],
     [844, 390],
@@ -419,29 +417,38 @@ test("a story's page comes before its flight: stars, what is left to do, what it
       const main = document.querySelector('#brief .bmain'),
         inside = (el) => {
           const r = el.getBoundingClientRect();
-          return (
-            r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && r.height >= 40
-          );
-        };
+          return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
+        },
+        big = (el) => el.getBoundingClientRect().height >= 40;
       return {
         scrolls: main.scrollHeight > main.clientHeight + 1,
-        buttons: [...document.querySelectorAll('#brief button')].every(inside),
-        goals: [...document.querySelectorAll('#brief .bgoals li')].every(inside),
+        buttons: [...document.querySelectorAll('#brief button')].every((b) => inside(b) && big(b)),
+        sections: [...document.querySelectorAll('#brief .bsec')].every(inside),
       };
     });
-    expect(view, `${w}x${h}`).toEqual({ scrolls: false, buttons: true, goals: true });
+    expect(view, `${w}x${h}`).toEqual({ scrolls: false, buttons: true, sections: true });
   }
   await page.setViewportSize({ width: 1180, height: 820 });
+  // Tapping the other row chooses that level: it is lit, Next and Fly! follow it, and it is saved.
+  await page.locator('#brief .brow[data-mode="brave"]').click();
+  await expect(page.locator('#brief .brow.on')).toHaveAttribute('data-mode', 'brave');
+  await expect(page.locator('#briefgo')).toContainText('Hard');
+  await expect(page.locator('#briefnext')).toContainText('blessings');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ff')).diff)).toBe('brave');
+  await page.locator('#brief .brow[data-mode="steady"]').click();
   await page.locator('#briefback').click();
   await expect(page.locator('#map')).toBeVisible();
+  // A story with everything won on Normal points to Hard; one never flown starts with the gate.
   await page.locator('#map [data-level="1"]').click();
-  await expect(page.locator('#brief .bgoals li.done')).toHaveCount(4);
-  await expect(page.locator('#briefsum')).toContainText('Everything is done on Normal');
+  await expect(won('steady')).toHaveCount(4);
+  await expect(page.locator('#briefnext')).toContainText('All won on Normal');
+  await expect(page.locator('#briefnext')).toContainText('Hard');
   await page.evaluate(() => window.openMap());
   await page.locator('#map [data-level="2"]').click();
-  await expect(page.locator('#brief .bgoals li.done')).toHaveCount(0);
-  await expect(page.locator('#brief [data-goal="4"]')).toContainText('Carry the star home');
-  await expect(page.locator('#brief .bigstat')).toContainText('Not flown yet');
+  await expect(page.locator('#brief .bslot.won')).toHaveCount(0);
+  await expect(page.locator('#brief .bhead')).toContainText('Star');
+  await expect(page.locator('#briefnext')).toContainText('Reach the');
+  await expect(page.locator('#brief .bbest')).toContainText('Not flown yet');
   // Fly! starts that story.
   await page.locator('#briefgo').click();
   expect(await page.evaluate(() => [window.FF.st(), window.FF.view().level])).toEqual(['aim', 2]);
