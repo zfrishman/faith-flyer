@@ -282,7 +282,8 @@ export function drawTree(it) {
  */
 export function rearUp(it) {
   if (!it.go) return 0.3;
-  const u = Math.max(0, Math.min(1, (game.t - it.go - 6) / 58));
+  // (it waits a third of a second on the screen before it starts up)
+  const u = Math.max(0, Math.min(1, (game.t - it.go - 22) / 54));
   return 0.3 + 0.7 * (1 - (1 - u) * (1 - u));
 }
 /** How tall a rearing serpent stands at this moment. */

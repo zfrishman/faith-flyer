@@ -384,7 +384,7 @@ function placeEdenFinale(span) {
  */
 const SERPENT_SIZE = {
   // (a tree serpent's sizes are shares of the sky below the leaves: see below)
-  tree: { short: 0.25, medium: 0.36, long: 0.5 },
+  tree: { short: 0.3, medium: 0.37, long: 0.5 },
   rear: { short: 0.8, long: 1.4, most: 0.56 },
 };
 function varySerpents(span) {
