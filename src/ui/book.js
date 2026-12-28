@@ -1,5 +1,7 @@
+import { PILOTS } from '../data/pilots.js';
+import { pilotPortrait } from '../render/pilot.js';
 import { $ } from '../core/view.js';
-import { PCOST, PLANES, SHOP_LAST, TIERS, planeBase, tierOf, tierPlane } from '../data/planes.js';
+import { PCOST, PLANES, SHOP_LAST, TIERS, planeBase, tierOf, tierPlane, planePic } from '../data/planes.js';
 import { LEVELS } from '../data/levels.js';
 import { STORIES } from '../data/stories.js';
 import { CHARIOT_STARS, G, ownsPlane, totalStars } from '../core/save.js';
@@ -34,7 +36,17 @@ export function historyHTML() {
       `<section class="shelf${t <= mine ? ' open' : ''}" data-tier="${t}"><h3><b>Tier ${t}</b><span>${TIER_WORD[t]}</span>` +
       `${t > mine ? `<small>🔒 Opens with the ${PLANES[from].name}</small>` : ''}</h3><div class="planes">${tiles.slice(from, to).join('')}</div></section>`;
   }
+  // Who sits in the cockpit: one tap chooses.
+  const who = G.pilot | 0,
+    pilots =
+      `<section class="shelf open pilots" data-tier="pilot"><h3><b>Your pilot</b><span>Who is flying?</span></h3><div class="pilotrow">` +
+      PILOTS.map(
+        (p, n) =>
+          `<button type="button" class="pilotb${n === who ? ' on' : ''}" data-pilot="${n}" aria-pressed="${n === who}" aria-label="Pilot ${n + 1}" onclick="pickPilot(${n})"><img alt="" src="${pilotPortrait(n)}"></button>`,
+      ).join('') +
+      `</div></section>`;
   return (
+    pilots +
     html +
     `<section class="shelf open" data-tier="story"><h3><b>Story planes</b><span>Won with ⭐ stars, not bought</span></h3><div class="planes">${tiles.slice(SHOP_LAST + 1).join('')}</div></section>`
   );
@@ -53,11 +65,11 @@ function planeTile(p, i) {
       // A story plane is won, not bought: say how.
       const L = LEVELS.find((x) => x.key === p.story);
       const how = L ? `Win 3 stars in ${L.n}` : `Win ${CHARIOT_STARS} stars (you have ${totalStars()})`;
-      return `<button type="button" class="era lock prize" onclick="pickPlane(${i})" aria-label="${p.name}. ${how}."><img src="${p.src}" alt=""><b>${p.name}</b><span class="howto">⭐ ${how}</span></button>`;
+      return `<button type="button" class="era lock prize" onclick="pickPlane(${i})" aria-label="${p.name}. ${how}."><img src="${planePic(p)}" alt=""><b>${p.name}</b><span class="howto">⭐ ${how}</span></button>`;
     }
     if (!own)
       return `<button type="button" class="era lock${opener ? ' opener' : ''}" onclick="pickPlane(${i})" aria-label="Locked ${p.name}, ${word}, ${PCOST[i]} blessings"><span class="q">🔒</span>${opener ? '<i class="newp">New powers!</i>' : ''}<b>${p.name}</b>${kind}<span class="cost">${PCOST[i]} ✨</span>${verse}</button>`;
-    return `<button type="button" class="era${on ? ' on' : ''}" onclick="pickPlane(${i})" aria-label="Fly ${p.name}"><img src="${p.src}" alt="">${on ? '<em>✓ Flying</em>' : ''}<b>${p.name}</b>${kind}${verse}</button>`;
+    return `<button type="button" class="era${on ? ' on' : ''}" onclick="pickPlane(${i})" aria-label="Fly ${p.name}"><img src="${planePic(p)}" alt="">${on ? '<em>✓ Flying</em>' : ''}<b>${p.name}</b>${kind}${verse}</button>`;
   }
 }
 

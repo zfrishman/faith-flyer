@@ -14,7 +14,7 @@ import {
   save,
   starBits,
 } from '../core/save.js';
-import { PLANES } from '../data/planes.js';
+import { PLANES, planePic } from '../data/planes.js';
 import { paintIco } from '../render/item-icons.js';
 import { SFX } from '../core/audio.js';
 import { show } from '../ui/hud.js';
@@ -258,7 +258,7 @@ function starsHtml(r) {
   const prizes = r.planes
     .map(
       (i) =>
-        `<p class="prize"><img alt="" src="${PLANES[i].src}"><b>You won the ${PLANES[i].name}!</b><small>It is waiting in the Workshop.</small></p>`,
+        `<p class="prize"><img alt="" src="${planePic(PLANES[i])}"><b>You won the ${PLANES[i].name}!</b><small>It is waiting in the Workshop.</small></p>`,
     )
     .join('');
   // Under the stars: the sticker for every blessing, or how many of them this flight found.

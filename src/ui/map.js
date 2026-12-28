@@ -7,7 +7,7 @@
 import { game } from '../core/state.js';
 import { $ } from '../core/view.js';
 import { LEVELS, lengthOf, tierNeeded } from '../data/levels.js';
-import { PLANES, tierPlane } from '../data/planes.js';
+import { PLANES, tierPlane, planePic } from '../data/planes.js';
 import { CHEST_SVG, GAMES_SVG, TOOL_SVG } from './svg.js';
 import { G, bestMedal, bestScore, chosenDifficulty, planeFits, starBits, totalStars } from '../core/save.js';
 import { SFX } from '../core/audio.js';
@@ -69,7 +69,7 @@ function stopHtml(L, i, next, cols) {
     info = `<span class="stopinfo">Finish ${esc(LEVELS[i - 1].n)}</span>`;
     label = `${L.n}. Finish ${LEVELS[i - 1].n} to open it.`;
   } else if (short) {
-    info = `<span class="stopinfo stopneed"><img alt="" src="${need.src}">Needs the ${esc(need.name)}</span>`;
+    info = `<span class="stopinfo stopneed"><img alt="" src="${planePic(need)}">Needs the ${esc(need.name)}</span>`;
     label = `${L.n}. Needs a stronger plane: the ${need.name}.`;
   } else if (state === 'next' || state === 'open') {
     info = `<span class="stopinfo stopgo">${PLAY}Play</span>`;
@@ -79,7 +79,7 @@ function stopHtml(L, i, next, cols) {
     info = `<span class="stopinfo">${s.html}</span>`;
     label = `${L.n}. Finished. ${s.text}. Play again.`;
   }
-  const plane = i === next ? `<img class="stopplane" alt="" src="${PLANES[G.fly | 0].src}">` : '';
+  const plane = i === next ? `<img class="stopplane" alt="" src="${planePic(PLANES[G.fly | 0])}">` : '';
   return (
     `<div class="mapstop ${state}" style="--i:${i + 1};--r:${row + 1};--c:${col};--z:${col % 2}">` +
     `<button type="button" class="mapnode" data-level="${i}" ${locked ? 'aria-disabled="true"' : ''} aria-label="${esc(label)}">` +
@@ -273,7 +273,7 @@ export function paintMap() {
   const next = nextLevel();
   const cols = Math.ceil(LEVELS.length / 2);
   const finished = LEVELS.filter((L, i) => storyDone(i)).length;
-  const plane = (PLANES[G.fly | 0] || PLANES[0]).src;
+  const plane = planePic(PLANES[G.fly | 0] || PLANES[0]);
   if (!$('homeplane').src.endsWith(plane)) $('homeplane').src = plane;
   $('homebless').textContent = G.b | 0;
   $('homestories').innerHTML = `${STAR}<b>${totalStars()}</b> of ${LEVELS.length * 3}<span> stars</span>`;

@@ -331,3 +331,18 @@ pictures it would make the tall planes far easier to hit than the Glider)
 being hit, pays one blessing's worth ("Close! +n") once it is behind. Things that only push
 (wind, the cloudburst, the waterfall) do not count. `CLOSE` in flight/run.js. This rewards
 precise flying; the touch test itself stays a little forgiving.
+
+### The new planes, and the child in the cockpit (28 Dec 2026)
+
+Set by Daniel: the tiers, the Workshop and their principles stay. The bought planes are being
+redrawn one at a time as one friendly aeroplane shape with a theme (colours, markings), each to
+the spec above; a new plane takes the old one's place in the list, so tiers and prices hold. The
+story planes, which are won, are kept. The first is the **Dove** (in the Glider's place):
+`art/plane-dove.webp` to fly (33% as tall as long) and `art/show-dove.webp` to show in menus
+(`show` on the plane's record; `planePic()` picks it).
+
+A plane with an open cockpit has a `seat`, and the chosen child is drawn in it, head and
+shoulders above the rim. The children are data (data/pilots.js: skin, hair, hair style, scarf)
+drawn by render/pilot.js, so they are the same size in every plane and adding one is adding a
+line. There are six, deliberately not alike; the choice is made in the Workshop's Planes tab and
+saved as `G.pilot`. They are drawn in code for now; painted children can replace them later.

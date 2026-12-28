@@ -5,6 +5,10 @@
 // How a plane flies is not written on its record: it follows from where it stands in the
 // list (its tier and its character: see planeBase below). Every plane is drawn the same
 // length, and that length is what hazards are tested against.
+//   src     the flight picture: a true side view, drawn to the spec in DESIGN.md
+//   show    the showcase picture for the Workshop, the map and prizes (else `src` is shown)
+//   seat    where the child sits, on a plane with an open cockpit: x and y of the cockpit's
+//           rim as shares of the flight picture, and r, the child's head as a share of its height
 //   prop    false for planes with no propeller to spin
 //   outline a colour for a thin edge drawn round the picture, for pale planes that would
 //           otherwise fade into a bright sky
@@ -18,12 +22,14 @@
 //             ninja: true           the Stealth Jet's own trail
 export const PLANES = [
   {
-    src: 'art/plane-eden-1.webp',
-    name: 'Glider',
-    year: '1903',
+    src: 'art/plane-dove.webp',
+    show: 'art/show-dove.webp',
+    name: 'Dove',
+    year: '',
     trail: '#ffffff',
     outline: '#5a3b16',
     prop: false,
+    seat: { x: 0.665, y: 0.43, r: 0.2 },
   },
   {
     src: 'art/plane-eden-2.webp',
@@ -301,3 +307,6 @@ export function planeBase(i) {
   const c = CHARACTERS[CHARACTER_OF[i]];
   return { speed: 6.1, glide: 9.8, fuel: 100, tier: tierOf(i), climb: c.climb, dive: c.dive, word: c.word };
 }
+
+/** The picture of plane `p` to show in a menu: its showcase picture if it has one. */
+export const planePic = (p) => p.show || p.src;

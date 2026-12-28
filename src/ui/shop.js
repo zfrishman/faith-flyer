@@ -1,3 +1,4 @@
+import { PILOTS } from '../data/pilots.js';
 import { $ } from '../core/view.js';
 import {
   PCOST,
@@ -11,6 +12,7 @@ import {
   tierFor,
   tierOf,
   tierPlane,
+  planePic,
 } from '../data/planes.js';
 import { LEVELS } from '../data/levels.js';
 import { CHARIOT_STARS, G, fliesLike, ownsPlane, save } from '../core/save.js';
@@ -120,6 +122,15 @@ function showReveal(prev, then) {
 let planeNote = '';
 let tab = 'ups'; // which half of the Workshop is showing: 'ups' (upgrades) or 'planes'
 
+/** Chooses who sits in the cockpit (data/pilots.js) and saves it. */
+export function pickPilot(n) {
+  if (!PILOTS[n] || (G.pilot | 0) === n) return;
+  G.pilot = n;
+  save();
+  SFX.tap();
+  renderShop();
+}
+
 export function pickPlane(i) {
   if (!ownsPlane(i)) {
     const p = PLANES[i],
@@ -170,7 +181,7 @@ function upgradeTile(tr) {
   const buy = maxed
     ? '<span class="upgmax">★ All done!</span>'
     : locked
-      ? `<span class="upglock" role="img" aria-label="Needs the ${opener.name}"><img alt="" src="${opener.src}"><small>Needs the ${opener.name}</small></span>`
+      ? `<span class="upglock" role="img" aria-label="Needs the ${opener.name}"><img alt="" src="${planePic(opener)}"><small>Needs the ${opener.name}</small></span>`
       : can
         ? `<button class="g" type="button" data-up="${tr.k}" aria-label="Get ${tr.n} for ${c} blessings">Get · ${c} ✨</button>`
         : `<button type="button" disabled aria-label="${tr.n} costs ${c} blessings">${soon ? 'Almost! ' : ''}${c} ✨</button>`;
@@ -189,7 +200,7 @@ function nextPlaneCard() {
   const buy = can
     ? `<button class="g" type="button" id="planebuybtn" aria-label="Get the ${np.name} for ${c} blessings">Get · ${c} ✨</button>`
     : `<div class="bar slimbar"><div style="width:${pct}%"></div></div><span class="need">${G.b} / ${c} ✨</span>`;
-  return `<div class="nextplane ${can ? 'can' : ''}"><div class="nphead"><img src="${np.src}" alt=""><div><small>Next plane</small><b>${np.name}</b></div></div>${buy}</div>`;
+  return `<div class="nextplane ${can ? 'can' : ''}"><div class="nphead"><img src="${planePic(np)}" alt=""><div><small>Next plane</small><b>${np.name}</b></div></div>${buy}</div>`;
 }
 
 function renderShop() {
@@ -197,7 +208,7 @@ function renderShop() {
   $('sbl').textContent = G.b;
   const verse = p.verse ? `<p class="pv">"${p.verse}" — ${p.ref}</p>` : '';
   $('myplane').innerHTML =
-    `<div class="mphead"><img id="shopplane" src="${p.src}" alt="Your plane"><div><small>Your plane</small><b>${p.name}</b></div></div>${statBars(G.fly | 0)}${verse}`;
+    `<div class="mphead"><img id="shopplane" src="${planePic(p)}" alt="Your plane"><div><small>Your plane</small><b>${p.name}</b></div></div>${statBars(G.fly | 0)}${verse}`;
   $('planebuy').innerHTML = nextPlaneCard();
   $('ups').innerHTML = TRACKS.map(upgradeTile).join('');
   $('history').innerHTML =

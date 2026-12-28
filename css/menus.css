@@ -1441,3 +1441,43 @@ body.compact #shop .hist .era {
     font-size: 13px !important;
   }
 }
+
+/* ---------- Workshop, Planes tab: who sits in the cockpit ---------- */
+.pilotrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 4px 2px 2px;
+}
+#shop .pilotrow .pilotb {
+  flex: none;
+  width: 68px;
+  min-width: 0;
+  max-width: none;
+  height: 68px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: #bfe3f7;
+  border: 3px solid #fff;
+  box-shadow: 0 3px 0 rgba(90, 59, 22, 0.3);
+  overflow: hidden;
+}
+#shop .pilotb img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#shop .pilotb.on {
+  border-color: #f5b324;
+  box-shadow:
+    0 0 0 3px #b97a10,
+    0 3px 0 3px rgba(90, 59, 22, 0.3);
+}
+@media (max-height: 520px) {
+  #shop .pilotrow .pilotb {
+    width: 52px;
+    height: 52px;
+  }
+}

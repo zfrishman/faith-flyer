@@ -297,3 +297,61 @@ test('a third-tier boost is not pushed by wind, and a fourth-tier boost knocks s
   expect(r.t4bump).toEqual({ small: 0, serpent: 2 }); // a serpent is not small
   await game.expectHealthy();
 });
+
+test('the first plane is the Dove, drawn to the spec, and the player chooses who sits in it', async ({
+  page,
+}) => {
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('ff'))
+      localStorage.setItem('ff', JSON.stringify({ open: 2, hint: true, muted: true, eco: 2 }));
+  });
+  await page.goto('/?playtest&nosw');
+  await page.waitForFunction(() => window.FF && window.FF.st);
+  const r = await page.evaluate(async () => {
+    const { PLANES, planePic } = await import('/src/data/planes.js');
+    const { PILOTS } = await import('/src/data/pilots.js');
+    const im = new Image();
+    im.src = PLANES[0].src;
+    await im.decode();
+    return {
+      name: PLANES[0].name,
+      tall: +(im.height / im.width).toFixed(2),
+      show: planePic(PLANES[0]) !== PLANES[0].src,
+      seat: !!PLANES[0].seat,
+      pilots: PILOTS.length,
+      skins: new Set(PILOTS.map((p) => p.skin)).size,
+    };
+  });
+  expect(r.name).toBe('Dove');
+  // The flight picture is a side view within the spec: 25% to 35% as tall as it is long.
+  expect(r.tall).toBeGreaterThanOrEqual(0.25);
+  expect(r.tall).toBeLessThanOrEqual(0.35);
+  expect(r.show).toBe(true); // menus show its showcase picture, not the flight picture
+  expect(r.seat).toBe(true);
+  expect(r.pilots).toBeGreaterThanOrEqual(6);
+  expect(r.skins).toBeGreaterThanOrEqual(5); // the children are not all alike
+  // The Workshop's Planes tab offers every child; one tap chooses, and it is saved.
+  await page.evaluate(() => window.openShop());
+  await page.locator('#tabplanes').click();
+  await expect(page.locator('#shop .pilotb')).toHaveCount(r.pilots);
+  await expect(page.locator('#shop .pilotb.on')).toHaveAttribute('data-pilot', '0');
+  await page.locator('#shop .pilotb[data-pilot="3"]').click();
+  await expect(page.locator('#shop .pilotb.on')).toHaveAttribute('data-pilot', '3');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ff')).pilot)).toBe(3);
+  const round = await page.evaluate(() => {
+    const b = document.querySelector('#shop .pilotb').getBoundingClientRect();
+    return Math.abs(b.width - b.height) < 2 && b.width >= 44;
+  });
+  expect(round).toBe(true);
+  // And the flight draws without error with a child in the seat.
+  await page.evaluate(() => {
+    window.startLevel(0);
+    window.FF.launch(-150, 80);
+    window.FF.tick(30);
+  });
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.FF_ERRORS.length)).toBe(0);
+  expect(problems).toEqual([]);
+});

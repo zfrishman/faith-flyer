@@ -1,4 +1,6 @@
 // The plane: its sprite, shadow, propeller, trail and crash.
+import { pilotOf } from '../data/pilots.js';
+import { drawPilot } from './pilot.js';
 import { game } from '../core/state.js';
 import { H, W, X, vScale } from '../core/view.js';
 import { GY } from '../data/constants.js';
@@ -160,6 +162,7 @@ export function drawPlane() {
     X.drawImage(outlined(im, plane.outline), -w * 0.5, -h * 0.5, w, h);
     X.shadowBlur = 0;
     X.shadowOffsetY = 0;
+    if (plane.seat) seatPilot(plane.seat, w, h);
     if (plane.prop !== false) spinProp(w, h);
     X.save();
     X.globalAlpha = 0.34;
@@ -178,6 +181,22 @@ export function drawPlane() {
     X.fill();
     X.restore();
   }
+  X.restore();
+}
+
+/**
+ * The chosen child, in a plane with an open cockpit: head and shoulders above the cockpit's
+ * rim, and nothing of them below it. `w` and `h` are the size the plane's picture is drawn.
+ */
+function seatPilot(seat, w, h) {
+  const x = -w * 0.5 + seat.x * w,
+    rim = -h * 0.5 + seat.y * h,
+    r = h * seat.r;
+  X.save();
+  X.beginPath();
+  X.rect(x - r * 4, rim - r * 4, r * 8, r * 4 + 1);
+  X.clip();
+  drawPilot(X, pilotOf(G.pilot), x, rim - r * 0.72, r, true);
   X.restore();
 }
 
