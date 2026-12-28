@@ -178,8 +178,8 @@ export function useBoost() {
 
 // The one power-up: flying through a rainbow. For `seconds` the plane is `speed` faster and
 // burns no fuel, and it leaves a trail in the rainbow's colours.
-// A rainbow is a real burst: over a third faster for four seconds and more.
-const RAINBOW = { seconds: 4.4, speed: 4.2, bless: 3 };
+// A rainbow is a real burst: over a third faster for nearly four seconds.
+const RAINBOW = { seconds: 3.8, speed: 4.2, bless: 3 };
 const RAINBOW_COLOURS = ['#e86b6b', '#f0c14a', '#7ec87a', '#6aa4e0', '#b48ad4'];
 let trailIn = 0,
   trailN = 0;

@@ -81,7 +81,7 @@ armor that means one bump takes half and a serpent ends the flight. Hard takes o
 A healing fruit gives back 1 bar.
 
 **The rainbow** is the one power-up that changes how the plane flies: over a third faster
-for 4.4 seconds, burning no fuel, with the air streaking past.
+for 3.8 seconds, burning no fuel, with the air streaking past.
 
 **A bump stuns.** Besides the bars it costs, a hit leaves the plane flying at 60% of its
 pace and answering the finger sluggishly for about two seconds, then it is itself again.

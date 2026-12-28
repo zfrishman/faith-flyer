@@ -342,7 +342,7 @@ test('a rainbow is the one power-up: faster for a few seconds and no fuel burned
   });
   expect(seen.n).toBe(2);
   expect(seen.got).toBe(1);
-  expect(seen.boost).toBeGreaterThan(4); // over four seconds
+  expect(seen.boost).toBeGreaterThan(3.5); // nearly four seconds
   expect(seen.fast).toBeGreaterThan(seen.calm * 1.3); // and over 30% faster
   expect(seen.burned).toBe(0);
   expect(seen.left).toBeLessThanOrEqual(0);
