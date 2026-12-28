@@ -402,7 +402,37 @@ test("a story's page comes before its flight: stars, what is left to do, what it
   });
   expect(fit).toBe(true);
   // Back to the map, then a story with everything done, then one never flown.
-  await page.locator('#brief button', { hasText: 'Back to the map' }).click();
+  // Each thing to do wears its own picture; a won one is stamped with a seal, an unwon one is not.
+  await expect(page.locator('#brief .bgoals .bslot')).toHaveCount(4);
+  await expect(page.locator('#brief [data-goal="1"] .bslot img')).toHaveAttribute('src', /gate-eden/);
+  await expect(page.locator('#brief .bgoals li.done .bseal')).toHaveCount(2);
+  await expect(page.locator('#brief .bgoals li.todo .bseal')).toHaveCount(0);
+  // On a phone on its side with the browser's bars showing, the four things, the words and
+  // Fly! are all on the first view: nothing scrolls and nothing is off the screen.
+  for (const [w, h] of [
+    [915, 330],
+    [844, 390],
+    [1024, 700],
+  ]) {
+    await page.setViewportSize({ width: w, height: h });
+    const view = await page.evaluate(() => {
+      const main = document.querySelector('#brief .bmain'),
+        inside = (el) => {
+          const r = el.getBoundingClientRect();
+          return (
+            r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && r.height >= 40
+          );
+        };
+      return {
+        scrolls: main.scrollHeight > main.clientHeight + 1,
+        buttons: [...document.querySelectorAll('#brief button')].every(inside),
+        goals: [...document.querySelectorAll('#brief .bgoals li')].every(inside),
+      };
+    });
+    expect(view, `${w}x${h}`).toEqual({ scrolls: false, buttons: true, goals: true });
+  }
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.locator('#briefback').click();
   await expect(page.locator('#map')).toBeVisible();
   await page.locator('#map [data-level="1"]').click();
   await expect(page.locator('#brief .bgoals li.done')).toHaveCount(4);

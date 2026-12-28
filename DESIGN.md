@@ -282,3 +282,11 @@ ticked off (the gate, the blessings, the chests or the star, and the every-bless
 best score, what the Bible story is about (`about`), its verse, and what the flight asks
 (`flight`, or else the names of its four scenes). Fly! starts it. Fly Again on the finish card
 still starts at once.
+
+Layout, the same on every screen: a bar (Home, the story's name, Workshop), then two columns.
+The left one is the picture, the stars and Fly!, and never scrolls; the right one is the four
+things to do and the words. It is checked at 915 x 330 (a phone on its side with the browser's
+bars showing), where the four things, the words and Fly! must all be on the first view. Each
+thing to do is a sticker slot wearing its own picture from the flight (the story's gate, a
+blessing, the purple chest or the star, the sticker): a grey ghost until it is won, then the
+picture in colour on a gold card, stuck on askew and stamped with a gold seal. No green ticks.
