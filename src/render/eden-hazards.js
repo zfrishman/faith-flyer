@@ -794,6 +794,8 @@ const FUR = '#9b5a2b',
 const NUT_EVERY = 70,
   NUT_PULL = 0.22;
 export const NUT_R = 40;
+/** What a wind does to a coconut thrown into it: a kick upward and a steady lift, per step. */
+const NUT_WIND = { kick: 12, lift: 0.8 };
 /** The monkey is drawn this many times its drawing's size, and so sits this far below the top (`h`). */
 const MONKEY = 2.2;
 export const ROCK_SEAT = 118 * MONKEY;
@@ -815,8 +817,24 @@ export function rockNuts(it) {
       high = n % 2 === 0,
       up = Math.sqrt(2 * NUT_PULL * (high ? it.reach : 150)),
       y = hy - up * tau + (NUT_PULL * tau * tau) / 2;
-    if (y > GY - 24) continue;
-    out.push({ x: hx - (high ? 3.2 : 6.5) * tau, y, turn: tau * 0.14, n });
+    const vx = high ? 3.2 : 6.5;
+    let ny = y,
+      turn = tau * 0.14;
+    // A monkey with a wind beside it throws into the wind: from the moment a coconut enters
+    // the column it is swept up, fast, and out of the top of the sky.
+    if (it.wind) {
+      const t1 = (hx - (it.wind.x + it.wind.w)) / vx;
+      if (tau > t1) {
+        const dt = tau - t1,
+          y1 = hy - up * t1 + (NUT_PULL * t1 * t1) / 2,
+          vy1 = -up + NUT_PULL * t1;
+        ny = y1 + (vy1 - NUT_WIND.kick) * dt - (NUT_WIND.lift * dt * dt) / 2;
+        turn = t1 * 0.14 + dt * 0.5;
+        if (ny < it.wind.top - 80) continue;
+      }
+    }
+    if (ny > GY - 24) continue;
+    out.push({ x: hx - vx * tau, y: ny, turn, n });
   }
   return out;
 }

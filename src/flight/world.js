@@ -280,37 +280,43 @@ function placeFuel(id) {
 // the finale: a long staircase that climbs until only the top of the sky is left, then a last
 // tall one that sinks and rises just before the healing fruit and the gate.
 /**
- * Where Eden's finale begins, in metres. The whole last scene is built by hand, one idea at
- * a time with open sky between them (the plane covers about 85 m a second, so every idea
- * has two or three seconds to itself):
+ * Where Eden's finale begins, in metres. The last stretch of the story is built by hand, one
+ * idea at a time with open sky between them (the plane covers about 85 m a second, so every
+ * idea has two or three seconds to itself):
  *   a healing fruit, then
  *   a waterfall that presses the plane down, and a wall of grass after it: climb at once
- *   open sky
  *   three sections of wind, each blowing one way the height of the whole sky, with a pause
  *     between: down, then up, then down. Hold a line
- *   open sky
- *   the monkey's rock, by itself: pass over between its throws
- *   open sky
- *   the grass that grows in stairs, higher and higher, to the gate
- * A line of blessings shows the way through the winds and over the monkey.
+ *   three monkeys in a row, a tall rock, a low one and a tall one. The third throws its
+ *     coconuts into a rising wind, which sweeps them up fast
+ *   the grass that grows in stairs, higher and higher
+ *   open sky to the gate
+ * A line of blessings shows the way through the winds and over the first two monkeys.
  */
-const FINALE_M = 3900;
+const FINALE_M = 3520;
 // Metres past FINALE_M, and what stands there. A wind's number is its strength; + presses
-// down, - lifts. Finale winds are long and steady (FINALE_WIND wide), not short and sharp.
+// down, - lifts. A rock's number is its height as a share of the sky; 'windy' gives it a
+// rising wind to throw into.
 const EDEN_FINALE = [
   [40, 'wfall'],
   [335, 'gust', 2],
   [470, 'gust', -2],
   [605, 'gust', 2],
-  [760, 'rock'],
+  [760, 'rock', 0.5],
+  [900, 'rock', 0.38],
+  [1045, 'rock', 0.5, 'windy'],
 ];
 /** Half the width of a finale wind, in world units: about a second to cross. */
 const FINALE_WIND = 330;
+/** The wind the third monkey throws into: how far before the rock it stands, and half its width. */
+const MONKEY_WIND = { back: 380, w: 130 };
 /** Where the finale's guiding blessings run: [from, to, share of the way down the sky]. */
 const FINALE_GUIDE = [
   [285, 655, 0.36],
-  [705, 815, 0.24],
+  [705, 945, 0.2],
 ];
+/** Where the finale's last grass begins: between the wall and here the only blessings are the guides. */
+const FINALE_STAIRS = 1150;
 
 function placeEdenFinale(span) {
   const top = flightTop();
@@ -322,38 +328,47 @@ function placeEdenFinale(span) {
         (it.x0 ?? it.x) > (FINALE_M - 60) * M
       ),
   );
-  for (const [dm, k, str] of EDEN_FINALE) {
+  for (const [dm, k, n, windy] of EDEN_FINALE) {
     const x = (FINALE_M + dm) * M;
-    if (k === 'wfall') game.things.push({ k, x, w: 130, h: span * 0.2, top });
-    else if (k === 'rock')
-      game.things.push({ k, x, h: span * 0.5, reach: span * 0.5 - 40, phase: dm * 0.01 });
-    // A finale wind is one column, the height of the whole sky.
-    else
+    /** One column of wind, the height of the whole sky. */
+    const wind = (wx, w, str) =>
       game.things.push({
-        k,
-        x,
+        k: 'gust',
+        x: wx,
         y: top + span / 2,
         hh: span / 2,
-        w: FINALE_WIND,
+        w,
         str: Math.abs(str),
         pow: Math.sign(str),
         leaf: 1,
       });
+    if (k === 'wfall') game.things.push({ k, x, w: 130, h: span * 0.2, top });
+    else if (k === 'gust') wind(x, FINALE_WIND, n);
+    else {
+      const rock = { k, x, h: span * n, reach: span * 0.5 - 40, phase: dm * 0.01 };
+      if (windy) {
+        rock.wind = { x: x - MONKEY_WIND.back, w: MONKEY_WIND.w, top };
+        wind(rock.wind.x, MONKEY_WIND.w, -2);
+      }
+      game.things.push(rock);
+      // A lamp in the coconuts' way is moved to just before the rock, at the height of the way over.
+      for (const it of game.things)
+        if (it.k === 'f' && it.x > x - 80 * M && it.x < x + 30 * M) {
+          it.x = x - 100 * M;
+          it.y = bandY(0.22);
+        }
+    }
   }
-  // Lamps stay out of the waterfall and the coconuts.
+  // No lamp stands in the waterfall.
   for (const it of game.things)
     if (it.k === 'f' && it.x > (FINALE_M + 10) * M && it.x < (FINALE_M + 80) * M) it.x = (FINALE_M - 10) * M;
-    else if (it.k === 'f' && it.x > (FINALE_M + 680) * M && it.x < (FINALE_M + 800) * M) {
-      it.x = (FINALE_M + 665) * M;
-      it.y = bandY(0.25);
-    }
 }
 
 /** Clears the blessings out of the finale's winds and coconuts and lays the guiding lines. */
 function guideThroughFinale(value) {
   // Between the wall and the stairs the only blessings are the guiding lines.
   game.things = game.things.filter(
-    (it) => !(it.k === 'b' && it.x > (FINALE_M + 200) * M && it.x < (FINALE_M + 860) * M),
+    (it) => !(it.k === 'b' && it.x > (FINALE_M + 200) * M && it.x < (FINALE_M + FINALE_STAIRS - 10) * M),
   );
   for (const [a, b, share] of FINALE_GUIDE)
     for (let m = a; m <= b; m += 90) {
@@ -377,7 +392,8 @@ const GRASS = [
   // that close the story.
   // (90 m after the waterfall: room to climb from where it leaves the plane)
   [FINALE_M + 130, 60, 'wall', 0.6],
-  [FINALE_M + 870, 130, 'stairs', 0.86],
+  // (the stairs end 140 m short of the gate: a moment of open sky to fly home in)
+  [FINALE_M + FINALE_STAIRS, 130, 'stairs', 0.86],
 ];
 
 /** The extra grass of the hard level: a pulse among the trees and a hill among the winds. */
@@ -416,7 +432,6 @@ const EDEN_SET = [
   [1180, 'wfall'],
   [1640, 'rock'],
   [2880, 'wfall'],
-  [3560, 'rock'],
 ];
 const EDEN_SET_BRAVE = [[2140, 'wfall']];
 
@@ -492,7 +507,9 @@ function placeEden(span, hard) {
   const scenes = LEVELS[0].scenes || [];
   scenes.forEach((sc, si) => {
     const a = sc.m0 + 120,
-      b = Math.min(sc.m1 - 40, FINALE_M - 100),
+      // (the scenes' own hazards end 220 m before the finale: the third chest lies low behind
+      // the last serpent, and the plane must be high again by the waterfall)
+      b = Math.min(sc.m1 - 40, FINALE_M - 220),
       wide = flightDiff().hazGap * LEVEL_SHAPE[si], // every gap is stretched or squeezed by the difficulty and the scene
       step = (m) => Math.max(220, (560 - si * 50 - m * 0.02) / hard);
     if (sc.haz.includes('bee')) {

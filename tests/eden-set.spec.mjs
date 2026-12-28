@@ -97,8 +97,8 @@ test('the set pieces stand clear of serpents and grass on both levels', async ({
       window.setDifficulty(diff);
       window.startLevel(0);
       const L = window.FF.items(),
-        // (the finale, from 3900 m, is built by hand)
-        set = L.filter((it) => (it.k === 'wfall' || it.k === 'rock') && it.x < 3900 * 8),
+        // (the finale, from 3520 m, is built by hand)
+        set = L.filter((it) => (it.k === 'wfall' || it.k === 'rock') && it.x < 3520 * 8),
         solid = L.filter((it) => ['tree', 'rear', 'grass'].includes(it.k));
       const close = set.filter((s) =>
         solid.some((o) => o.x + (o.k === 'grass' ? o.w : 0) > s.x - 110 * 8 && o.x < s.x + 180 * 8),
@@ -107,14 +107,14 @@ test('the set pieces stand clear of serpents and grass on both levels', async ({
       return { kinds: set.map((s) => s.k).sort(), close };
     }, diff);
     expect(r.close).toBe(0);
-    // Brave's extra serpents leave room for only one rock before the finale's own.
-    expect(r.kinds.filter((k) => k === 'rock').length).toBe(diff === 'brave' ? 1 : 2);
+    // One monkey is met by itself early on; the others wait in the finale.
+    expect(r.kinds.filter((k) => k === 'rock').length).toBe(1);
     expect(r.kinds.filter((k) => k === 'wfall').length).toBe(diff === 'brave' ? 3 : 2);
   }
   await game.expectHealthy();
 });
 
-test("Eden's finale: a fruit, a waterfall, a wall of grass, three sections of wind, the monkey, then the stairs", async ({
+test("Eden's finale: a fruit, a waterfall, a wall of grass, three sections of wind, three monkeys, then the stairs", async ({
   page,
 }) => {
   const game = await openGame(page);
@@ -125,7 +125,7 @@ test("Eden's finale: a fruit, a waterfall, a wall of grass, three sections of wi
       const out = window.FF.items()
         .filter(
           (it) =>
-            it.x >= 3870 * 8 &&
+            it.x >= 3490 * 8 &&
             ['heal', 'wfall', 'grass', 'gust', 'rock', 'tree', 'rear', 'bee'].includes(it.k),
         )
         .sort((a, b) => a.x - b.x)
@@ -142,6 +142,8 @@ test("Eden's finale: a fruit, a waterfall, a wall of grass, three sections of wi
       'gust+', // three sections of wind, each blowing one way
       'gust-',
       'gust+',
+      'rock', // two monkeys (the list drops repeats)
+      'gust-', // the wind the third monkey throws into
       'rock',
       'grass:stairs',
     ]);
@@ -153,7 +155,8 @@ test("the ideas of Eden's finale stand apart, with open sky between them", async
   const game = await openGame(page);
   const at = await page.evaluate(() => {
     window.startLevel(0);
-    const L = window.FF.items().filter((it) => it.x >= 3870 * 8),
+    const L = window.FF.items().filter((it) => it.x >= 3490 * 8),
+      rocks = L.filter((it) => it.k === 'rock').sort((a, b) => a.x - b.x),
       m = (it) => Math.round(it.x / 8),
       grass = L.filter((it) => it.k === 'grass').sort((a, b) => a.x - b.x),
       winds = L.filter((it) => it.k === 'gust').sort((a, b) => a.x - b.x);
@@ -163,8 +166,12 @@ test("the ideas of Eden's finale stand apart, with open sky between them", async
       up: m(winds[1]),
       last: m(winds[2]),
       windHalf: Math.round(winds[0].w / 8),
-      rock: m(L.find((it) => it.k === 'rock')),
+      rock: m(rocks[0]),
+      rocks: rocks.length,
+      windy: rocks.filter((r) => r.wind).length,
+      lastRock: m(rocks[rocks.length - 1]),
       stairs: m(grass[1]),
+      stairsEnd: m(grass[1]) + Math.round(grass[1].w / 8),
       // the guiding blessings: a level line through both winds
       guide: new Set(
         L.filter((it) => it.k === 'b' && m(it) > m(winds[0]) - 50 && m(it) < m(winds[2]) + 50).map((it) =>
@@ -178,7 +185,57 @@ test("the ideas of Eden's finale stand apart, with open sky between them", async
   expect(at.up - at.down).toBeGreaterThanOrEqual(2 * at.windHalf + 50);
   expect(at.last - at.up).toBeGreaterThanOrEqual(2 * at.windHalf + 50);
   expect(at.rock - (at.last + at.windHalf)).toBeGreaterThanOrEqual(100);
-  expect(at.stairs - at.rock).toBeGreaterThanOrEqual(100);
+  expect([at.rocks, at.windy]).toEqual([3, 1]);
+  expect(at.stairs - at.lastRock).toBeGreaterThanOrEqual(100);
+  // The gate (4940 m) stands well clear of the last grass.
+  expect(4940 - at.stairsEnd).toBeGreaterThanOrEqual(130);
   expect(at.guide).toBe(1);
+  await game.expectHealthy();
+});
+
+test('a coconut thrown into the wind is swept up fast, and still hurts', async ({ page }) => {
+  const game = await openGame(page);
+  const r = await page.evaluate(async () => {
+    const FF = window.FF,
+      { rockNuts } = await import('./src/render/eden-hazards.js');
+    window.startLevel(0);
+    FF.launch(-150, 100);
+    const rock = FF.items().find((it) => it.k === 'rock' && it.wind),
+      plain = FF.items().find((it) => it.k === 'rock' && !it.wind);
+    FF.jump(rock.x - 1300, FF.view().top + 80);
+    FF.p().inv = 999;
+    // The fastest any coconut of each monkey climbs, in units a step, over six seconds.
+    const was = new Map();
+    let windy = 0,
+      calm = 0,
+      inWind = null;
+    plain.go = rock.go = FF.game.t;
+    for (let i = 0; i < 360; i++) {
+      FF.game.t++;
+      for (const [it, set] of [
+        [rock, 1],
+        [plain, 0],
+      ])
+        for (const nut of rockNuts(it)) {
+          const key = set + ':' + nut.n,
+            rise = was.has(key) ? was.get(key) - nut.y : 0;
+          was.set(key, nut.y);
+          if (set) windy = Math.max(windy, rise);
+          else calm = Math.max(calm, rise);
+          if (set && !inWind && Math.abs(nut.x - rock.wind.x) < 60 && nut.y > FF.view().top + 150)
+            inWind = { x: nut.x, y: nut.y, t: FF.game.t };
+        }
+    }
+    // Put the plane on a coconut that is inside the wind.
+    FF.p().inv = 0;
+    const P = FF.p(),
+      full = P.hp;
+    FF.jump(inWind.x, inWind.y);
+    FF.game.t = inWind.t - 1;
+    FF.tick(1);
+    return { windy: Math.round(windy), calm: Math.round(calm), lost: full - P.hp, why: P.last };
+  });
+  expect(r.windy).toBeGreaterThan(r.calm * 1.5);
+  expect(r.lost).toBe(1);
   await game.expectHealthy();
 });

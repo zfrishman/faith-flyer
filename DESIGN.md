@@ -126,9 +126,12 @@ short leaves at least 100: enough for Armor 1.
 - Each story ends in a finale built by hand, the length of its last scene: its ideas met
   again one at a time, each with two or three seconds to itself and open sky between.
   Eden's: a waterfall and a wall of grass after it; three sections of wind, each blowing
-  one way the height of the sky (down, up, down); the monkey's rock by itself; grass in
-  rising stairs to the gate. A line of blessings shows the way through.
-- Wind is drawn calmly and blows one way per section, so what it will do reads at a glance.
+  one way the height of the sky (down, up, down); three monkeys in a row, the third
+  throwing its coconuts into a rising wind that sweeps them up fast; grass in rising
+  stairs; then open sky to the gate. A line of blessings shows the way through.
+- Wind is drawn as wind, with no arrows: streaks and leaves sliding the way it blows, more
+  and faster for a stronger wind. It blows one way per section.
+- The gate stands well clear of the last hazard: the story ends on open sky.
 - Things worth having are always drawn in front of hazards and scenery.
 - Each story has its own great hazards, sized to be read at a glance, and set pieces that
   teach one idea each (go under, go over, stay above, go in high, time it).
@@ -180,7 +183,7 @@ Measured 27 Dec 2026, tablet, Normal, plane the story is meant for.
 
 | Story            | Pressure                | State                                                                     |
 | ---------------- | ----------------------- | ------------------------------------------------------------------------- |
-| 1 Garden of Eden | 0.33 (bare Glider 1.00) | being finished; the pattern for the rest                                  |
+| 1 Garden of Eden | 0.33 tablet, 0.56 phone | being finished; the pattern for the rest                                  |
 | 2 to 10          | 0.00 to 0.08            | not yet rebuilt: no pressure, so the plane they ask for is not yet earned |
 
 Next: finish Eden, then take the stories one at a time, in order, each to the targets above.

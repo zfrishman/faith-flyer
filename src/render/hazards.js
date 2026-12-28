@@ -269,65 +269,27 @@ export function drawVine(it) {
 export const GUST_H = 250;
 
 /**
- * A gust: a column of wind `it.w` either side of `x` and GUST_H above and below `it.y`.
- * Long streaks, rows of arrowheads and a stream of leaves (or sand) all rush the way it
- * blows, and the leaves spill out past its far end, so what it will do to the plane reads
- * before the plane arrives.
+ * A gust: a column of wind `it.w` either side of `x` and `it.hh` (or GUST_H) above and below
+ * `it.y`. It is drawn as wind, not as a sign: long sweeping streaks, each bright and thick at
+ * its head and fading to nothing at its tail, slide the way it blows, and leaves (or sand)
+ * tumble along with them. A stronger wind has more streaks, longer and faster, in a
+ * thicker haze.
  */
-// The wind is drawn calmly: it drifts rather than races, with few leaves, so a screen with
-// wind on it is still restful to look at. Strength shows in the size and darkness of the
-// arrows, not in how busy the column is.
-// How each strength of wind is painted: a breeze is one thin lane of small arrows and a few
-// leaves; a strong wind is three lanes; a gale is three lanes of doubled arrows, darker and
-// much faster, in a thicker column with a storm of leaves.
 const GUST_LOOK = [
   null,
-  {
-    lanes: [0],
-    arrow: 0.72,
-    twin: 0,
-    march: 1.5,
-    streaks: 2,
-    leaves: 5,
-    veil: 0.2,
-    ink: '#3f7fb3',
-    sandInk: '#94692f',
-  },
-  {
-    lanes: [-1, 0, 1],
-    arrow: 1,
-    twin: 0,
-    march: 2,
-    streaks: 3,
-    leaves: 8,
-    veil: 0.28,
-    ink: '#2c5f8a',
-    sandInk: '#7a5320',
-  },
-  {
-    lanes: [-1, 0, 1],
-    arrow: 1.25,
-    twin: 0,
-    march: 2.6,
-    streaks: 4,
-    leaves: 12,
-    veil: 0.36,
-    ink: '#173a5c',
-    sandInk: '#5c3c12',
-  },
+  { streaks: 5, len: 210, thick: 11, march: 3.2, leaves: 5, veil: 0.18 },
+  { streaks: 8, len: 280, thick: 14, march: 4.6, leaves: 9, veil: 0.26 },
+  { streaks: 11, len: 350, thick: 17, march: 6.2, leaves: 14, veil: 0.34 },
 ];
 
 export function drawGust(x, it) {
   const dir = Math.sign(it.pow) || 1,
     L = GUST_LOOK[it.str || 2],
     w = it.w * 1.12,
-    Hh = it.hh || GUST_H,
-    ink = it.sand ? L.sandInk : L.ink,
-    gap = 150,
-    run = (game.t * L.march * dir) % gap;
+    Hh = it.hh || GUST_H;
   X.save();
   X.translate(x, it.y);
-  // The column itself: a soft pale band, fading at top and bottom.
+  // The column itself: a soft pale haze, fading at top and bottom.
   const g = X.createLinearGradient(0, -Hh, 0, Hh);
   const tint = it.sand ? '226,190,130' : '255,255,255';
   g.addColorStop(0, `rgba(${tint},0)`);
@@ -339,46 +301,32 @@ export function drawGust(x, it) {
   X.ellipse(0, 0, w, Hh * 1.05, 0, 0, 7);
   X.fill();
   X.lineCap = 'round';
-  X.lineJoin = 'round';
-  // Long streaks of wind, each a wavering line that slides along the column.
+  // Streaks: each a gentle S, drawn in pieces that thicken and brighten toward the head.
+  const PIECES = 7;
   for (let i = 0; i < L.streaks; i++) {
-    const lx = ((i + 0.5) / L.streaks - 0.5) * w * 1.7,
-      len = 150 + (i % 3) * 40,
+    const lx = ((i + 0.5) / L.streaks - 0.5) * w * 1.6,
+      len = L.len * (0.75 + (i % 3) * 0.2),
       span = Hh * 2 + len,
-      y = ((((i * 131 + game.t * L.march * 1.9 * dir) % span) + span) % span) - span / 2,
-      a = Math.max(0, 1 - Math.abs(y) / (span / 2));
-    X.globalAlpha = a * 0.9;
-    X.strokeStyle = '#ffffff';
-    X.lineWidth = 5 + (it.str || 2);
-    X.beginPath();
-    X.moveTo(lx, y - (len / 2) * dir);
-    X.quadraticCurveTo(lx + 26 * (i % 2 ? 1 : -1), y, lx, y + (len / 2) * dir);
-    X.stroke();
-  }
-  // Arrowheads marching up or down.
-  const ah = 26 * L.arrow,
-    aw = 44 * L.arrow;
-  for (const lane of L.lanes) {
-    const lx = lane * w * 0.5,
-      reach = Hh * (lane ? 0.72 : 0.95);
-    for (let i = -4; i <= 4; i++) {
-      const y = i * gap + run + (lane ? gap / 2 : 0);
-      if (Math.abs(y) > reach) continue;
-      X.globalAlpha = Math.min(1, (1 - Math.abs(y) / reach) * 1.6);
-      for (let t = 0; t <= L.twin; t++) {
-        const yy = y - t * ah * 1.5 * dir;
-        for (const [lw, c] of [
-          [26 * L.arrow, ink],
-          [15 * L.arrow, '#ffffff'],
-        ]) {
-          X.strokeStyle = c;
-          X.lineWidth = lw;
-          X.beginPath();
-          X.moveTo(lx - aw, yy - ah * dir);
-          X.lineTo(lx, yy + ah * dir);
-          X.lineTo(lx + aw, yy - ah * dir);
-          X.stroke();
-        }
+      head = ((((i * 173 + game.t * L.march * (1 + (i % 4) * 0.12)) % span) + span) % span) - span / 2,
+      fade = Math.max(0, 1 - Math.abs(head) / (span / 2)),
+      sway = 34 * (i % 2 ? 1 : -1);
+    const at = (u) => [lx + Math.sin(u * 3.6 + i) * sway, (head - u * len) * dir]; // u: 0 head, 1 tail
+    for (let k = 0; k < PIECES; k++) {
+      const u0 = k / PIECES,
+        u1 = (k + 1) / PIECES;
+      // (a soft darker line under the white one keeps it readable against a bright sky)
+      for (const [more, colour, alpha] of [
+        [5, it.sand ? '#8a6230' : '#4f7fa6', 0.3],
+        [0, it.sand ? '#f3dfb4' : '#ffffff', 1],
+      ]) {
+        X.globalAlpha = Math.min(1, fade * 1.5) * (1 - u0 * 0.85) * alpha;
+        X.strokeStyle = colour;
+        X.lineCap = k ? 'butt' : 'round'; // round only at the head, so the pieces join cleanly
+        X.lineWidth = Math.max(2, L.thick * (1 - u0 * 0.8)) + more;
+        X.beginPath();
+        X.moveTo(...at(u0));
+        X.lineTo(...at(u1));
+        X.stroke();
       }
     }
   }
@@ -387,7 +335,7 @@ export function drawGust(x, it) {
   X.strokeStyle = it.sand ? '#7a5320' : '#143d1c';
   X.lineWidth = 3;
   const span = Hh * 2.9,
-    rush = 0.0022 * L.march;
+    rush = 0.0016 * L.march;
   for (let i = 0; i < L.leaves; i++) {
     const u = (((i * 0.137 + game.t * rush * (1 + (i % 4) * 0.18)) % 1) + 1) % 1, // 0 entering, 1 thrown clear
       y = (u - 0.42) * span * dir,
