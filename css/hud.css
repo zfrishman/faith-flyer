@@ -736,3 +736,60 @@ body.compact.tip-on #toast {
 #end .duo .xl.b {
   box-shadow: 0 4px 0 #3f7a9c;
 }
+
+/* The planes on shelves, one a tier: what the tier adds, then its planes. */
+#shop .shelf {
+  margin: 0 0 8px;
+  padding: 6px 8px 2px;
+  border: 2px solid #e6c98a;
+  border-radius: 16px;
+  background: rgba(255, 250, 240, 0.6);
+}
+#shop .shelf:not(.open) {
+  background: rgba(239, 230, 212, 0.55);
+}
+#shop .shelf h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: #5a3b16;
+  text-align: left;
+}
+#shop .shelf h3 b {
+  font-size: 17px;
+}
+#shop .shelf h3 span {
+  font-weight: normal;
+}
+#shop .shelf h3 small {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: normal;
+  color: #8a7b68;
+}
+#shop .shelf .planes {
+  padding: 0 0 6px;
+}
+.hist .era .kind {
+  display: block;
+  font-size: 13px;
+  font-weight: normal;
+}
+.hist .era .newp {
+  display: block;
+  width: max-content;
+  margin: 0 auto 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e6b422;
+  color: #fffaf0;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: bold;
+}
+.hist .era.opener {
+  border-color: #e6c98a;
+}

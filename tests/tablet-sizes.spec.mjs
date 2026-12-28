@@ -82,6 +82,13 @@ test('a locked Workshop plane shows what it costs, and tapping it says so', asyn
   const costs = await page.locator('#history .era.lock:not(.prize) .cost').allTextContents();
   expect(costs.length).toBeGreaterThan(5);
   for (const c of costs) expect(c).toMatch(/^\d+ ✨$/);
+  // The planes stand on shelves, one a tier, each headed by what the tier adds; the plane that
+  // opens a tier is marked, and every Workshop plane says how it flies.
+  await expect(page.locator('#history .shelf')).toHaveCount(5);
+  await expect(page.locator('#history .shelf[data-tier="2"] h3')).toContainText('Adds the boost');
+  await expect(page.locator('#history .shelf[data-tier="2"] h3')).toContainText('Opens with the Red Biplane');
+  await expect(page.locator('#history .era.opener')).toHaveCount(3);
+  await expect(page.locator('#history .era .kind')).toHaveCount(13);
   // The next plane in line: its price and what the child has.
   await page.locator('#history .era.lock:not(.prize)').first().click();
   await expect(page.locator('#planenote')).toContainText(/costs \d+ ✨\. You have 120 ✨/);

@@ -201,7 +201,7 @@ function renderShop() {
   $('planebuy').innerHTML = nextPlaneCard();
   $('ups').innerHTML = TRACKS.map(upgradeTile).join('');
   $('history').innerHTML =
-    (planeNote ? `<p id="planenote">${planeNote}</p>` : '') + `<div class="planes">${historyHTML()}</div>`;
+    (planeNote ? `<p id="planenote">${planeNote}</p>` : '') + `<div class="shelves">${historyHTML()}</div>`;
   $('shop').classList.toggle('showplanes', tab === 'planes');
   $('tabups').classList.toggle('on', tab === 'ups');
   $('tabplanes').classList.toggle('on', tab === 'planes');

@@ -118,6 +118,10 @@ but the gate's prize. Replays always pay in full.
 1.3 flights a part). Opening a tier takes about four flights. The first flight that falls
 short leaves at least 100: enough for Armor 1.
 
+**Planes stand on shelves.** The Workshop shows one shelf a tier, headed by what the tier adds,
+then the story planes. The plane that opens a tier is marked "New powers!"; every Workshop
+plane says how it flies (steady, climber, diver), bought or not.
+
 **Prices are shown.** Every plane still to be bought shows its price under its lock; its
 picture stays hidden until it is bought. Tapping it says the price and what stands in the way.
 
