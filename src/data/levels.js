@@ -8,6 +8,8 @@
 //   game       name of the mini-game this story unlocks ('' for none)
 //   verse/ref  the Bible verse shown with the story;  verseLine/verseRef: the kid-friendly retelling
 //   tale       two short lines telling the story
+//   about      what the Bible story is about and what it teaches, for the page before a flight
+//   flight     what the flight asks of the pilot, for the same page (else its scenes are listed)
 //   ink        colour used to tint this level's hazards
 //   sky        three colours, top to bottom, painted behind the panorama
 //   gate       finish gate: art file (without folder or extension) and label
@@ -17,6 +19,7 @@
 //   treasures  the sixteen collectibles, most common first
 //   len        how long the flight is, in metres, if not the usual LEVEL_M
 //   water      [from, to] metres along: the stretch where water lies over the ground
+//   tide       [from, to, up] the water rises `up` units higher between those metres
 //   weather    a storm: [from, to] metres over which the sky darkens, and over which it clears
 //   trio       true if the third star is for finding the story's three treasure chests in one
 //              flight (and the story scatters no other collectibles)
@@ -29,6 +32,10 @@ import { game } from '../core/state.js';
 export const LEVELS = [
   {
     key: 'eden',
+    about:
+      'God made a garden full of good things for the first people. They did not listen to God and had to leave it, but God never stopped loving them.',
+    flight:
+      'Fly through the garden past bees, tall grass and the serpent in the trees, then ride the winds to the garden gate.',
     n: 'Garden of Eden',
     trio: true,
     bg: 0,
@@ -79,11 +86,17 @@ export const LEVELS = [
   },
   {
     key: 'noah',
+    about:
+      "People had forgotten God, but Noah listened. God told him to build an ark, and kept his family and two of every animal safe through the flood. The rainbow is God's promise.",
+    flight:
+      'Start in the sunshine, then thread the row of storm clouds. After the cloudburst the flood keeps rising: stay out of the water, and watch the fins. The bigger the creature, the higher it leaps.',
     n: "Noah's Ark",
     trio: true,
     // A little longer than the other stories: a sunny start, a storm, then a long flight over the flood.
     len: 6000,
     water: [1800, 5650],
+    // The flood keeps rising: by the end the water stands three times as high.
+    tide: [3300, 4850, 210],
     weather: { dark: [800, 1150], clear: [5150, 5450] },
     bg: 1,
     play: 1,
@@ -126,6 +139,8 @@ export const LEVELS = [
   },
   {
     key: 'abr',
+    about:
+      'God asked Abraham to leave his home and trust him. God promised him a family as many as the stars, and Abraham believed.',
     n: 'Abraham',
     bg: 2,
     play: 1,
@@ -168,6 +183,8 @@ export const LEVELS = [
   },
   {
     key: 'joseph',
+    about:
+      "Joseph's brothers were unkind and sent him far away. God stayed with Joseph, and in the end Joseph forgave them and fed them.",
     n: 'Joseph',
     bg: 3,
     play: 1,
@@ -213,6 +230,8 @@ export const LEVELS = [
   },
   {
     key: 'redsea',
+    about:
+      "God's people were trapped between the sea and an army. God made a dry path through the water and led them to safety.",
     n: 'Red Sea',
     bg: 4,
     play: 1,
@@ -258,6 +277,8 @@ export const LEVELS = [
   },
   {
     key: 'jericho',
+    about:
+      "The walls of Jericho were too strong for anyone. God's people trusted him, marched and blew their trumpets, and the walls fell.",
     // Banners and falling stones sit right on the usual flight line here, so keep them further
     // apart than the ramp would: a player who never dodges was failing four flights in a row.
     hazGap: 400,
@@ -306,6 +327,8 @@ export const LEVELS = [
   },
   {
     key: 'david',
+    about:
+      'Everyone was afraid of the giant Goliath. David was young and small, but he trusted God, and God gave the victory.',
     n: 'David & Goliath',
     bg: 6,
     play: 1,
@@ -351,6 +374,8 @@ export const LEVELS = [
   },
   {
     key: 'daniel',
+    about:
+      'Daniel kept praying to God even when it was against the law. God kept him safe all night among the lions.',
     n: 'Daniel',
     bg: 7,
     play: 1,
@@ -396,6 +421,8 @@ export const LEVELS = [
   },
   {
     key: 'jonah',
+    about:
+      'Jonah ran away from what God asked. God rescued him with a great fish, and forgave a whole city that said sorry.',
     n: 'Jonah',
     bg: 8,
     play: 1,
@@ -441,6 +468,8 @@ export const LEVELS = [
   },
   {
     key: 'beth',
+    about:
+      'God had promised to send a Savior. On a quiet night in Bethlehem the promise came true: Jesus was born.',
     n: 'Bethlehem',
     bg: 9,
     play: 1,

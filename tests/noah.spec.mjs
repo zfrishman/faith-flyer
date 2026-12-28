@@ -54,7 +54,7 @@ test('the story is longer than the others, starts in sunshine, darkens, floods, 
   expect(r.wet).toEqual([false, false, true, true, false]);
   expect(r.floor).toEqual([732, 668, 732]); // the plane comes down on the water, above the old ground
   expect(r.firstBad).toBeGreaterThan(1000);
-  expect(r.lastBad).toBeLessThan(5000);
+  expect(r.lastBad).toBeLessThan(5200); // the last of the storm is behind before the sky has cleared
   expect(r.marked).toEqual([]); // no hazard wears the ringed "!" mark
   expect(r.row).toEqual(['high', 'low', 'high', 'low', 'high']);
   expect(r.widths).toBeGreaterThanOrEqual(3); // clouds of several sizes
@@ -110,7 +110,7 @@ test('a shark leaps as the plane arrives: low is bitten, above the leap is safe,
       window.startLevel(1);
       FF.launch(-150, 80);
       FF.tick(20);
-      const s = FF.items().find((it) => it.k === 'shark');
+      const s = FF.items().find((it) => it.k === 'shark' && it.kind === 'blue');
       FF.game.things = FF.items().filter((it) => it === s || it.k === 'fin');
       const y = 732 - s.h + up;
       FF.jump(s.x0 - 1500, y);
@@ -166,5 +166,137 @@ test('the cloudburst presses the plane down but never into the water by itself',
   expect(r.dropped).toBeGreaterThan(60); // even a held climb loses height in it
   expect(r.st).toBe('fly');
   expect(r.hp).toBe(true);
+  await game.expectHealthy();
+});
+
+test('the flood rises as the flight goes on, and nothing good is left under it', async ({ page }) => {
+  const game = await openGame(page);
+  const r = await page.evaluate(async () => {
+    const { surfaceY, floorY } = await import('/src/flight/floor.js');
+    const FF = window.FF;
+    window.setDifficulty('steady');
+    window.startLevel(1);
+    const good = FF.items().filter((it) => ['b', 'f', 'heal', 'gem', 'rain'].includes(it.k));
+    return {
+      surface: [2500, 3300, 4100, 4900, 5300].map((m) => Math.round(732 - surfaceY(m * 8))),
+      under: [2500, 4900].map((m) => Math.round(floorY(m * 8) - surfaceY(m * 8))),
+      drowned: good.filter((it) => it.y > surfaceY(it.x) - 60).map((it) => `${it.k}@${Math.round(it.x / 8)}`),
+      skim: good.filter((it) => it.skim).length,
+      skimUp: good.filter((it) => it.skim).map((it) => Math.round(surfaceY(it.x) - it.y)),
+    };
+  });
+  // 100 units of water at first; from 3,300 m it climbs to 310 and stays there to the end of the storm.
+  expect(r.surface[0]).toBe(100);
+  expect(r.surface[1]).toBe(100);
+  expect(r.surface[2]).toBeGreaterThan(160);
+  expect(r.surface[3]).toBe(310);
+  expect(r.surface[4]).toBe(310);
+  expect(r.under).toEqual([36, 36]); // a plane with no power goes under a little before its flight ends
+  expect(r.drowned).toEqual([]);
+  // Four rows of five blessings skim the waves, low enough to mean coming down for them.
+  expect(r.skim).toBe(20);
+  expect(Math.max(...r.skimUp)).toBeLessThan(140);
+  await game.expectHealthy();
+});
+
+test('three sharks and a whale: the bigger the creature, the higher it leaps', async ({ page }) => {
+  const game = await openGame(page);
+  const r = await page.evaluate(async () => {
+    const { SEA_KINDS, sharkBody } = await import('/src/render/noah-hazards.js');
+    const { surfaceY } = await import('/src/flight/floor.js');
+    const FF = window.FF;
+    window.setDifficulty('steady');
+    window.startLevel(1);
+    const top = FF.view().top,
+      all = FF.items().filter((it) => it.k === 'shark');
+    const out = {
+      order: Object.keys(SEA_KINDS),
+      colours: new Set(Object.values(SEA_KINDS).map((K) => K.top)).size,
+    };
+    out.kinds = out.order.map((kind) => {
+      const s = all.find((it) => it.kind === kind),
+        surf = surfaceY(s.x0);
+      // Half-way through its leap it is at the top: how high its back is, and how thick it is.
+      s.go = FF.game.t - SEA_KINDS[kind].steps / 2;
+      const body = sharkBody(s),
+        back = Math.min(...body.map((c) => c.y - c.r));
+      s.go = null;
+      return {
+        kind,
+        n: all.filter((it) => it.kind === kind).length,
+        size: SEA_KINDS[kind].size,
+        share: +((surf - back) / (surf - top)).toFixed(2),
+        r: Math.round(body[0].r),
+      };
+    });
+    out.first = all[0].kind;
+    out.whaleAt = Math.round(all.find((it) => it.kind === 'whale').x0 / 8);
+    return out;
+  });
+  expect(r.order).toEqual(['little', 'blue', 'great', 'whale']);
+  expect(r.colours).toBe(4);
+  expect(r.kinds.map((k) => k.share)).toEqual([0.26, 0.4, 0.54, 0.66]);
+  for (let i = 1; i < r.kinds.length; i++) {
+    expect(r.kinds[i].size).toBeGreaterThan(r.kinds[i - 1].size);
+    expect(r.kinds[i].r).toBeGreaterThan(r.kinds[i - 1].r);
+  }
+  for (const k of r.kinds) expect(k.n).toBeGreaterThan(0);
+  expect(r.first).toBe('little'); // the smallest is met first
+  expect(r.whaleAt).toBeGreaterThan(4400); // the whale is kept for the end, when the water is highest
+  await game.expectHealthy();
+});
+
+test('touching the water costs a bar and throws the plane back up; with no power left it ends the flight', async ({
+  page,
+}) => {
+  const game = await openGame(page);
+  const r = await page.evaluate(async () => {
+    const { surfaceY } = await import('/src/flight/floor.js');
+    const FF = window.FF;
+    window.setDifficulty('steady');
+    const start = () => {
+      window.startLevel(1);
+      FF.launch(-150, 80);
+      FF.tick(20);
+      FF.game.things = FF.items().filter((it) => it.k === 'fin');
+      FF.jump(2400 * 8, surfaceY(2400 * 8) - 200);
+      FF.p().inv = 0;
+    };
+    // Let go and sink into the water.
+    start();
+    const P = FF.p(),
+      hp = P.hp;
+    let touched = 0,
+      deepest = -999;
+    for (let i = 0; i < 200 && P.hp === hp; i++) FF.tick(1);
+    const after = { lost: hp - P.hp, why: P.last, vy: P.vy, st: FF.st(), stun: P.stun > 1 };
+    // Keep sinking: the water holds the plane at the surface while it is dazed, then hurts again.
+    for (let i = 0; i < 400 && FF.st() === 'fly' && P.hp > 0; i++) {
+      FF.tick(1);
+      deepest = Math.max(deepest, P.y - surfaceY(P.x));
+      if (P.hp < hp - 1) touched = 1;
+    }
+    // A fresh plane above the water is not touched.
+    start();
+    FF.hold(true);
+    const hp2 = FF.p().hp;
+    FF.tick(60);
+    const high = hp2 - FF.p().hp;
+    // No fuel: it goes under and the flight is over.
+    start();
+    FF.hold(false);
+    FF.p().fuel = 0;
+    for (let i = 0; i < 900 && FF.st() === 'fly'; i++) FF.tick(1);
+    return { after, touched, deepest: Math.round(deepest), high, dry: FF.st() };
+  });
+  expect(r.after.lost).toBe(1);
+  expect(r.after.why).toBe('water');
+  expect(r.after.vy).toBeLessThan(0); // thrown back up
+  expect(r.after.st).toBe('fly'); // the flight goes on
+  expect(r.after.stun).toBe(true);
+  expect(r.touched).toBe(1); // staying in the water costs another
+  expect(r.deepest).toBeLessThan(0); // and a plane with power is never under the surface
+  expect(r.high).toBe(0);
+  expect(r.dry).not.toBe('fly');
   await game.expectHealthy();
 });

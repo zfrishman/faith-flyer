@@ -146,6 +146,7 @@ test('the stop to play next says Play and starts its story', async ({ page }) =>
   await expect(next.locator('.stopname')).toHaveText('Red Sea');
   await expect(next.locator('.stopinfo')).toHaveText('Play');
   await next.locator('.mapnode').click();
+  await page.locator('#briefgo').click(); // the story's page comes first
   expect(await page.evaluate(() => window.FF.st())).toBe('aim');
   expect(await page.evaluate(() => window.FF.view().level)).toBe(4);
   expect(problems).toEqual([]);
@@ -170,6 +171,7 @@ test('finished stops show their stars and best score, and can be played again', 
   await expect(done.first().locator('.stopstars.medal3 i.on')).toHaveCount(1);
   await page.locator('.diffsw [data-diff="steady"]').click();
   await done.nth(1).locator('.mapnode').click();
+  await page.locator('#briefgo').click(); // the story's page comes first
   expect(await page.evaluate(() => window.FF.view().level)).toBe(1);
 });
 
@@ -323,6 +325,7 @@ test('after a first finish the plane flies along the trail to the story it opene
   expect(endX).toBeLessThan(to.x + to.width * 1.3);
   await expect(page.locator('#map .mapstop.done')).toHaveCount(1);
   await next.locator('.mapnode').click();
+  await page.locator('#briefgo').click(); // the story's page comes first
   expect(await page.evaluate(() => window.FF.view().level)).toBe(1);
   expect(problems).toEqual([]);
 });
@@ -352,4 +355,65 @@ test('finishing a story again leads back to the map with no journey, and Fly Aga
   await page.locator('#storyc button.xl').click();
   await expect(page.locator('#map .mapstop.next .stopname')).toHaveText('Red Sea');
   await expect(page.locator('#map .arriving, #map .arrived')).toHaveCount(0);
+});
+
+test("a story's page comes before its flight: stars, what is left to do, what it is about", async ({
+  page,
+}) => {
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'ff',
+      JSON.stringify({
+        open: 2,
+        hint: true,
+        muted: true,
+        eco: 2,
+        diff: 'steady',
+        rate: { eden: { steady: 3, brave: 1 }, noah: { steady: 15 } },
+        hi: { eden: 412 },
+      }),
+    ),
+  );
+  await page.goto('/?playtest&nosw');
+  await page.waitForFunction(() => window.FF && window.FF.st);
+  // Eden: gate and blessings won on Normal, the chests and the sticker still to do.
+  await page.locator('#map [data-level="0"]').click();
+  await expect(page.locator('#brief')).toBeVisible();
+  expect(await page.evaluate(() => window.FF.st())).toBe('menu'); // not flying yet
+  await expect(page.locator('#brief h2')).toContainText('Garden of Eden');
+  await expect(page.locator('#brief .fstar.on')).toHaveCount(2);
+  await expect(page.locator('#brief .bgoals li')).toHaveCount(4);
+  await expect(page.locator('#brief .bgoals li.done')).toHaveCount(2);
+  await expect(page.locator('#brief [data-goal="4"]')).toHaveClass(/todo/);
+  await expect(page.locator('#brief [data-goal="4"]')).toContainText('three treasure chests');
+  await expect(page.locator('#brief [data-goal="8"]')).toContainText('every blessing');
+  await expect(page.locator('#briefsum')).toContainText('2 things still to do on Normal');
+  await expect(page.locator('#briefsum')).toContainText('Hard: 1 of 3 stars');
+  await expect(page.locator('#brief .bigstat')).toContainText('412');
+  await expect(page.locator('#brief .babout')).toContainText('garden');
+  await expect(page.locator('#brief .verse')).toContainText('Genesis');
+  await expect(page.locator('#brief .bflight')).toContainText('serpent');
+  // Nothing is cut off, and the Fly button is on the screen without scrolling.
+  const fit = await page.evaluate(() => {
+    const go = document.getElementById('briefgo').getBoundingClientRect();
+    return go.top >= 0 && go.bottom <= innerHeight && go.width >= 120 && go.height >= 44;
+  });
+  expect(fit).toBe(true);
+  // Back to the map, then a story with everything done, then one never flown.
+  await page.locator('#brief button', { hasText: 'Back to the map' }).click();
+  await expect(page.locator('#map')).toBeVisible();
+  await page.locator('#map [data-level="1"]').click();
+  await expect(page.locator('#brief .bgoals li.done')).toHaveCount(4);
+  await expect(page.locator('#briefsum')).toContainText('Everything is done on Normal');
+  await page.evaluate(() => window.openMap());
+  await page.locator('#map [data-level="2"]').click();
+  await expect(page.locator('#brief .bgoals li.done')).toHaveCount(0);
+  await expect(page.locator('#brief [data-goal="4"]')).toContainText('Carry the star home');
+  await expect(page.locator('#brief .bigstat')).toContainText('Not flown yet');
+  // Fly! starts that story.
+  await page.locator('#briefgo').click();
+  expect(await page.evaluate(() => [window.FF.st(), window.FF.view().level])).toEqual(['aim', 2]);
+  expect(problems).toEqual([]);
 });

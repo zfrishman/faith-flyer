@@ -1034,3 +1034,224 @@ body.compact #shop .hist .era {
     height: 20px;
   }
 }
+
+/* ---------- Before a flight: the story's stars, what is left to do, and what it is about ---------- */
+#brief .card {
+  width: min(940px, 96vw);
+  max-width: none;
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  box-sizing: border-box;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+.bcols {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  gap: clamp(12px, 2.4vw, 26px);
+  align-items: stretch;
+  text-align: left;
+}
+.bside {
+  flex: 0 0 34%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.bart {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 18px;
+  border: 4px solid #fff;
+  box-shadow: 0 3px 0 rgba(90, 59, 22, 0.25);
+  box-sizing: border-box;
+}
+.babout,
+.bflight,
+.bsum {
+  margin: 0;
+  font-size: clamp(15px, 1.9vw, 19px);
+  line-height: 1.35;
+}
+#brief .verse {
+  margin: 0;
+  font-size: clamp(14px, 1.7vw, 17px);
+}
+.bmain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bmain h2 {
+  margin: 0;
+  text-align: center;
+}
+.bmain h2 small {
+  display: block;
+  font-size: 0.5em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+#brief .fstar.on svg {
+  animation: none;
+}
+.bsum {
+  text-align: center;
+  font-weight: bold;
+  color: #7a4a12;
+}
+.bsum small {
+  font-weight: normal;
+}
+.bgoals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+}
+.bgoals li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 2px solid #e2d3ad;
+}
+.bgoals li i {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 20px;
+  font-weight: bold;
+  color: #9a8358;
+  background: #fff;
+  border: 2px solid #d9c79c;
+}
+.bgoals li.done {
+  background: #e3f6d8;
+  border-color: #9fd08a;
+}
+.bgoals li.done i {
+  color: #fff;
+  background: #3fa34d;
+  border-color: #2c7d38;
+}
+.bgoals b {
+  display: block;
+  font-size: clamp(14px, 1.8vw, 18px);
+  line-height: 1.15;
+}
+.bgoals small {
+  display: block;
+  font-size: clamp(12px, 1.5vw, 15px);
+  line-height: 1.2;
+  opacity: 0.85;
+}
+.bgo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+#brief .minirow {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+#brief .minirow button {
+  min-height: 50px;
+  padding: 6px 20px;
+  font-size: 18px;
+}
+@media (max-height: 520px) {
+  #brief .card {
+    padding: 8px 12px;
+    border-width: 3px;
+    border-radius: 22px;
+    max-height: calc(100dvh - 8px);
+  }
+  .bside {
+    flex-basis: 30%;
+    gap: 4px;
+  }
+  .bart {
+    aspect-ratio: 16 / 9;
+    border-width: 3px;
+  }
+  #brief .card {
+    gap: 4px;
+  }
+  .bmain {
+    gap: 4px;
+  }
+  .babout,
+  .bflight,
+  .bsum {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  #brief .verse {
+    font-size: 13px;
+    padding: 4px 10px;
+  }
+  #brief .fresult .bigstat {
+    font-size: 16px;
+  }
+  .bgoals b {
+    font-size: 14px;
+  }
+  .bgoals small {
+    font-size: 12px;
+  }
+  .bmain h2 {
+    font-size: 20px;
+  }
+  .bmain h2 small {
+    display: inline;
+  }
+  #brief .fstar svg {
+    width: 30px;
+    height: 30px;
+  }
+  .bgoals li {
+    padding: 3px 8px;
+  }
+  .bgoals li i {
+    width: 24px;
+    height: 24px;
+    font-size: 15px;
+  }
+  .bgo {
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+  }
+  #brief .bgo .xl {
+    min-height: 46px;
+    padding: 4px 26px;
+    font-size: 22px;
+  }
+  #brief .minirow button {
+    min-height: 44px;
+    padding: 4px 14px;
+    font-size: 15px;
+  }
+}

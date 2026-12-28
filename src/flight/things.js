@@ -66,8 +66,7 @@ import {
   treeReach,
 } from '../render/eden-hazards.js';
 import {
-  LEAP,
-  SHARK_R,
+  seaKind,
   boltTop,
   cloudSize,
   drawFlood,
@@ -285,8 +284,9 @@ export const THINGS = {
       P.wobT = Math.max(P.wobT || 0, 0.12);
     },
   },
-  // A shark: a fin at the surface until the plane is near, then one leap `h` high, timed so
-  // its top comes as the plane arrives, and it is gone. Be above the leap.
+  // A sea creature (three sharks and a whale; see SEA_KINDS): a fin at the surface until
+  // the plane is near, then one leap that tops out `h` above the ground, timed so its top
+  // comes as the plane arrives, and it is gone. Be above the leap.
   shark: {
     bad: true,
     mark: false,
@@ -295,10 +295,11 @@ export const THINGS = {
     spot: (it) => ({ x: it.x, y: GY - it.h * 0.6, r: 70 }),
     draw: drawShark,
     near(it, P) {
-      if (!it.go && it.x0 - LEAP.run / 2 - P.x < ((P.vx || 10) * LEAP.steps) / 2) it.go = game.t;
+      const K = seaKind(it);
+      if (!it.go && it.x0 - K.run / 2 - P.x < ((P.vx || 10) * K.steps) / 2) it.go = game.t;
     },
     touch(it, P) {
-      for (const c of sharkBody(it)) if (Math.hypot(c.x - P.x, c.y - P.y) < SHARK_R + 6) return 'shark';
+      for (const c of sharkBody(it)) if (Math.hypot(c.x - P.x, c.y - P.y) < c.r + 6) return 'shark';
     },
   },
   heat: {

@@ -4,8 +4,9 @@
 //                      with lightning to the water (fly over the cloud)
 //   the flood          a cloudburst the height of the sky that presses the plane down; the
 //                      ground ends here and water covers it for the rest of the flight
-//   the shark          a fin cutting the water that leaps in an arc as the plane comes near
-//                      and dives back: be above its leap
+//   the sea creatures  three sharks and a whale: a fin (or a spout) at the surface that
+//                      leaps in an arc as the plane comes near and dives back. Its colour
+//                      says how high: be above its leap
 //   the water          drawn over the bottom of the world from the flood onward
 //   the weather        the sky darkening behind everything, and rain in front
 // Painted like Eden's hazards, as stickers (a cream edge, then a dark outline). The sizes
@@ -14,7 +15,7 @@ import { game } from '../core/state.js';
 import { X, vOff, worldH } from '../core/view.js';
 import { GY } from '../data/constants.js';
 import { LEVELS } from '../data/levels.js';
-import { SEA_UP, seaLevel, seaSpan } from '../flight/floor.js';
+import { seaLevel, seaSpan, surfaceY } from '../flight/floor.js';
 
 const CREAM = '#fffdf2',
   INK = '#1c2238',
@@ -23,9 +24,7 @@ const CREAM = '#fffdf2',
   CLOUD_DARK = '#39445f',
   BOLT = '#ffe14a',
   SEA_INK = '#123f66',
-  SEA = ['#1d6aa8', '#2b86c8', '#46a6e2'],
-  SHARK = '#6c88a8',
-  SHARK_DARK = '#4b6482';
+  SEA = ['#1d6aa8', '#2b86c8', '#46a6e2'];
 
 const clamp01 = (u) => Math.max(0, Math.min(1, u));
 const smooth = (u) => {
@@ -161,7 +160,7 @@ export function drawStormCloud(it, x, mode) {
 
 /** The height of the water's surface at world position `wx`, for row of waves `row` (0 back, 2 front). */
 function seaTop(wx, row) {
-  const calm = GY + 60 - (60 + SEA_UP - row * 15) * seaLevel(wx);
+  const calm = surfaceY(wx) + row * 15 * seaLevel(wx);
   return (
     calm + Math.sin(wx * (0.011 + row * 0.003) + game.t * (0.05 + row * 0.02) + row * 2) * (11 - row * 2)
   );
@@ -215,6 +214,9 @@ export function drawSea(sw) {
       X.stroke();
     }
   }
+  // The sheet of spray where the plane last hit the water.
+  const hit = game.P && game.P.splash;
+  if (hit) splash(hit.x - game.cam, surfaceY(hit.x), (game.t - hit.t) / 44, 0.9);
   X.restore();
 }
 
@@ -300,61 +302,125 @@ export function drawFlood(it) {
   X.restore();
 }
 
-// --- The shark ---------------------------------------------------------------------------
-
-/** Steps a shark's leap lasts, and how far it travels (toward the plane) in that time. */
-export const LEAP = { steps: 86, run: 320 };
-/** Half the thickness of a shark's body, and the three circles along it that are tested for a touch. */
-export const SHARK_R = 50;
-const SHARK_SPINE = [-95, 0, 95];
+// --- The sea creatures -------------------------------------------------------------------
 
 /**
- * Where a shark is. Until it leaps it swims at the surface with its fin showing (`u` below
- * 0); in the leap `u` runs from 0 to 1 and it rises to `it.h` above the floor at the top; then
- * it is gone (`u` above 1).
+ * The creatures that leap from the flood, smallest to greatest. The colour tells the pilot
+ * how high one will leap before it does, and the higher it leaps the bigger it is:
+ *   size   how big it is drawn and tested (the blue shark is 1)
+ *   leap   how high its leap reaches, as a share of the air above the water where it swims
+ *   steps  how long the leap lasts;  run: how far it travels, toward the plane, in that time
+ */
+export const SEA_KINDS = {
+  little: { size: 0.72, leap: 0.26, steps: 74, run: 250, top: '#f59a3a', dark: '#c96c1c', belly: '#fff3dc' },
+  blue: { size: 1, leap: 0.4, steps: 86, run: 320, top: '#6c88a8', dark: '#4b6482', belly: '#f2f7fb' },
+  great: { size: 1.3, leap: 0.54, steps: 96, run: 380, top: '#8f66cf', dark: '#5f3f9c', belly: '#f3ecff' },
+  whale: { size: 1.7, leap: 0.66, steps: 116, run: 430, top: '#2f5496', dark: '#1d3767', belly: '#dcecff' },
+};
+/** Which kind of sea creature `it` is. */
+export const seaKind = (it) => SEA_KINDS[it.kind] || SEA_KINDS.blue;
+
+/** Half the thickness of a blue shark's body, and the three circles along it that are tested for a touch. */
+const SHARK_R = 50,
+  SHARK_SPINE = [-95, 0, 95];
+
+/**
+ * Where a sea creature is. Until it leaps it swims at the surface with its fin showing (`u`
+ * below 0); in the leap `u` runs from 0 to 1 and its back rises to `it.h` above the ground
+ * at the top; then it is gone (`u` above 1).
  */
 export function sharkAt(it) {
-  if (!it.go) return { u: -1, x: it.x0 + Math.sin(game.t * 0.03 + it.phase) * 40, y: GY - SEA_UP, ang: 0 };
-  const u = (game.t - it.go) / LEAP.steps,
-    rise = it.h + 60 - SHARK_R,
-    x = it.x0 - LEAP.run * u,
-    y = GY + 60 - rise * Math.sin(Math.PI * clamp01(u)),
+  const K = seaKind(it),
+    surf = surfaceY(it.x0);
+  if (!it.go) return { u: -1, x: it.x0 + Math.sin(game.t * 0.03 + it.phase) * 40, y: surf, ang: 0 };
+  const u = (game.t - it.go) / K.steps,
+    deep = surf + 60 * K.size,
+    rise = deep - (GY - it.h) - SHARK_R * K.size,
+    x = it.x0 - K.run * u,
+    y = deep - rise * Math.sin(Math.PI * clamp01(u)),
     dy = -rise * Math.PI * Math.cos(Math.PI * clamp01(u));
-  return { u, x, y, ang: Math.atan2(-dy, LEAP.run) };
+  return { u, x, y, ang: Math.atan2(-dy, K.run) };
 }
 
-/** The middles of the three circles a leaping shark is tested with. */
+/** The three circles a leaping sea creature is tested with: middle and radius. */
 export function sharkBody(it) {
-  const s = sharkAt(it);
+  const s = sharkAt(it),
+    K = seaKind(it);
   if (s.u <= 0 || s.u >= 1) return [];
-  return SHARK_SPINE.map((d) => ({ x: s.x + Math.cos(s.ang) * d, y: s.y + Math.sin(s.ang) * d }));
+  return SHARK_SPINE.map((d) => ({
+    x: s.x + Math.cos(s.ang) * d * K.size,
+    y: s.y + Math.sin(s.ang) * d * K.size,
+    r: SHARK_R * K.size,
+  }));
 }
 
-function splash(x, age) {
-  // `age` runs 0 to 1: drops thrown up and falling back.
+/** Drops thrown up from the water at screen `x`, height `y`; `age` runs 0 to 1. */
+export function splash(x, y, age, size = 1) {
   if (age <= 0 || age >= 1) return;
   X.fillStyle = 'rgba(255,255,255,.95)';
   X.strokeStyle = 'rgba(18,63,102,.5)';
   X.lineWidth = 3;
   for (let i = 0; i < 9; i++) {
     const dir = (i / 8 - 0.5) * 2,
-      px = x + dir * 150 * age,
-      py = GY - SEA_UP - (230 - Math.abs(dir) * 90) * Math.sin(Math.PI * age);
+      px = x + dir * 150 * age * size,
+      py = y - (230 - Math.abs(dir) * 90) * Math.sin(Math.PI * age) * size;
     X.beginPath();
-    X.arc(px, py, 20 - age * 9 + (i % 3) * 4, 0, 7);
+    X.arc(px, py, (20 - age * 9 + (i % 3) * 4) * Math.sqrt(size), 0, 7);
     X.fill();
     X.stroke();
   }
 }
 
-export function drawShark(it) {
-  const s = sharkAt(it),
-    x = s.x - game.cam;
-  X.save();
-  X.lineJoin = 'round';
-  if (s.u < 0) {
-    // Only the fin, cutting the water, with a little wake.
-    X.translate(x, s.y + 16);
+/** Strokes the path `shape` makes as a sticker: cream edge, fill, dark outline. */
+function sticker(shape, fill) {
+  shape();
+  X.lineWidth = 16;
+  X.strokeStyle = CREAM;
+  X.stroke();
+  shape();
+  X.fillStyle = fill;
+  X.fill();
+  X.lineWidth = 5;
+  X.strokeStyle = INK;
+  X.stroke();
+}
+
+/** What shows before the leap: a shark's fin, in its colour, or a whale's back and spout. */
+function drawWaiting(it, K) {
+  if (it.kind === 'whale') {
+    const back = () => {
+      X.beginPath();
+      X.moveTo(-150, 22);
+      X.quadraticCurveTo(-20, -74, 130, 22);
+      X.closePath();
+    };
+    sticker(back, K.top);
+    // The spout: two jets and their drops, pulsing.
+    const beat = 0.75 + 0.25 * Math.sin(game.t * 0.16 + it.phase);
+    X.lineCap = 'round';
+    for (const [w, colour] of [
+      [18, CREAM],
+      [9, '#bfe6ff'],
+    ]) {
+      X.strokeStyle = colour;
+      X.lineWidth = w;
+      for (const side of [-1, 1]) {
+        X.beginPath();
+        X.moveTo(-40, -34);
+        X.quadraticCurveTo(-40 + side * 8, -110 * beat, -40 + side * 46, -128 * beat);
+        X.stroke();
+      }
+    }
+    X.fillStyle = '#eaf7ff';
+    X.strokeStyle = SEA_INK;
+    X.lineWidth = 3;
+    for (const side of [-1, 1]) {
+      X.beginPath();
+      X.arc(-40 + side * 58, -118 * beat, 11, 0, 7);
+      X.fill();
+      X.stroke();
+    }
+  } else {
     const fin = () => {
       X.beginPath();
       X.moveTo(-58, 10);
@@ -362,35 +428,20 @@ export function drawShark(it) {
       X.quadraticCurveTo(34, -40, 62, 10);
       X.closePath();
     };
-    fin();
-    X.lineWidth = 14;
-    X.strokeStyle = CREAM;
-    X.stroke();
-    fin();
-    X.fillStyle = SHARK;
-    X.fill();
-    X.lineWidth = 5;
-    X.strokeStyle = INK;
-    X.stroke();
-    X.strokeStyle = 'rgba(255,255,255,.9)';
-    X.lineWidth = 7;
-    X.lineCap = 'round';
-    X.beginPath();
-    X.moveTo(-90, 8);
-    X.quadraticCurveTo(0, -12, 110, 8);
-    X.stroke();
-    X.restore();
-    return;
+    sticker(fin, K.top);
   }
-  splash(it.x0 - game.cam, s.u / 0.45);
-  splash(it.x0 - LEAP.run - game.cam, (s.u - 0.82) / 0.5);
-  if (s.u >= 1) {
-    X.restore();
-    return;
-  }
-  X.translate(x, s.y);
-  X.rotate(s.ang);
-  // Facing left, the way it leaps: nose at -170, tail at +170.
+  // A little wake where it cuts the water.
+  X.strokeStyle = 'rgba(255,255,255,.9)';
+  X.lineWidth = 7;
+  X.lineCap = 'round';
+  X.beginPath();
+  X.moveTo(-120, 14);
+  X.quadraticCurveTo(0, -6, 150, 14);
+  X.stroke();
+}
+
+/** A leaping shark, facing left the way it leaps: nose at -170, tail at +170. */
+function drawSharkBody(K) {
   const body = () => {
     X.beginPath();
     X.moveTo(-172, 4);
@@ -414,27 +465,13 @@ export function drawShark(it) {
     X.quadraticCurveTo(22, 66, 34, 40);
     X.closePath();
   };
-  for (const shape of [fins, body]) {
-    shape();
-    X.lineWidth = 16;
-    X.strokeStyle = CREAM;
-    X.stroke();
-  }
-  fins();
-  X.fillStyle = SHARK_DARK;
-  X.fill();
-  X.lineWidth = 5;
-  X.strokeStyle = INK;
-  X.stroke();
-  body();
-  X.fillStyle = SHARK;
-  X.fill();
-  X.stroke();
+  sticker(fins, K.dark);
+  sticker(body, K.top);
   // Pale belly.
   X.save();
   body();
   X.clip();
-  X.fillStyle = '#f2f7fb';
+  X.fillStyle = K.belly;
   X.beginPath();
   X.ellipse(-20, 56, 190, 34, 0, 0, 7);
   X.fill();
@@ -481,6 +518,97 @@ export function drawShark(it) {
     X.moveTo(-52 + i * 16, -14);
     X.quadraticCurveTo(-58 + i * 16, 4, -50 + i * 16, 20);
     X.stroke();
+  }
+}
+
+/** A breaching whale, facing left: a great round body, flukes, a grooved pale belly. */
+function drawWhaleBody(K) {
+  const body = () => {
+    X.beginPath();
+    X.moveTo(-180, 8);
+    X.quadraticCurveTo(-176, -70, -64, -76);
+    X.quadraticCurveTo(70, -76, 150, -12);
+    X.lineTo(186, -34);
+    X.quadraticCurveTo(214, -82, 236, -70);
+    X.quadraticCurveTo(214, -30, 212, -6);
+    X.quadraticCurveTo(222, 30, 244, 56);
+    X.quadraticCurveTo(214, 64, 186, 24);
+    X.lineTo(150, 22);
+    X.quadraticCurveTo(40, 74, -90, 66);
+    X.quadraticCurveTo(-172, 60, -180, 8);
+    X.closePath();
+  };
+  const flipper = () => {
+    X.beginPath();
+    X.moveTo(-52, 44);
+    X.quadraticCurveTo(-30, 112, 22, 124);
+    X.quadraticCurveTo(10, 78, 14, 46);
+    X.closePath();
+  };
+  sticker(body, K.top);
+  // Pale belly with grooves.
+  X.save();
+  body();
+  X.clip();
+  X.fillStyle = K.belly;
+  X.beginPath();
+  X.ellipse(-50, 74, 170, 40, 0, 0, 7);
+  X.fill();
+  X.strokeStyle = 'rgba(29,55,103,.4)';
+  X.lineWidth = 4;
+  for (let i = 0; i < 5; i++) {
+    X.beginPath();
+    X.moveTo(-170, 44 + i * 7);
+    X.quadraticCurveTo(-90, 58 + i * 7, 20, 50 + i * 7);
+    X.stroke();
+  }
+  X.restore();
+  sticker(flipper, K.dark);
+  // A long mouth line, an eye and a brow.
+  X.strokeStyle = INK;
+  X.lineCap = 'round';
+  X.lineWidth = 5;
+  X.beginPath();
+  X.moveTo(-176, 22);
+  X.quadraticCurveTo(-130, 40, -84, 22);
+  X.stroke();
+  X.fillStyle = '#fff';
+  X.beginPath();
+  X.arc(-96, -6, 13, 0, 7);
+  X.fill();
+  X.stroke();
+  X.fillStyle = INK;
+  X.beginPath();
+  X.arc(-100, -5, 6, 0, 7);
+  X.fill();
+  X.lineWidth = 6;
+  X.beginPath();
+  X.moveTo(-116, -28);
+  X.lineTo(-78, -20);
+  X.stroke();
+}
+
+export function drawShark(it) {
+  const s = sharkAt(it),
+    K = seaKind(it),
+    surf = surfaceY(it.x0);
+  X.save();
+  X.lineJoin = 'round';
+  if (s.u < 0) {
+    X.translate(s.x - game.cam, s.y + (it.kind === 'whale' ? -12 : 16));
+    X.scale(K.size, K.size);
+    drawWaiting(it, K);
+    X.restore();
+    return;
+  }
+  splash(it.x0 - game.cam, surf, s.u / 0.45, K.size);
+  splash(it.x0 - K.run - game.cam, surf, (s.u - 0.82) / 0.5, K.size);
+  if (s.u < 1) {
+    X.translate(s.x - game.cam, s.y);
+    X.rotate(s.ang);
+    X.scale(K.size, K.size);
+    if (it.kind === 'whale') drawWhaleBody(K);
+    else drawSharkBody(K);
   }
   X.restore();
 }

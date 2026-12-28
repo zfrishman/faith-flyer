@@ -227,25 +227,58 @@ Next: finish Eden, then take the stories one at a time, in order, each to the ta
 
 Set by Daniel: a bright sunny start; a longer flight than Eden; the sky darkens about a fifth of
 the way in; a row of big storm clouds, some high and some low, to thread; then a waterfall that
-floods the level, and water along the bottom for the rest, with sea creatures (a shark first)
-that leap out and go back in. No hazard wears the ringed "!" mark.
+floods the level, and water along the bottom for the rest. It is a storm level: the water keeps
+rising toward the end. The water is not scenery: touching it has a cost. Sea creatures leap out
+and go back in; they are different kinds, told apart by colour, and the bigger the kind the
+higher it leaps. No hazard wears the ringed "!" mark.
 
 | Metres         | What is there                                                                                     |
 | -------------- | ------------------------------------------------------------------------------------------------- |
-| 0 to 1,000     | sunshine: lamps, blessings and a rainbow, no hazard                                               |
+| 0 to 1,000     | sunshine: lamps, a rainbow, and the blessings strung along one long wave (practice), no hazard    |
 | 800 to 1,150   | the sky darkens and rain begins                                                                   |
 | 1,050 to 1,620 | five storm clouds in a row: under the lightning of a high one, over the top of a low one, in turn |
 | 1,800          | the cloudburst: presses the plane down, never into the water by itself. Go in high                |
-| 1,800 to 5,650 | water (64% of the flight): sharks and storm clouds in turn. The plane comes down on the water     |
+| 1,800 to 5,650 | water (64% of the flight): sea creatures and storm clouds in turn                                 |
+| 3,300 to 4,850 | the water rises from 100 to 310 units deep (`tide` on the level record)                           |
+| 4,560 to 5,130 | the last of the storm, at high water: the whale, a low cloud, a high cloud, a shark               |
 | 5,150 to 5,450 | the sky clears                                                                                    |
 | 5,650 on       | the water sinks away; dry ground for the landing at the gate (5,940)                              |
 
 - The flight is 6,000 m (`len` on the level record); every other story is 5,000 m.
-- A storm cloud is solid, and so is its lightning. Lightning costs two bars; a shark costs one.
-- A shark is a fin until the plane is near, then leaps once, timed so its top meets the plane.
-- Hard has six clouds in a tighter row and six more sharks.
-- Chests (share of test routes that work, tablet Normal): 8%, 15%, 19%.
+- A storm cloud is solid, and so is its lightning. Lightning costs two bars; a sea creature costs one.
+- **Water.** A plane that touches the water loses one bar, is stunned as by any bump, and skips
+  back up off the surface. While it is dazed the water holds it at the surface and drags at it;
+  if it is still in the water when it recovers it loses another bar. A plane with no fuel or no
+  health goes under and the flight ends. (`WATER` in flight/run.js.)
+- **Sea creatures** (`SEA_KINDS` in render/noah-hazards.js). Each is a fin (the whale: a back
+  and a spout) until the plane is near, then leaps once, timed so its top meets the plane.
+
+  | Kind   | Colour | Size | Leap (share of the air above the water) |
+  | ------ | ------ | ---- | --------------------------------------- |
+  | little | orange | 0.72 | 0.26                                    |
+  | blue   | blue   | 1    | 0.40                                    |
+  | great  | purple | 1.3  | 0.54                                    |
+  | whale  | navy   | 1.7  | 0.66                                    |
+
+- **Reasons to fly low.** Four rows of five blessings skim the waves. Twice a high cloud's long
+  lightning leaves only a gap above the water (a row of blessings runs through it) and a shark
+  waits just past it: under the lightning, then up over the leap.
+- Hard has six clouds in the row and six more sharks, in the same places otherwise.
+- Pressure, starter plane, average pilot: 0.22 on Normal, 0.00 to 0.33 on Hard (the late pilot:
+  1.11 and 2.17). The lab pilots do not dive for the skimming rows, so a child who does will
+  meet more than this.
+- Chests (share of test routes that work): Normal 8%, 10%, 5%; Hard 6 to 10%, 5%, 5%. The third
+  is just above the water behind the whale.
 - Every blessing is reachable on tablet and phone, both modes.
 
-Open: the water stretch never hits a pilot who keeps to the middle of the sky, so it needs a
-reason to fly low or hazards that reach higher; a finale; what belongs in the sunny opening.
+Open: the sunny opening has no creature of its own yet (animals coming two by two?); the average
+pilot's pressure on Normal is a little under the 0.3 target.
+
+### The page before a flight (28 Dec 2026)
+
+Tapping a story on the map opens its page (ui/briefing.js) instead of starting the flight: the
+three stars on the chosen level of difficulty, a list of what there is to do with what is done
+ticked off (the gate, the blessings, the chests or the star, and the every-blessing sticker), the
+best score, what the Bible story is about (`about`), its verse, and what the flight asks
+(`flight`, or else the names of its four scenes). Fly! starts it. Fly Again on the finish card
+still starts at once.

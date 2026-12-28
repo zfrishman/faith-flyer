@@ -96,6 +96,7 @@ test('the game boots to the map, its home screen', async ({ page }) => {
 test('a brand-new player can start the first flight from the home screen', async ({ page }) => {
   const game = await openGame(page, null);
   await page.locator('#map .mapstop.next .mapnode').click();
+  await page.locator('#briefgo').click(); // the story's page comes first
   expect(await state(page)).toBe('aim');
   await launch(page);
   expect(await state(page)).toBe('fly');
@@ -214,6 +215,7 @@ test('the Play button continues with the newest story the player has opened', as
   await expect(next.locator('.stopname')).toHaveText('Joseph');
   await expect(next.locator('.stopinfo')).toHaveText('Play');
   await next.locator('.mapnode').click();
+  await page.locator('#briefgo').click(); // the story's page comes first
   expect(await state(page)).toBe('aim');
   expect(await page.evaluate(() => window.FF.view().level)).toBe(3);
   await game.expectHealthy();
@@ -276,6 +278,7 @@ test("the finish card's big button leads to the map, where the next story is rea
   const stop = page.locator('#map .mapstop.next');
   await expect(stop.locator('.stopname')).toHaveText("Noah's Ark");
   await stop.locator('.mapnode').click();
+  await page.locator('#briefgo').click(); // the story's page comes first
   expect(await state(page)).toBe('aim');
   expect(await page.evaluate(() => window.FF.view().level)).toBe(1);
   await game.expectHealthy();

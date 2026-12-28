@@ -14,7 +14,7 @@ import { SFX } from '../core/audio.js';
 import { show, toast } from './hud.js';
 import { openCol } from './collection.js';
 import { openShop } from './shop.js';
-import { startLevel } from '../flight/run.js';
+import { openBriefing } from './briefing.js';
 import { openMinis } from '../minigames/feel.js';
 
 const STAR =
@@ -215,7 +215,8 @@ function onMapTap(e) {
   const stop = e.target.closest('[data-level]');
   if (stop) {
     const i = +stop.dataset.level;
-    if (i <= G.open && planeFits(i)) return startLevel(i);
+    // A story that can be flown: its page comes first (what is done, what is left, what it is about).
+    if (i <= G.open && planeFits(i)) return openBriefing(i);
     if (i <= G.open) {
       // Open, but the plane is not strong enough: say which plane is, and offer the Workshop.
       SFX.click();

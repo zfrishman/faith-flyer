@@ -297,6 +297,7 @@ test.describe('held upright', () => {
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(page.locator('#turn')).toBeHidden();
     await page.locator('#map .mapstop.next .mapnode').click();
+    await page.locator('#briefgo').click(); // the story's page comes first
     expect(await page.evaluate(() => window.FF.st())).toBe('aim');
     await game.expectHealthy();
   });

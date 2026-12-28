@@ -3,7 +3,7 @@ import { useLevelArt } from '../core/assets.js';
 import { game } from '../core/state.js';
 import { $, bandY, flightTop, vScale, worldW } from '../core/view.js';
 import { GY } from '../data/constants.js';
-import { floorY, overWater } from './floor.js';
+import { floorY, overWater, surfaceY } from './floor.js';
 import { LAST_LEVEL, LEVELS, finishM, levelM, tierNeeded } from '../data/levels.js';
 import { paintIco } from '../render/item-icons.js';
 import { itemById } from '../data/items.js';
@@ -315,6 +315,7 @@ export function step(k, dt) {
   const wob = (1 - hpF) * Math.sin(game.t * 0.2) * 0.1;
   const want = Math.max(-0.5, Math.min(0.46, Math.atan2(game.P.vy, Math.max(3.2, game.P.vx)) * FEEL.tilt));
   game.P.ang += (want + wob - game.P.ang) * 0.16 * k;
+  touchWater(k);
   const gy = floorY(game.P.x);
   if (game.P.y > gy) {
     game.P.y = gy;
@@ -326,6 +327,54 @@ export function step(k, dt) {
     } else startBump();
   }
 }
+/**
+ * The water: `belly` is how far under the plane's middle the water is touched, `skip` how
+ * hard the plane is thrown back up off it, `drag` how much of its speed each step in the
+ * water leaves it.
+ */
+export const WATER = { belly: 20, skip: 7.5, drag: 0.93 };
+
+/**
+ * Water is not ground. A plane that touches it is hurt (one bar, and stunned as by any
+ * bump) and skips back up off the surface in a sheet of spray. While it is still dazed the
+ * water holds it at the surface and drags at it; if it is still in the water when it
+ * recovers, it is hurt again. A plane with no power left goes under, and the flight is over.
+ */
+function touchWater(k) {
+  const P = game.P;
+  if (!overWater(P.x) || !(P.fuel > 0 && P.hp > 0)) return;
+  const top = surfaceY(P.x) - WATER.belly;
+  if (P.y <= top) return;
+  if (!(P.inv > 0)) {
+    hurt('water');
+    if (!(P.hp > 0)) return;
+    P.vy = -WATER.skip;
+    P.splash = { x: P.x, t: game.t };
+    spray(12);
+    SFX.bump();
+  } else {
+    P.vx *= Math.pow(WATER.drag, k);
+    if (P.vy > 0) P.vy *= 0.5;
+    if (Math.floor(game.t) % 5 === 0) spray(2);
+  }
+  P.y = top;
+}
+
+/** Puffs of spray thrown up where the plane is in the water. */
+function spray(n) {
+  const P = game.P;
+  if (!P.puffs) P.puffs = [];
+  for (let i = 0; i < n; i++)
+    P.puffs.push({
+      x: P.x - 40 + ((i * 37) % 90),
+      y: surfaceY(P.x) - 6 - (i % 3) * 14,
+      vx: -1.5 + (i % 4),
+      vy: -1.2 - (i % 3) * 0.7,
+      a: 0.9,
+      c: '#eaf6ff',
+    });
+}
+
 /** The share of the tank at which the fuel bar turns amber, and then red. The HUD uses the same. */
 export const FUEL_LOW = 0.34,
   FUEL_CRIT = 0.16;
@@ -418,7 +467,7 @@ export function hurt(kind) {
     game.star = 2;
     burstAt(game.P.x, game.P.y - 70, 12, 1);
     toast('Ouch! The star slipped away!', 2200);
-  } else toast(lost ? `Ouch! −${lost} ✨` : 'Ouch!');
+  } else toast((kind === 'water' ? 'Splash!' : 'Ouch!') + (lost ? ` −${lost} ✨` : ''));
   SFX.hit();
   try {
     navigator.vibrate?.(60);

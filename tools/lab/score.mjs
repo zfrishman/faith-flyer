@@ -135,8 +135,10 @@ const flyOnce = (page, level, look, home) =>
       const hurts = (it) => {
         const T = THINGS[it.k];
         if (!T || !T.bad || !T.touch || it.k === 'devil') return false;
-        // (not yet shown; a shark is only a fin until it leaps)
-        return !((it.k === 'tree' || it.k === 'grass' || it.k === 'shark') && !it.go);
+        // (a shark's fin, whose colour says how high it will leap, is read from close by)
+        if (it.k === 'shark') return !!it.go || it.x - FF.p().x < Math.min(look, 520);
+        // (not yet shown)
+        return !((it.k === 'tree' || it.k === 'grass') && !it.go);
       };
       const b0 = FF.g().b;
       let lost = 0,
@@ -164,7 +166,9 @@ const flyOnce = (page, level, look, home) =>
         );
         if (good) want = good.y;
         const near = FF.items().find(
-          (it) => hurts(it) && it.x + (it.w || 0) > p.x - 150 && it.x < p.x + look,
+          // (a storm cloud's `w` is its whole width about its middle; the grass's runs on from `x`)
+          (it) =>
+            hurts(it) && it.x + (it.k === 'storm' ? it.w / 2 : it.w || 0) > p.x - 150 && it.x < p.x + look,
         );
         if (near) {
           if (!seen.has(near)) {
