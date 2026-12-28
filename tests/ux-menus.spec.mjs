@@ -187,8 +187,10 @@ for (const [device, viewport] of [
       await expect(page.locator('#endbuy')).toBeInViewport({ ratio: 1 });
       expect(await fingerProblems(page, '#end')).toEqual([]);
       expect(await tinyText(page, '#end')).toEqual([]);
-      await expect(page.locator('#end [data-go]')).toHaveCount(1); // one way out: Home, to the map
-      await page.locator('#end [data-go=home]').click();
+      // Two ways back to the map: Home in the corner, as on every menu, and a Map button
+      // beside Fly Again and Workshop.
+      await expect(page.locator('#end [data-go]')).toHaveCount(2);
+      await page.locator('#end .duo [data-go=map]').click();
       await expect(page.locator('#map')).toHaveClass(/on/);
       expect(await page.evaluate(() => window.FF.st())).toBe('menu');
       await game.expectHealthy();

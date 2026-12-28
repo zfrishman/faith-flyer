@@ -601,6 +601,11 @@ export function pickup(it) {
       SFX.rare();
       toast('⭐ Blessing star!', 2200);
     }
+    if (game.blessAll && game.blessGot >= game.blessAll && !game.blessFull) {
+      game.blessFull = 1;
+      SFX.rare();
+      toast('🏅 Every blessing! Now reach the gate.', 2600);
+    }
     if (it.big) {
       SFX.chime();
       burstAt(it.x, it.y, 12, 1);
@@ -814,7 +819,7 @@ function showReport() {
   // Home and Map sit in the top corners, as on every menu; the row at the bottom is extras.
   const head = `<div class="rephead">${rec ? '<span class="ribbon">NEW BEST!</span>' : '<h2>Flight Report</h2>'}<span class="bigstat"><b>${m.toLocaleString('en-US')} m</b></span></div>`;
   $('endc').innerHTML =
-    `${menuBar(head)}<p class="repbless">Blessings: <b>+${earned}</b> ✨${distB ? ` <small>(${distB} for distance)</small>` : ''} &nbsp; You have <b>${G.b}</b> ✨</p>${picture}${advice ? `<p class="advice">${advice}</p>` : ''}${goal}<div class="duo"><button class="g xl" type="button" onclick="startRun()">Fly Again</button><button class="xl" type="button" data-ico="tool" onclick="openShop()">Workshop</button></div><div class="minirow">${stories}<button type="button" onclick="takePhoto()">📷 Picture</button><button type="button" onclick="openBook('end')">🦁 Animals</button></div>`;
+    `${menuBar(head)}<p class="repbless">Blessings: <b>+${earned}</b> ✨${distB ? ` <small>(${distB} for distance)</small>` : ''} &nbsp; You have <b>${G.b}</b> ✨</p>${picture}${advice ? `<p class="advice">${advice}</p>` : ''}${goal}<div class="duo"><button class="g xl" type="button" onclick="startRun()">Fly Again</button><button class="xl" type="button" data-ico="tool" onclick="openShop()">Workshop</button><button class="b xl" type="button" data-go="map">🗺️ Map</button></div><div class="minirow">${stories}<button type="button" onclick="takePhoto()">📷 Picture</button><button type="button" onclick="openBook('end')">🦁 Animals</button></div>`;
   const buy = $('endbuy');
   if (buy) buy.onclick = buyFromReport;
   show('end');

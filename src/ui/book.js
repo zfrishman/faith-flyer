@@ -1,5 +1,5 @@
 import { $ } from '../core/view.js';
-import { PLANES, SHOP_LAST } from '../data/planes.js';
+import { PCOST, PLANES, SHOP_LAST } from '../data/planes.js';
 import { LEVELS } from '../data/levels.js';
 import { STORIES } from '../data/stories.js';
 import { CHARIOT_STARS, G, ownsPlane, totalStars } from '../core/save.js';
@@ -20,7 +20,7 @@ export function historyHTML() {
       return `<button type="button" class="era lock prize" onclick="pickPlane(${i})" aria-label="${p.name}. ${how}."><img src="${p.src}" alt=""><b>${p.name}</b><span class="howto">⭐ ${how}</span></button>`;
     }
     if (!own)
-      return `<button type="button" class="era lock" onclick="pickPlane(${i})" aria-label="Locked ${p.name}"><span class="q">🔒</span><b>${p.name}</b>${verse}</button>`;
+      return `<button type="button" class="era lock" onclick="pickPlane(${i})" aria-label="Locked ${p.name}"><span class="q">🔒</span><b>${p.name}</b><span class="cost">${PCOST[i]} ✨</span>${verse}</button>`;
     return `<button type="button" class="era${on ? ' on' : ''}" onclick="pickPlane(${i})" aria-label="Fly ${p.name}"><img src="${p.src}" alt="">${on ? '<em>✓ Flying</em>' : ''}<b>${p.name}</b>${verse}</button>`;
   }).join('');
 }

@@ -409,7 +409,9 @@ const flyToGate = (page, level, { star = true, bump = false, bless = false } = {
           FF.tick(2);
         }
       if (bless)
-        for (const it of FF.items().filter((i) => i.k === 'b')) {
+        for (const it of FF.items()
+          .filter((i) => i.k === 'b')
+          .filter((_, n, all) => bless !== 'most' || n < all.length * 0.7)) {
           FF.p().inv = 5;
           FF.jump(it.x, it.y);
           FF.tick(1);
@@ -443,9 +445,12 @@ test('reaching the gate is one star; the blessings and the carried star are the 
   await expect(page.locator('#storyc .fstar.on')).toHaveCount(1);
   await expect(page.locator('#storyc .fresult')).toContainText(`Score: ${plain.hi.eden} ✨`);
 
-  const full = await flyToGate(page, 0, { star: true, bless: true });
+  // Most of the blessings: three stars, and the card says how many were found.
+  const full = await flyToGate(page, 0, { star: true, bless: 'most' });
   expect(full.carried).toBe(1);
   expect(full.rate.eden.steady).toBe(7);
+  await expect(page.locator('#storyc .fsticker')).toHaveAttribute('data-sticker', 'off');
+  await expect(page.locator('#storyc .fsticker')).toContainText(/Blessings found: \d+ of \d+/);
   expect(full.hi.eden).toBeGreaterThan(plain.hi.eden);
   await expect(page.locator('#storyc .fstar.on')).toHaveCount(3);
   await expect(page.locator('#storyc .newbest')).toHaveCount(1);
@@ -453,6 +458,16 @@ test('reaching the gate is one star; the blessings and the carried star are the 
   const again = await flyToGate(page, 0, { star: false });
   expect(again.rate.eden.steady).toBe(7);
   await expect(page.locator('#storyc .fstar.kept')).toHaveCount(2);
+  // Every blessing in one finished flight: the sticker, kept with the stars but not one of them.
+  const all = await flyToGate(page, 0, { star: false, bless: true });
+  expect(all.rate.eden.steady).toBe(15);
+  await expect(page.locator('#storyc .fsticker')).toHaveAttribute('data-sticker', 'on');
+  await expect(page.locator('#storyc .fstar')).toHaveCount(3);
+  const after = await flyToGate(page, 0, { star: false });
+  expect(after.rate.eden.steady).toBe(15);
+  await expect(page.locator('#storyc .fsticker')).toHaveAttribute('data-sticker', 'kept');
+  await page.evaluate(() => window.openMap());
+  await expect(page.locator('#map .stopsticker')).toHaveCount(1);
 });
 
 test('a bump shakes a carried star loose, but three chests once found are kept', async ({ page }) => {
@@ -557,7 +572,7 @@ test('three stars in a story win its plane, which flies like the best plane boug
   await openWith(page, starSave);
   const r = await flyToGate(page, 1, { star: true, bless: true });
   const ark = await page.evaluate(() => window.FF.planes().findIndex((p) => p.name === "Noah's Ark"));
-  expect(r.rate.noah.steady).toBe(7);
+  expect(r.rate.noah.steady).toBe(15);
   expect(r.gift).toEqual([ark]);
   await expect(page.locator('#storyc .prize')).toContainText("You won the Noah's Ark!");
   await page.evaluate(() => {

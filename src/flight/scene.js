@@ -1,6 +1,6 @@
 import { activeScene } from '../core/scenes.js';
 import { game } from '../core/state.js';
-import { C, X, vOff, vScale, worldH, worldW } from '../core/view.js';
+import { C, X, vOff, vScale, worldH, worldW, hudScale } from '../core/view.js';
 import { AREA_M, LEVEL_M, M } from '../data/constants.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
 import { G, save } from '../core/save.js';
@@ -187,9 +187,9 @@ function drawFlightNotes(sw) {
   // Sizes are in screen pixels divided by the zoom, so the text is readable on a phone.
   // The scene title takes the first free row under the HUD: below the first-flight card and
   // below a toast, when either is showing.
-  const px = 1 / vScale(),
-    rows = messageRows(),
-    y0 = -vOff() + (rows.top + (tipShowing() ? rows.tip : 0) + (toastShowing() ? rows.toast : 0)) * px;
+  const rows = messageRows(),
+    y0 = -vOff() + (rows.top + (tipShowing() ? rows.tip : 0) + (toastShowing() ? rows.toast : 0)) / vScale(),
+    px = hudScale() / vScale(); // the title grows with the HUD it sits under
   let row = 0;
   const pill = (text) => {
     if (!text) return;

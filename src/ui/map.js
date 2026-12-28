@@ -50,8 +50,8 @@ function starsLine(i) {
     html:
       `<span class="stopstars medal${d.medal}">` +
       [1, 2, 4].map((b) => `<i class="${bits & b ? 'on' : ''}">${STAR}</i>`).join('') +
-      `</span>${best ? `<span class="stopbest">Best ${best} ✨</span>` : ''}`,
-    text: `${n} of 3 stars on ${d.name}${best ? `, best score ${best}` : ''}`,
+      `</span>${bits & 8 ? '<span class="stopsticker" data-sticker="on">🏅</span>' : ''}${best ? `<span class="stopbest">Best ${best} ✨</span>` : ''}`,
+    text: `${n} of 3 stars on ${d.name}${bits & 8 ? ', every blessing found' : ''}${best ? `, best score ${best}` : ''}`,
   };
 }
 

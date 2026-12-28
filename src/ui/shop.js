@@ -126,7 +126,9 @@ export function pickPlane(i) {
       L = LEVELS.find((x) => x.key === p.story);
     planeNote =
       i <= SHOP_LAST
-        ? 'Get the planes before it first.'
+        ? i === (G.owned | 0) + 1
+          ? `The ${p.name} costs ${PCOST[i]} ✨. You have ${G.b} ✨.`
+          : `The ${p.name} costs ${PCOST[i]} ✨. Get the planes before it first.`
         : L
           ? `Win all 3 stars in ${L.n} to fly the ${p.name}.`
           : `Win ${CHARIOT_STARS} stars to fly the ${p.name}.`;

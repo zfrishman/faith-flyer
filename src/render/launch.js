@@ -1,6 +1,6 @@
 // The start and end of a flight: sling, aim arc, speed lines, finish marker.
 import { game } from '../core/state.js';
-import { $, H, X, vOff, vScale, worldH, worldW } from '../core/view.js';
+import { $, H, X, vOff, vScale, worldH, worldW, hudScale } from '../core/view.js';
 import { GY } from '../data/constants.js';
 import { G, save } from '../core/save.js';
 import { speed } from '../flight/plane-stats.js';
@@ -151,7 +151,7 @@ export function drawFinMark(x) {
     fs = 24 * px,
     sw = 128 * px,
     sh = 38 * px,
-    sy = -vOff() + (H < 500 ? 96 : 140) * px,
+    sy = -vOff() + (H < 500 ? 96 : 140 * hudScale()) * px,
     top = sy + sh + 14,
     w = 64,
     wave = Math.sin(game.t * 0.08) * 6;

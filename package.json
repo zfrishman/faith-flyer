@@ -18,6 +18,7 @@
     "ux": "node tools/lab/ux-audit.mjs",
     "feel": "node tools/lab/feel.mjs",
     "chests": "node tools/lab/chests.mjs",
+    "blessings": "node tools/lab/blessings.mjs",
     "score": "node tools/lab/score.mjs"
   },
   "devDependencies": {

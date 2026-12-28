@@ -1,6 +1,6 @@
 import { paintMap } from './map.js';
 import { game } from '../core/state.js';
-import { $, H } from '../core/view.js';
+import { $, H, hudScale } from '../core/view.js';
 import { LEVELS, sceneAt } from '../data/levels.js';
 import { openCol } from './collection.js';
 import { BLESS_SHARE, G, save } from '../core/save.js';
@@ -48,7 +48,7 @@ export const toastShowing = () => performance.now() < toastUntil;
  * a toast and the first-flight tip each take. The same numbers are in css/hud.css.
  */
 export function messageRows() {
-  return H < 500 ? { top: 56, toast: 36, tip: 62 } : { top: 80, toast: 52, tip: 76 };
+  return H < 500 ? { top: 56, toast: 36, tip: 62 } : { top: 8 + 72 * hudScale(), toast: 52, tip: 76 };
 }
 
 /** The last 500 m before the finish line. */

@@ -7,14 +7,16 @@
    Nothing is smaller than 13 px, no button is smaller than 44 px, and neighbours are at
    least 8 px apart. The row is 44 px tall on a phone; core/view.js keeps the sky below it. */
 #slim {
-  --btn: 56px; /* every button's height, and the round buttons' width */
-  --gap: 12px;
-  --fs: 22px; /* Menu and the blessings count */
-  --cap: 17px; /* the words under the progress track */
-  --bar-w: 200px;
-  --bar-h: 25px;
-  --ico: 30px;
-  --track: 22px;
+  /* --hs is the HUD's scale, set in core/view.js: 1 on a small tablet, more on a bigger one,
+     so the bars keep the same share of the screen whatever its size. */
+  --btn: calc(56px * var(--hs, 1)); /* every button's height, and the round buttons' width */
+  --gap: calc(12px * var(--hs, 1));
+  --fs: calc(22px * var(--hs, 1)); /* Menu and the blessings count */
+  --cap: calc(17px * var(--hs, 1)); /* the words under the progress track */
+  --bar-w: calc(200px * var(--hs, 1));
+  --bar-h: calc(25px * var(--hs, 1));
+  --ico: calc(30px * var(--hs, 1));
+  --track: calc(22px * var(--hs, 1));
 }
 body.compact #slim {
   --btn: 44px;
@@ -194,7 +196,7 @@ body.compact #slim .cluster {
 #prog {
   flex: 1 1 0;
   min-width: 0;
-  max-width: 440px;
+  max-width: calc(440px * var(--hs, 1));
   margin: 0 auto;
   padding: 0 calc(var(--track) * 0.4);
 }
@@ -418,7 +420,7 @@ body.compact #slim .cluster {
    on the canvas). Each takes the first free row, in that order, so none covers another or the
    HUD. The row heights are repeated in messageRows() in ui/hud.js. */
 #grabtip {
-  top: calc(max(8px, env(safe-area-inset-top)) + 72px);
+  top: calc(max(8px, env(safe-area-inset-top)) + 72px * var(--hs, 1));
   padding: 6px 8px 6px 14px;
   font-size: 18px;
   white-space: nowrap;
@@ -475,13 +477,13 @@ body.compact #grabtip button {
   box-shadow: 0 3px 0 #c4842c;
 }
 #toast {
-  top: calc(max(8px, env(safe-area-inset-top)) + 72px);
+  top: calc(max(8px, env(safe-area-inset-top)) + 72px * var(--hs, 1));
   font-size: 24px;
   line-height: 1.25;
   white-space: nowrap;
 }
 body.tip-on #toast {
-  top: calc(max(8px, env(safe-area-inset-top)) + 148px);
+  top: calc(max(8px, env(safe-area-inset-top)) + 72px * var(--hs, 1) + 76px);
 }
 body.compact #toast {
   top: calc(max(4px, env(safe-area-inset-top)) + 52px);
@@ -689,4 +691,48 @@ body.compact.tip-on #toast {
 #boostbtn.going {
   transform: scale(0.92);
   box-shadow: 0 1px 0 #b5561a;
+}
+
+/* The sticker for every blessing, under the stars on the finish card and beside them on the map. */
+.fsticker {
+  margin: 2px 0;
+  font-size: 15px;
+  color: #7a5a2c;
+}
+.fsticker.on {
+  display: inline-block;
+  padding: 3px 16px;
+  border: 3px solid #e6b422;
+  border-radius: 999px;
+  background: #fff3c4;
+  font-size: 19px;
+  color: #5a3b16;
+  animation: hspop 0.6s 0.8s ease-out backwards;
+}
+#map .stopsticker {
+  font-size: 15px;
+  line-height: 1;
+  margin-left: 2px;
+}
+/* What a plane still to be bought costs, under its lock. */
+.hist .era .cost {
+  display: block;
+  font-size: 13px;
+  font-weight: bold;
+  color: #8a5a22;
+}
+/* Three buttons across the Flight Report: Fly Again, Workshop, Map. */
+#end .duo .xl {
+  width: min(222px, 27vw);
+  padding: 6px 8px;
+  font-size: clamp(19px, 2.5vw, 28px);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fsticker.on {
+    animation: none;
+  }
+}
+#end .duo .xl.b {
+  box-shadow: 0 4px 0 #3f7a9c;
 }

@@ -65,6 +65,7 @@ function buildSegment() {
   // What every blessing in the story is worth together: the second star is a share of this.
   game.blessAll = game.things.reduce((n, it) => n + (it.k === 'b' ? it.v : 0), 0);
   game.blessGot = 0;
+  game.blessFull = 0;
 }
 
 /** The older book treasures and artefacts, in the stories that still scatter them. */

@@ -1,6 +1,6 @@
 // Everything in the sky that hurts or pushes the plane, and the warnings that announce it.
 import { game } from '../core/state.js';
-import { H, X, flightTop, vOff, vScale, worldH } from '../core/view.js';
+import { H, X, flightTop, vOff, vScale, worldH, hudScale } from '../core/view.js';
 import { GY } from '../data/constants.js';
 import { IMG, ready } from '../core/assets.js';
 import { cycMode, stormMode } from '../flight/run.js';
@@ -670,7 +670,7 @@ export function drawEdgeWarns(sw) {
   if (game.st !== 'fly' || !game.P) return;
   const px = 1 / vScale(),
     lead = Math.max(280, (game.P.vx || 6) * 60),
-    top = -vOff() + (H < 500 ? 64 : 108) * px,
+    top = -vOff() + (H < 500 ? 64 : 108 * hudScale()) * px,
     bot = -vOff() + worldH() - 36 * px;
   let n = 0;
   const ys = [];

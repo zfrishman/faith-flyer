@@ -118,6 +118,20 @@ but the gate's prize. Replays always pay in full.
 1.3 flights a part). Opening a tier takes about four flights. The first flight that falls
 short leaves at least 100: enough for Armor 1.
 
+**Prices are shown.** Every plane still to be bought shows its price under its lock; its
+picture stays hidden until it is bought. Tapping it says the price and what stands in the way.
+
+**The sticker.** A finished flight that gathers every blessing in the story earns that story's
+sticker (🏅), kept with the stars but never counted as one: it wins no plane and opens nothing.
+So every blessing must be reachable in one flight: `node tools/lab/blessings.mjs [story]` flies
+a pilot that chases them all, and a story is not done until it reports 100% on Normal on a
+tablet and a phone. Hard may ask for more skill than the pilot has, but nothing it misses may
+be out of reach.
+
+**The HUD keeps its share of the screen.** Bars, buttons and words in the flight HUD grow with
+the screen (`hudScale` in `src/core/view.js`): health and fuel are 3.3% to 4.3% of the screen's
+height on every tablet from 960 x 600 to 1366 x 1024. `tests/tablet-sizes.spec.mjs` holds this.
+
 ## 6. Stories
 
 - Stories 1 to 6: any plane. Stories 7 to 9: tier 2. Story 10: tier 3. Tier 4 is never

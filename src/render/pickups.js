@@ -1,6 +1,6 @@
 // Things worth flying into: blessings, fuel, healing gifts, treasures, the rainbow.
 import { game } from '../core/state.js';
-import { X, vOff, vScale, worldH } from '../core/view.js';
+import { X, vOff, vScale, worldH, hudScale } from '../core/view.js';
 import { GY } from '../data/constants.js';
 import { itemById } from '../data/items.js';
 import { IMG, ready } from '../core/assets.js';
@@ -1036,7 +1036,8 @@ export function drawChestGift(it, x) {
 /** The flight's three chests as slots under the top-right corner: filled as each is found. */
 export function drawChestSlots(sw) {
   if (!game.trioAt || (game.st !== 'fly' && game.st !== 'aim')) return;
-  const px = 1 / vScale(),
+  // Drawn in screen pixels, and grown with the HUD they sit under (see hudScale in core/view.js).
+  const px = hudScale() / vScale(),
     y = -vOff() + 96 * px;
   for (let i = 0; i < 3; i++) {
     const x = sw - (36 + (2 - i) * 46) * px,

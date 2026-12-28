@@ -170,7 +170,15 @@ export function startDevHooks() {
         launchFrom({ x0: 0, y0: 0, x: dx, y: dy });
       },
       view() {
-        return { top: flightTop(), ground: GY, cam: game.cam, w: worldW(), level: game.cur };
+        return {
+          top: flightTop(),
+          ground: GY,
+          cam: game.cam,
+          w: worldW(),
+          level: game.cur,
+          off: vOff(),
+          scale: vScale(),
+        };
       },
     };
   }

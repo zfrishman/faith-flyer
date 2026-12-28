@@ -233,8 +233,12 @@ export const fliesLike = (i) => (i > SHOP_LAST ? Math.min(SHOP_LAST, G.owned | 0
 
 // ---- stars ----
 
-/** The three stars of a story, as bits: reach the gate, gather the blessings, carry the star home. */
-export const STAR = { gate: 1, bless: 2, carry: 4 };
+/**
+ * The three stars of a story, as bits: reach the gate, gather the blessings, carry the star
+ * home. `full` is not a star: it is the sticker for a finished flight that gathered every
+ * blessing in the story, kept with the stars and never counted among them.
+ */
+export const STAR = { gate: 1, bless: 2, carry: 4, full: 8 };
 /** The share of a story's blessings that earns the second star. */
 export const BLESS_SHARE = 0.6;
 /** How many stars, over every story, win the Chariot of Fire. */

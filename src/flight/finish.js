@@ -50,12 +50,15 @@ export function startCut() {
   const bits =
     STAR.gate |
     (game.blessAll && game.blessGot >= game.blessAll * BLESS_SHARE ? STAR.bless : 0) |
-    (game.star === 1 ? STAR.carry : 0);
+    (game.star === 1 ? STAR.carry : 0) |
+    (game.blessAll && game.blessGot >= game.blessAll ? STAR.full : 0);
   const oldBest = bestScore(game.cur),
     gameWasOpen = gameUnlocked(game.cur);
   game.result = {
     bits,
     had,
+    got: game.blessGot,
+    all: game.blessAll,
     score: game.winB,
     oldBest,
     newBest: recordScore(game.cur, game.winB) && oldBest > 0,
@@ -258,12 +261,21 @@ function starsHtml(r) {
         `<p class="prize"><img alt="" src="${PLANES[i].src}"><b>You won the ${PLANES[i].name}!</b><small>It is waiting in the Workshop.</small></p>`,
     )
     .join('');
+  // Under the stars: the sticker for every blessing, or how many of them this flight found.
+  const sticker =
+    r.bits & STAR.full
+      ? '<p class="fsticker on" data-sticker="on">🏅 <b>Every blessing!</b></p>'
+      : r.had & STAR.full
+        ? `<p class="fsticker" data-sticker="kept">🏅 Every blessing, won before · ${r.got} of ${r.all} this time</p>`
+        : r.all
+          ? `<p class="fsticker" data-sticker="off">Blessings found: <b>${r.got}</b> of ${r.all}. Find them all for a sticker!</p>`
+          : '';
   return (
     `<div class="fresult"><div class="fstars medal${r.diff.medal}" role="img" aria-label="${n} of 3 stars on ${r.diff.name}">` +
     one(STAR.gate, 'Gate') +
     one(STAR.bless, 'Blessings') +
     one(STAR.carry, LEVELS[game.cur].trio ? 'Treasures' : 'Star') +
-    `</div><p class="bigstat">Score: <b>${r.score}</b> ✨ ${best}</p></div>${prizes}` +
+    `</div><p class="bigstat">Score: <b>${r.score}</b> ✨ ${best}</p></div>${sticker}${prizes}` +
     (r.gameOpened
       ? `<p class="prize"><b>${r.gameOpened} is open!</b><small>Play it from Games.</small></p>`
       : '')
