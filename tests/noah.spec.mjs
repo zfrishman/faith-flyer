@@ -300,3 +300,37 @@ test('touching the water costs a bar and throws the plane back up; with no power
   expect(r.dry).not.toBe('fly');
   await game.expectHealthy();
 });
+
+test('a close call pays: just under the lightning earns a bonus, far below earns none, a hit earns none', async ({
+  page,
+}) => {
+  const game = await openGame(page);
+  const r = await page.evaluate(() => {
+    const FF = window.FF;
+    window.setDifficulty('steady');
+    const fly = (below) => {
+      window.startLevel(1);
+      FF.launch(-150, 80);
+      FF.tick(20);
+      const c = FF.items().find((it) => it.k === 'storm' && !it.low);
+      FF.game.things = FF.items().filter((it) => it === c || it.k === 'fin');
+      const y = c.y + c.boltLen + below;
+      FF.jump(c.x - 500, y);
+      FF.p().inv = 0;
+      const before = FF.game.runB;
+      for (let i = 0; i < 110; i++) {
+        FF.p().y = y;
+        FF.p().vy = 0;
+        FF.tick(1);
+      }
+      return { calls: FF.game.closeCalls, gain: FF.game.runB - before, hit: FF.p().last || '' };
+    };
+    return { near: fly(30), far: fly(200), hit: fly(-60) };
+  });
+  expect(r.near).toEqual({ calls: 1, gain: r.near.gain, hit: '' });
+  expect(r.near.gain).toBeGreaterThan(0);
+  expect(r.far.calls).toBe(0);
+  expect(r.hit.hit).toBe('storm');
+  expect(r.hit.calls).toBe(0);
+  await game.expectHealthy();
+});

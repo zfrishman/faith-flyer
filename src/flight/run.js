@@ -94,6 +94,7 @@ export function startRun() {
   game.things = [];
   game.nextSeg = 0;
   game.runB = 0;
+  game.closeCalls = 0;
   game.runCol = 0;
   game.star = 0;
   game.trio = 0;
@@ -477,6 +478,40 @@ export function hurt(kind) {
     navigator.vibrate?.(60);
   } catch (e) {}
 }
+/**
+ * A close call: the plane passed a thing that hurts within `reach` units of it, above or
+ * below, and was not hit by it. It pays `pay` blessings (times what one is worth in the
+ * story) once the thing is `behind` units behind the plane. This is how precise flying is
+ * rewarded: the touch test itself stays a little forgiving.
+ */
+export const CLOSE = { reach: 58, pay: 1, behind: 150 };
+/** Things that push the plane instead of hurting it: flying close to one is no feat. */
+const NO_CLOSE = ['devil', 'burst', 'heat', 'gust', 'flood', 'wfall'];
+
+/** Notes a close call as it happens, and pays for it when the thing is safely behind. */
+function closeCall(T, it, P) {
+  if (it.struck || it.paidClose || NO_CLOSE.includes(it.k)) return;
+  if (!it.close) {
+    const y = P.y,
+      vy = P.vy;
+    for (const dy of [-CLOSE.reach, CLOSE.reach]) {
+      P.y = y + dy;
+      if (T.touch(it, P)) it.close = 1;
+    }
+    P.y = y;
+    P.vy = vy;
+    return;
+  }
+  if (P.x < (it.x0 ?? it.x) + (it.k === 'grass' ? it.w || 0 : 0) + CLOSE.behind) return;
+  it.paidClose = 1;
+  const worth = pay(CLOSE.pay * blessingValue(game.cur));
+  game.runB += worth;
+  game.closeCalls = (game.closeCalls || 0) + 1;
+  if (!P.puffs) P.puffs = [];
+  P.puffs.push({ x: P.x, y: P.y - 54, vx: 0, vy: -1.4, a: 1, txt: 'Close! +' + worth });
+  SFX.pop();
+}
+
 function checkHazards() {
   const P = game.P;
   if (!P || P.hp <= 0) return;
@@ -487,7 +522,9 @@ function checkHazards() {
     if (T.near) T.near(it, P);
     if (P.inv > 0 || !T.touch) continue;
     const why = touches(T, it, P);
+    if (!why && T.bad) closeCall(T, it, P);
     if (why) {
+      it.struck = 1;
       // A top-tier plane in a boost knocks a small hazard aside and takes no harm.
       if (smashing() && hitBars(why) === 1) {
         P.inv = 0.5;

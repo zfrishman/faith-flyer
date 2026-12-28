@@ -295,3 +295,39 @@ words only where they help (never stating the obvious); no generic green ticks.
 - Checked at 915 x 330 (a phone on its side with the browser's bars showing): every section and
   Fly! are on the first view. Below 350 px high the three sections of words stand side by side
   and the story is told by its verse alone.
+
+### Plane art and collisions: the spec (28 Dec 2026)
+
+Agreed with Daniel: plane size affects gameplay, so every plane is redrawn to one spec and the
+levels are designed against it. Each plane has two pictures.
+
+**1. The flight picture** (what is flown and what hazards are tested against)
+
+| Rule      | Value                                                                             |
+| --------- | --------------------------------------------------------------------------------- |
+| View      | true side profile, flat-on, no perspective; nose to the right; flying level       |
+| Canvas    | 1200 x 400 px, transparent or plain white background, nothing else in the picture |
+| Length    | nose to tail fills the width (a 2% margin each side)                              |
+| Height    | everything (wings, tail, wheels) within 25% to 35% of the length                  |
+| Wings     | seen edge-on: a thin shape, never spread toward the viewer                        |
+| Propeller | the round hub only, no blades: the game draws the spinning propeller              |
+| Light     | soft, from the upper left; no cast shadow                                         |
+| Style     | hand-painted storybook, clean dark-brown outline, the same on every plane         |
+
+**2. The showcase picture** (Workshop, map, prizes; never flown)
+
+A hero portrait: three-quarter view from the front and a little below, banking into a climb,
+1024 x 1024 px, transparent or plain white background. It may be as grand as the plane deserves.
+
+**Collisions, once the flight pictures are in** (not built yet: with the old three-quarter
+pictures it would make the tall planes far easier to hit than the Glider)
+
+- The plane is a rounded bar: 80% of the drawn length, 65% of the drawn body height.
+- Pickups keep a generous reach, larger than their pictures.
+- Size is a trade-off between planes, within about 15% in length from smallest to largest, and
+  is shown as a stat in the Workshop. Every level is measured with the smallest and the largest.
+
+**Close calls** (built): passing a thing that hurts within 58 units above or below it, without
+being hit, pays one blessing's worth ("Close! +n") once it is behind. Things that only push
+(wind, the cloudburst, the waterfall) do not count. `CLOSE` in flight/run.js. This rewards
+precise flying; the touch test itself stays a little forgiving.

@@ -616,7 +616,9 @@ export function drawPlus(p) {
   const key = 'plus' + p.txt;
   let c = sprites[key];
   if (!c) {
-    const g = blank(key, 192);
+    // (wide enough for a few words, as in "Close! +2")
+    const wide = Math.max(192, p.txt.length * 36),
+      g = blank(key, wide);
     c = sprites[key];
     c.height = 80;
     g.font = 'bold 56px Palatino,Georgia,serif';
@@ -624,9 +626,9 @@ export function drawPlus(p) {
     g.lineJoin = 'round';
     g.strokeStyle = '#5a2e08';
     g.lineWidth = 10;
-    g.strokeText(p.txt, 96, 60);
+    g.strokeText(p.txt, wide / 2, 60);
     g.fillStyle = '#fff1a0';
-    g.fillText(p.txt, 96, 60);
+    g.fillText(p.txt, wide / 2, 60);
   }
   // 30 screen pixels tall on any device.
   const h = 30 / vScale(),
