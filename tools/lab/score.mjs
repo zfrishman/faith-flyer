@@ -135,7 +135,8 @@ const flyOnce = (page, level, look, home) =>
       const hurts = (it) => {
         const T = THINGS[it.k];
         if (!T || !T.bad || !T.touch || it.k === 'devil') return false;
-        return !((it.k === 'tree' || it.k === 'grass') && !it.go); // not yet shown
+        // (not yet shown; a shark is only a fin until it leaps)
+        return !((it.k === 'tree' || it.k === 'grass' || it.k === 'shark') && !it.go);
       };
       const b0 = FF.g().b;
       let lost = 0,
@@ -144,7 +145,8 @@ const flyOnce = (page, level, look, home) =>
         frames = 0,
         hazards = 0,
         risk = 0;
-      const seen = new Set();
+      const seen = new Set(),
+        hits = [];
       while (!['done', 'cut', 'win'].includes(FF.st()) && frames < 60 * 300) {
         const p = FF.p(),
           v = FF.view(),
@@ -187,6 +189,7 @@ const flyOnce = (page, level, look, home) =>
         FF.tick(1);
         frames++;
         if (p.hp < p.hpMax) {
+          hits.push(`${p.last}@${Math.round(p.x / 8)}`);
           lost += p.hpMax - p.hp;
           p.hp = p.hpMax;
         }
@@ -200,6 +203,7 @@ const flyOnce = (page, level, look, home) =>
       for (let i = 0; i < 60 * 12 && FF.st() === 'cut'; i++) FF.tick(1);
       const out = {
         lost,
+        hits,
         bars: FF.p().hpMax,
         dry,
         lowFuel,
@@ -229,6 +233,9 @@ async function fly(page, level, look) {
     runs.push(r);
   }
   const mean = (k) => runs.reduce((a, r) => a + r[k], 0) / runs.length;
+  // With HITS=1 in the environment, each flight's bumps are listed: what, and how far along.
+  if (process.env.HITS)
+    runs.forEach((r, i) => console.log(`    look ${look} home ${HOMES[i]}: ${r.hits.join(' ') || 'clean'}`));
   return {
     lost: mean('lost'),
     bars: runs[0].bars,

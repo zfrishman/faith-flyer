@@ -1,11 +1,11 @@
 import { activeScene } from '../core/scenes.js';
 import { game } from '../core/state.js';
 import { C, X, vOff, vScale, worldH, worldW, hudScale } from '../core/view.js';
-import { AREA_M, LEVEL_M, M } from '../data/constants.js';
-import { LEVELS, sceneAt } from '../data/levels.js';
+import { AREA_M, M } from '../data/constants.js';
+import { LEVELS, finishM, levelM, sceneAt } from '../data/levels.js';
 import { G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
-import { FINISH_M, areaIndex, ensureWorld, metersOf } from './world.js';
+import { areaIndex, ensureWorld, metersOf } from './world.js';
 import { NEAR_M, hud, messageRows, toast, toastShowing } from '../ui/hud.js';
 import { fuelAlarm, moveHazards, pickup, skid, step, stepBump } from './run.js';
 import { drawDangerMark, drawEdgeWarns } from '../render/hazards.js';
@@ -34,6 +34,10 @@ import {
 import { drawCrash, drawPlane, drawPlaneShadow, drawTrail } from '../render/plane.js';
 import { drawDepth, drawForeground } from '../render/backdrop.js';
 import { drawCourseGate, startCut, stepCut } from './finish.js';
+import { drawRain, drawSea, drawStormSky } from '../render/noah-hazards.js';
+/** How far along the story the weather is drawn for: where the plane is. */
+const weatherM = () => (game.st === 'cut' ? levelM() : metersOf((game.P && game.P.x) || 0));
+
 export function draw() {
   const sw = worldW();
   if (!game.P) return;
@@ -42,6 +46,7 @@ export function draw() {
   if (game.P.screenShake > 0)
     X.translate((Math.random() - 0.5) * game.P.screenShake, (Math.random() - 0.5) * game.P.screenShake * 0.7);
   drawSpeed();
+  drawStormSky(sw, weatherM());
   drawDepth();
   // Two passes: hazards and scenery first, then everything worth having, so a gift is never
   // hidden behind a tree or a serpent.
@@ -84,7 +89,8 @@ export function draw() {
         if (!T.still)
           X.translate(Math.sin(game.t * 0.9 + (it.x || 0)) * 5, Math.sin(game.t * 1.5 + (it.x || 0)) * 2.5);
         const sp0 = T.markAt ? T.markAt(it) : spotOf(it);
-        if (T.mark !== false) {
+        // (the ringed "!" mark is worn only by a hazard that asks for it; none does now)
+        if (T.mark === true) {
           mark = [sp0.x - game.cam, sp0.y, sp0.r * (T.big ? 1.3 : 1)];
           drawDangerMark(...mark);
         }
@@ -130,7 +136,7 @@ export function draw() {
     drawSling();
     if (game.aim) drawArc();
   }
-  if (game.st === 'cut' || (game.P && game.P.x > (LEVEL_M - 500) * M)) drawCourseGate();
+  if (game.st === 'cut' || (game.P && game.P.x > (levelM() - 500) * M)) drawCourseGate();
   drawTrail();
   drawPlaneShadow();
   drawBoostBehind(sw);
@@ -140,6 +146,7 @@ export function draw() {
   drawShieldBubble();
   drawCarriedStar();
   drawFuelCue(fuelAlarm());
+  drawSea(sw);
   drawForeground();
   drawCrash();
   if (game.P.flash > 0) {
@@ -150,28 +157,7 @@ export function draw() {
     X.fillStyle = 'rgba(226,48,36,' + Math.min(0.18, game.P.hitFlash * 0.28) + ')';
     X.fillRect(-20, -vOff(), sw + 40, worldH() + 40);
   }
-  if (
-    game.cur === 1 &&
-    (game.st === 'fly' || game.st === 'aim' || game.st === 'cut') &&
-    (
-      sceneAt(1, metersOf((game.P && game.P.x) || 0)) || {
-        i: 0,
-      }
-    ).i >= 1
-  ) {
-    X.strokeStyle = 'rgba(210,225,235,.55)';
-    X.lineWidth = 2;
-    for (let i = 0; i < 36; i++) {
-      const x = (((i * 90 - game.t * 8) % sw) + sw) % sw,
-        y = (i * 53) % worldH();
-      X.beginPath();
-      X.moveTo(x, y - vOff());
-      X.lineTo(x - 16, y - vOff() + 22);
-      X.stroke();
-    }
-    X.fillStyle = 'rgba(20,36,58,.16)';
-    X.fillRect(-20, -vOff(), sw + 40, worldH());
-  }
+  drawRain(sw, weatherM());
   if (game.P.wobT > 0.7) {
     X.fillStyle = 'rgba(255,255,255,' + (0.18 + 0.2 * Math.abs(Math.sin(game.t * 1.4))) + ')';
     X.fillRect(-20, -vOff(), sw + 40, worldH());
@@ -252,7 +238,7 @@ export function update(dt) {
       SFX.win();
     }
     // The last stretch is announced once, with a sound; the HUD's track says it from then on.
-    if (game.st === 'fly' && metersOf(game.P.x) >= FINISH_M - NEAR_M) {
+    if (game.st === 'fly' && metersOf(game.P.x) >= finishM() - NEAR_M) {
       if (!game.banner) {
         toast('Almost there! 🏁', 2600);
         SFX.win();
@@ -262,7 +248,7 @@ export function update(dt) {
         line: LEVELS[game.cur].verse,
       };
     } else if (game.st !== 'fly') game.banner = null;
-    if (game.st === 'fly' && game.P.x >= FINISH_M * M) startCut();
+    if (game.st === 'fly' && game.P.x >= finishM() * M) startCut();
     const want = Math.max(0, game.P.x - worldW() * 0.26);
     game.cam += (want - game.cam) * Math.min(0.14 * k, 0.5);
     if (game.st === 'fly') {

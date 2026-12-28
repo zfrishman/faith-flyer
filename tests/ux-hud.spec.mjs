@@ -179,7 +179,7 @@ test('blessings come in a few large formations, each worth more, and show their 
         most = Math.max(most, all.filter((b) => b.x >= x && b.x < x + w).length);
       const worth = [...new Set(all.map((b) => b.v))].sort((a, b) => a - b);
       window.show('title');
-      return { count: all.length, most, worth, last: Math.max(...all.map((b) => b.x)) / 8 };
+      return { count: all.length, most, worth, last: Math.max(...all.map((b) => b.x)) / 8 - FF.view().len };
     }, level);
     // There used to be 196 on every level, and 17 on a phone's screen at once.
     expect(world.count).toBeGreaterThan(45);
@@ -188,7 +188,7 @@ test('blessings come in a few large formations, each worth more, and show their 
     expect(world.worth).toHaveLength(2); // ordinary and big
     expect(world.worth[0]).toBeGreaterThanOrEqual(1);
     expect(world.worth[1]).toBe(world.worth[0] * 2);
-    expect(world.last).toBeLessThan(4940);
+    expect(world.last).toBeLessThan(-60); // short of the finish line, however long the story
   }
   await fly(page, 0);
   const got = await page.evaluate(async () => {
@@ -427,7 +427,7 @@ const flyToGate = (page, level, { star = true, bump = false, bless = false } = {
       }
       const after = FF.game.star;
       FF.p().inv = 60;
-      FF.jump(4935 * 8, 300);
+      FF.jump((FF.view().len - 65) * 8, 300);
       for (let i = 0; i < 60 * 30 && FF.st() !== 'win'; i++) FF.tick(1);
       const g = FF.g();
       return { carried, after, st: FF.st(), rate: g.rate, hi: g.hi, gift: g.gift, result: FF.game.result };

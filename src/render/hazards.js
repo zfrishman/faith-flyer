@@ -3,7 +3,7 @@ import { game } from '../core/state.js';
 import { H, X, flightTop, vOff, vScale, worldH, hudScale } from '../core/view.js';
 import { GY } from '../data/constants.js';
 import { IMG, ready } from '../core/assets.js';
-import { cycMode, stormMode } from '../flight/run.js';
+import { cycMode } from '../flight/run.js';
 import { THINGS, spotOf } from '../flight/things.js';
 import { hazCol } from './treasure.js';
 
@@ -77,54 +77,6 @@ export function drawSnake(it) {
   X.beginPath();
   X.arc(x + 22, y + 4, 6, 0.2, 2.5);
   X.stroke();
-}
-
-export function drawStorm(it) {
-  const x = it.x - game.cam,
-    y = it.y,
-    mode = stormMode(it);
-  if (ready(IMG.hazStorm)) {
-    const w = mode === 'bolt' ? 150 : 120,
-      h = (w * IMG.hazStorm.height) / IMG.hazStorm.width;
-    X.save();
-    X.globalAlpha = mode === 'warn' ? (Math.sin(game.t * 0.9) > 0 ? 1 : 0.7) : 1;
-    X.translate(x, y);
-    X.rotate(Math.sin(game.t * 0.12) * 0.05);
-    softBlob(0, h * 0.32, w * 0.3, 8);
-    X.drawImage(IMG.hazStorm, -w / 2, -h * 0.42, w, h);
-    X.restore();
-  } else {
-    const puff = mode === 'bolt' ? 1.65 : 1;
-    softBlob(x, y + 36 * puff, 70 * puff, 12);
-    X.fillStyle = mode === 'bolt' ? '#3d4d66' : '#7f98b4';
-    [
-      [0, 8, 48],
-      [40, -10, 36],
-      [-42, -4, 34],
-    ].forEach(([dx, dy, r]) => {
-      X.beginPath();
-      X.arc(x + dx * puff, y + dy, r * puff, 0, 7);
-      X.fill();
-    });
-  }
-  if (mode === 'bolt') {
-    X.save();
-    X.strokeStyle = '#ffe14a';
-    X.lineWidth = 18;
-    X.lineJoin = 'round';
-    X.lineCap = 'round';
-    X.shadowColor = '#fff6c0';
-    X.shadowBlur = 18;
-    X.beginPath();
-    X.moveTo(x, y + 20);
-    let yy = y + 20;
-    for (let i = 0; i < 8; i++) {
-      yy += (it.boltLen || 160) / 8;
-      X.lineTo(x + (i % 2 ? 24 : -24), yy);
-    }
-    X.stroke();
-    X.restore();
-  }
 }
 
 export function drawHeat(it) {

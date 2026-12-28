@@ -1,7 +1,7 @@
 import { game } from '../core/state.js';
 import { $, X, bandY, vOff, worldH, worldW } from '../core/view.js';
-import { GY, LEVEL_M, M } from '../data/constants.js';
-import { LAST_LEVEL, LEVELS } from '../data/levels.js';
+import { GY, M } from '../data/constants.js';
+import { LAST_LEVEL, LEVELS, levelM } from '../data/levels.js';
 import { IMG, ready } from '../core/assets.js';
 import {
   BLESS_SHARE,
@@ -23,7 +23,7 @@ import { gameUnlocked } from './collectibles.js';
 import { flightDiff, pay } from './plane-stats.js';
 
 export function finishX() {
-  return (LEVEL_M + 40) * M;
+  return (levelM() + 40) * M;
 }
 
 export function startCut() {
@@ -32,7 +32,7 @@ export function startCut() {
   game.touch = null;
   game.aim = null;
   $('boostbtn').hidden = true; // no controls from here on
-  const m = LEVEL_M;
+  const m = levelM();
   if (m > (G.lb[game.cur] || 0)) G.lb[game.cur] = m;
   if (m > G.best) G.best = m;
   // A finish pays everything a crash at the same spot would (pickups and distance) plus the

@@ -1,11 +1,11 @@
 import { paintMap } from './map.js';
 import { game } from '../core/state.js';
 import { $, H, hudScale } from '../core/view.js';
-import { LEVELS, sceneAt } from '../data/levels.js';
+import { LEVELS, finishM, sceneAt } from '../data/levels.js';
 import { openCol } from './collection.js';
 import { BLESS_SHARE, G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
-import { FINISH_M, STAR_M, metersOf } from '../flight/world.js';
+import { STAR_M, metersOf } from '../flight/world.js';
 import { FUEL_CRIT, FUEL_LOW, pauseGame, useBoost } from '../flight/run.js';
 import { boostMax } from '../flight/plane-stats.js';
 import { takePhoto } from './photo.js';
@@ -109,7 +109,7 @@ export function hud() {
   // The same star stands on the track where it waits in the story: faint until it is caught,
   // bright while it is carried, and greyed if it was dropped or flown past.
   // Once caught it rides on the plane's own badge, as it rides above the plane in the sky.
-  const along = Math.max(0, Math.min(1, m / FINISH_M)) * 100;
+  const along = Math.max(0, Math.min(1, m / finishM())) * 100;
   if (game.trioAt) {
     // A story with three chests: the mark stands at the next chest still to find, and greys
     // once one has been flown past, since the star then needs another flight.
@@ -118,12 +118,12 @@ export function hud() {
     put(
       'pstar',
       'left',
-      (carry === 'on' ? along : (game.trioAt[Math.max(0, next)] / FINISH_M) * 100).toFixed(1) + '%',
+      (carry === 'on' ? along : (game.trioAt[Math.max(0, next)] / finishM()) * 100).toFixed(1) + '%',
     );
     put('pstar', 'data-s', carry === 'on' ? 'on' : missed ? 'missed' : 'off');
     put('hscarry', 'data-s', carry === 'on' ? 'on' : missed ? 'lost' : 'off');
   } else {
-    put('pstar', 'left', (carry === 'on' ? along : (STAR_M / FINISH_M) * 100).toFixed(1) + '%');
+    put('pstar', 'left', (carry === 'on' ? along : (STAR_M / finishM()) * 100).toFixed(1) + '%');
     put('pstar', 'data-s', carry === 'off' && m > STAR_M + 60 ? 'missed' : carry);
   }
   // The progress track: how far along, the four scenes, the best so far, and the finish.
@@ -131,18 +131,18 @@ export function hud() {
     trackFor = game.cur;
     $('pticks').innerHTML = (L.scenes || [])
       .slice(1)
-      .map((sc) => `<i style="left:${((sc.m0 / FINISH_M) * 100).toFixed(2)}%"></i>`)
+      .map((sc) => `<i style="left:${((sc.m0 / finishM()) * 100).toFixed(2)}%"></i>`)
       .join('');
   }
-  const into = Math.max(0, Math.min(1, m / FINISH_M)) * 100,
-    left = Math.max(0, FINISH_M - m),
+  const into = Math.max(0, Math.min(1, m / finishM())) * 100,
+    left = Math.max(0, finishM() - m),
     near = left <= NEAR_M,
     scene = sceneAt(game.cur, m);
   put('pfill', 'width', into.toFixed(1) + '%');
   put('pplane', 'left', into.toFixed(1) + '%');
-  const best = game.runBest > 40 && game.runBest < FINISH_M ? game.runBest : 0;
+  const best = game.runBest > 40 && game.runBest < finishM() ? game.runBest : 0;
   put('pbest', 'hidden', !best);
-  if (best) put('pbest', 'left', ((best / FINISH_M) * 100).toFixed(1) + '%');
+  if (best) put('pbest', 'left', ((best / finishM()) * 100).toFixed(1) + '%');
   put('pscene', 'textContent', near ? 'Almost there!' : scene ? scene.s.title : L.n);
   put('ptogo', 'textContent', (Math.ceil(left / 10) * 10).toLocaleString('en-US') + ' m to go');
   put('prog', 'near', near);

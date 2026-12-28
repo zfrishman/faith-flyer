@@ -32,7 +32,6 @@ import {
   drawHeat,
   drawPillar,
   drawSnake,
-  drawStorm,
   drawThistle,
   drawVine,
   vineAt,
@@ -66,10 +65,21 @@ import {
   rearH,
   treeReach,
 } from '../render/eden-hazards.js';
+import {
+  LEAP,
+  SHARK_R,
+  boltTop,
+  cloudSize,
+  drawFlood,
+  drawShark,
+  drawStormCloud,
+  sharkBody,
+} from '../render/noah-hazards.js';
 import { drawFinMark } from '../render/launch.js';
 import { drawMark } from '../render/backdrop.js';
 import { cycMode, stormMode } from './run.js';
 import { windGrip } from './plane-stats.js';
+import { floorY } from './floor.js';
 
 /** Peak push of a waterfall, in units a step: more than a held climb, so the plane always loses height in it. */
 const FALLS_PUSH = 19;
@@ -232,16 +242,64 @@ export const THINGS = {
       }
     },
   },
+  // A storm cloud: a great dark cloud, solid itself, that throws lightning `boltLen` down
+  // from its middle. A `steady` one never stops; the others strike in a rhythm, glowing
+  // first. A high one is flown under, below its lightning; a low one, whose lightning
+  // reaches the water, is flown over.
   storm: {
     bad: true,
-    spot: (it) => at(it, 42),
-    draw: drawStorm,
-    touch: (it, P) =>
-      stormMode(it) === 'bolt' &&
-      Math.abs(it.x - P.x) < 34 &&
-      P.y > it.y + 8 &&
-      P.y < it.y + it.boltLen &&
-      'storm',
+    mark: false,
+    warn: false,
+    still: true,
+    spot: (it) => at(it, 90),
+    draw: (it, x) => drawStormCloud(it, x, stormMode(it)),
+    touch(it, P) {
+      const { w, h } = cloudSize(it);
+      if (((P.x - it.x) / (w * 0.45)) ** 2 + ((P.y - it.y) / (h * 0.45)) ** 2 < 1) return 'storm';
+      if (
+        stormMode(it) === 'bolt' &&
+        Math.abs(it.x - P.x) < 38 &&
+        P.y > boltTop(it) &&
+        P.y < it.y + it.boltLen
+      )
+        return 'storm';
+    },
+  },
+  // The cloudburst that begins the flood: rain `w` to each side of `x`, the height of the
+  // sky. It does not hurt; it presses the plane down, easing off near the water so that it
+  // never ditches the plane by itself. Go in high.
+  flood: {
+    bad: true,
+    mark: false,
+    warn: false,
+    still: true,
+    spot: (it) => ({ x: it.x, y: GY - 120, r: 70 }),
+    draw: drawFlood,
+    near(it, P) {
+      const u = (it.x - P.x) / it.w;
+      if (Math.abs(u) >= 1) return;
+      const room = Math.max(0, Math.min(1, (floorY(P.x) - 170 - P.y) / 220)),
+        push = (1 - u * u) * FALLS_PUSH * windGrip() * room;
+      P.y += push;
+      P.vy += push * 0.1;
+      P.wobT = Math.max(P.wobT || 0, 0.12);
+    },
+  },
+  // A shark: a fin at the surface until the plane is near, then one leap `h` high, timed so
+  // its top comes as the plane arrives, and it is gone. Be above the leap.
+  shark: {
+    bad: true,
+    mark: false,
+    warn: false,
+    still: true,
+    spot: (it) => ({ x: it.x, y: GY - it.h * 0.6, r: 70 }),
+    draw: drawShark,
+    near(it, P) {
+      if (!it.go && it.x0 - LEAP.run / 2 - P.x < ((P.vx || 10) * LEAP.steps) / 2) it.go = game.t;
+    },
+    touch(it, P) {
+      for (const c of sharkBody(it)) if (Math.hypot(c.x - P.x, c.y - P.y) < SHARK_R + 6) return 'shark';
+    },
   },
   heat: {
     bad: true,
@@ -271,7 +329,7 @@ export const THINGS = {
       // never lands the plane by itself.
       const dir = Math.sign(it.pow),
         str = it.str || 2,
-        room = dir > 0 ? Math.max(0, Math.min(1, (GY - 130 - P.y) / 200)) : 1,
+        room = dir > 0 ? Math.max(0, Math.min(1, (floorY(P.x) - 130 - P.y) / 200)) : 1,
         push = dir * (1 - u * u) * GUST_PUSH[str] * windGrip() * room;
       P.y += push;
       P.vy += push * 0.1;

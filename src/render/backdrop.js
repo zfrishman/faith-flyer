@@ -1,5 +1,6 @@
 // The painted layers behind and in front of a flight, and full-screen story paintings.
 import { LEVELS } from '../data/levels.js';
+import { overWater } from '../flight/floor.js';
 import { game } from '../core/state.js';
 import { H, W, X, vOff, vScale, worldH, worldW } from '../core/view.js';
 import { GY } from '../data/constants.js';
@@ -215,6 +216,7 @@ export function drawForeground() {
   const sw = worldW();
   for (let i = 0; i < 9; i++) {
     const x = slideX(i, 9, 150, 1.2, sw);
+    if (overWater(x + game.cam)) continue; // no grass grows on the flood
     X.fillStyle = i % 2 ? '#3c8a42' : '#2d6a34';
     X.beginPath();
     X.ellipse(x, GY + 4, 34, 16, 0, 0, 7);

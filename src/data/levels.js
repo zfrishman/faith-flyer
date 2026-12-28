@@ -15,12 +15,16 @@
 //   fall       background used while a scene painting is still loading
 //   scenes     the four stretches of the flight: a title and the hazards that appear
 //   treasures  the sixteen collectibles, most common first
+//   len        how long the flight is, in metres, if not the usual LEVEL_M
+//   water      [from, to] metres along: the stretch where water lies over the ground
+//   weather    a storm: [from, to] metres over which the sky darkens, and over which it clears
 //   trio       true if the third star is for finding the story's three treasure chests in one
 //              flight (and the story scatters no other collectibles)
 //   fuelSpread, fuelGap, hazGap   optional difficulty overrides; see the bottom of this file
 //
 // Eden is the tutorial level and is written out in full (its scenes carry fruit, too).
 import { LEVEL_M } from './constants.js';
+import { game } from '../core/state.js';
 
 export const LEVELS = [
   {
@@ -77,6 +81,10 @@ export const LEVELS = [
     key: 'noah',
     n: "Noah's Ark",
     trio: true,
+    // A little longer than the other stories: a sunny start, a storm, then a long flight over the flood.
+    len: 6000,
+    water: [1800, 5650],
+    weather: { dark: [800, 1150], clear: [5150, 5450] },
     bg: 1,
     play: 1,
     col: 'Animal pairs',
@@ -92,10 +100,10 @@ export const LEVELS = [
     art: 'sc-noah',
     fall: 'noah',
     scenes: [
-      { title: 'The animals come', haz: ['gust', 'deb'] },
-      { title: 'Rain clouds gather', haz: ['storm', 'gust'] },
-      { title: 'The ark on the waves', haz: ['storm', 'deb'] },
-      { title: 'Rainbow over the ark', haz: ['gust'] },
+      { title: 'The animals come', m0: 0, m1: 1000, haz: [] },
+      { title: 'Rain clouds gather', m0: 1000, m1: 1800, haz: ['storm'] },
+      { title: 'The ark on the waves', m0: 1800, m1: 5300, haz: ['storm', 'shark'] },
+      { title: 'Rainbow over the ark', m0: 5300, m1: 6000, haz: [] },
     ],
     treasures: [
       'Olive leaf',
@@ -479,14 +487,14 @@ export const LEVELS = [
   },
 ];
 
-const SCENE_M = LEVEL_M / 4;
-
 // Fill in what can be worked out from the record: where each scene starts and ends, and art paths.
 for (const L of LEVELS) {
   if (!L.art) continue;
+  const each = (L.len || LEVEL_M) / 4;
   L.scenes = L.scenes.map((sc, s) => ({
-    m0: s * SCENE_M,
-    m1: (s + 1) * SCENE_M,
+    // (a record may say where its scenes change; otherwise they are four equal stretches)
+    m0: sc.m0 ?? s * each,
+    m1: sc.m1 ?? (s + 1) * each,
     key: L.art + '-' + (s + 1),
     fall: L.fall,
     title: sc.title,
@@ -510,6 +518,12 @@ LEVELS.forEach((L, i) => {
   if (!L.fuelGap) L.fuelGap = [Math.round(190 + 30 * ramp), Math.round(300 + 80 * ramp)];
   if (!L.hazGap) L.hazGap = Math.round(370 - 150 * ramp);
 });
+
+/** How long story `i` is, in metres. */
+export const lengthOf = (i) => (LEVELS[i] && LEVELS[i].len) || LEVEL_M;
+/** How long the story being flown is, and where its flight ends: the finish line, a little before the gate. */
+export const levelM = () => lengthOf(game.cur),
+  finishM = () => levelM() - 60;
 
 /** Index of the last level. */
 export const LAST_LEVEL = LEVELS.length - 1;

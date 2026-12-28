@@ -6,8 +6,7 @@
 // the plane along the trail to a story that has just been opened.
 import { game } from '../core/state.js';
 import { $ } from '../core/view.js';
-import { LEVELS, tierNeeded } from '../data/levels.js';
-import { LEVEL_M } from '../data/constants.js';
+import { LEVELS, lengthOf, tierNeeded } from '../data/levels.js';
 import { PLANES, tierPlane } from '../data/planes.js';
 import { CHEST_SVG, GAMES_SVG, TOOL_SVG } from './svg.js';
 import { G, bestMedal, bestScore, chosenDifficulty, planeFits, starBits, totalStars } from '../core/save.js';
@@ -29,7 +28,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 /** True once story `i` has been flown to its finish. */
 function storyDone(i) {
-  return i < G.open || (G.lb[i] || 0) >= LEVEL_M || (G.stories || []).includes(LEVELS[i].key);
+  return i < G.open || (G.lb[i] || 0) >= lengthOf(i) || (G.stories || []).includes(LEVELS[i].key);
 }
 
 /** The level the big Play button starts: the newest story the player has opened. */

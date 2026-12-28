@@ -80,7 +80,7 @@ const finishLevel = (page, n) =>
     const FF = window.FF;
     window.startLevel(n);
     FF.launch(-150, 100);
-    FF.jump(39000, 300);
+    FF.jump((FF.view().len - 125) * 8, 300);
     for (let i = 0; i < 60 * 30 && FF.st() !== 'win'; i++) FF.tick(1);
     return FF.st();
   }, n);

@@ -2,8 +2,9 @@ import { THINGS } from './things.js';
 import { useLevelArt } from '../core/assets.js';
 import { game } from '../core/state.js';
 import { $, bandY, flightTop, vScale, worldW } from '../core/view.js';
-import { GY, LEVEL_M } from '../data/constants.js';
-import { LAST_LEVEL, LEVELS, tierNeeded } from '../data/levels.js';
+import { GY } from '../data/constants.js';
+import { floorY, overWater } from './floor.js';
+import { LAST_LEVEL, LEVELS, finishM, levelM, tierNeeded } from '../data/levels.js';
 import { paintIco } from '../render/item-icons.js';
 import { itemById } from '../data/items.js';
 import { ALL_T, AREAS } from '../data/collections.js';
@@ -12,7 +13,7 @@ import { buyPlane, buyUp } from '../ui/shop.js';
 import { STORIES } from '../data/stories.js';
 import { BLESS_SHARE, G, planeFits, save } from '../core/save.js';
 import { SFX, ac, tone } from '../core/audio.js';
-import { FINISH_M, blessingValue, ensureWorld, metersOf } from './world.js';
+import { blessingValue, ensureWorld, metersOf } from './world.js';
 import { gameUnlocked } from './collectibles.js';
 import {
   boostMax,
@@ -314,7 +315,7 @@ export function step(k, dt) {
   const wob = (1 - hpF) * Math.sin(game.t * 0.2) * 0.1;
   const want = Math.max(-0.5, Math.min(0.46, Math.atan2(game.P.vy, Math.max(3.2, game.P.vx)) * FEEL.tilt));
   game.P.ang += (want + wob - game.P.ang) * 0.16 * k;
-  const gy = GY;
+  const gy = floorY(game.P.x);
   if (game.P.y > gy) {
     game.P.y = gy;
     if (game.P.vy > 2.2 && game.P.bounces < 1) {
@@ -363,6 +364,7 @@ function driftPuffs(dt) {
   });
 }
 export function stormMode(it) {
+  if (it.steady) return 'bolt';
   const cyc = (game.t / 60 + it.phase) % it.period;
   const boltAt = it.period - it.bolt,
     warnAt = boltAt - it.warn;
@@ -504,7 +506,7 @@ function startBump() {
   game.touch = null;
   game.aim = null;
   game.P.bump = 0;
-  game.P.y = GY;
+  game.P.y = floorY(game.P.x);
   game.P.wings = [
     {
       x: game.P.x - 10,
@@ -526,11 +528,11 @@ function startBump() {
   for (let i = 0; i < 7; i++)
     game.P.puffs.push({
       x: game.P.x - 30 + i * 12,
-      y: GY - 4,
+      y: floorY(game.P.x) - 4,
       vx: (i - 3) * 0.9,
       vy: -0.6 - (i % 3) * 0.5,
       a: 0.8,
-      c: '#e9dcc0',
+      c: overWater(game.P.x) ? '#eaf6ff' : '#e9dcc0',
     });
   game.P.stars = [];
   for (let i = 0; i < 6; i++)
@@ -543,7 +545,9 @@ function startBump() {
 export function stepBump(k, dt) {
   game.P.bump += dt;
   driftPuffs(dt);
-  game.P.y = GY - Math.abs(Math.sin(Math.min(1.2, game.P.bump) * 6)) * Math.max(0, 96 - game.P.bump * 55);
+  game.P.y =
+    floorY(game.P.x) -
+    Math.abs(Math.sin(Math.min(1.2, game.P.bump) * 6)) * Math.max(0, 96 - game.P.bump * 55);
   game.P.ang = Math.sin(game.P.bump * 5) * 0.5;
   game.P.vx *= Math.pow(0.88, k);
   game.P.x += game.P.vx * k;
@@ -758,7 +762,7 @@ function endRun() {
   game.touch = null;
   game.pid = null;
   game.touchId = null;
-  const m = Math.min(LEVEL_M, metersOf(game.P.x));
+  const m = Math.min(levelM(), metersOf(game.P.x));
   // Every flight pays for the distance covered, so even a short one moves the player
   // toward the next upgrade.
   const distB = pay(distanceBonus(m));
@@ -797,7 +801,7 @@ function showReport() {
   // Why the flight ended, as a picture: what gave out, and how far short of the gate the
   // plane came down. The part offered below is the one that would have helped.
   const why = game.P.hp <= 0 ? 'hp' : game.P.fuel <= 0 ? 'fuel' : '',
-    at = Math.max(5, Math.min(93, (m / FINISH_M) * 100)),
+    at = Math.max(5, Math.min(93, (m / finishM()) * 100)),
     whyText =
       why === 'hp'
         ? 'The plane ran out of health'

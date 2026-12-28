@@ -2,6 +2,7 @@
 import { game } from '../core/state.js';
 import { H, W, X, vScale } from '../core/view.js';
 import { GY } from '../data/constants.js';
+import { floorY, overWater } from '../flight/floor.js';
 import { PLANES } from '../data/planes.js';
 import { IMG, ready } from '../core/assets.js';
 import { G } from '../core/save.js';
@@ -66,7 +67,7 @@ export function planeHalfLength() {
 }
 
 export function drawPlaneShadow() {
-  if (!game.P || game.st === 'aim') return;
+  if (!game.P || game.st === 'aim' || overWater(game.P.x)) return; // no shadow lies on the waves
   const alt = Math.max(0, GY - 12 - (game.P.y || 0)),
     fade = Math.max(0.2, 1 - alt / 480),
     w = 64 + alt * 0.05;
@@ -299,7 +300,7 @@ export function drawCrash() {
   if (game.st !== 'bump' || !game.P.wings) return;
   X.fillStyle = 'rgba(222,190,130,.72)';
   X.beginPath();
-  X.ellipse(game.P.x - game.cam, GY - 2, 50 + game.P.bump * 70, 18, 0, 0, 7);
+  X.ellipse(game.P.x - game.cam, floorY(game.P.x) - 2, 50 + game.P.bump * 70, 18, 0, 0, 7);
   X.fill();
   (game.P.stars || []).forEach((s) => {
     const a = s.a + game.P.bump * 6,

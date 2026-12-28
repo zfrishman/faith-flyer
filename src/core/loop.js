@@ -2,6 +2,7 @@ import { activeScene } from './scenes.js';
 import { game } from './state.js';
 import { $, X, flightTop, vOff, vScale, worldW } from './view.js';
 import { GY } from '../data/constants.js';
+import { levelM } from '../data/levels.js';
 import { G, save } from './save.js';
 import { dangerSpan, ensureWorld } from '../flight/world.js';
 import { hpSize } from '../flight/plane-stats.js';
@@ -176,6 +177,7 @@ export function startDevHooks() {
           cam: game.cam,
           w: worldW(),
           level: game.cur,
+          len: levelM(),
           off: vOff(),
           scale: vScale(),
         };

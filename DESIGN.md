@@ -215,10 +215,37 @@ numbers against each other and against these targets; a child's own numbers will
 
 Measured 27 Dec 2026, tablet, Normal, plane the story is meant for.
 
-| Story            | Pressure                | State                                                                                                                                                                                        |
-| ---------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 Garden of Eden | 0.33 tablet, 0.56 phone | being finished; the pattern for the rest                                                                                                                                                     |
-| 2 Noah's Ark     | 0.00                    | Eden's frame is in (three chests, fruit, rain-grey wind, every blessing reachable); its obstacles and finale are not yet designed, so it has no pressure and chests 2 and 3 are far too easy |
-| 3 to 10          | 0.00 to 0.08            | not yet rebuilt: no pressure, so the plane they ask for is not yet earned                                                                                                                    |
+| Story            | Pressure                                     | State                                                                                                                                             |
+| ---------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Garden of Eden | 0.33 tablet, 0.56 phone                      | being finished; the pattern for the rest                                                                                                          |
+| 2 Noah's Ark     | 0.00 average pilot, 0.89 late pilot (28 Dec) | laid out by hand (see below): sunshine, cloud row, flood, water with sharks. The water stretch has too little pressure and there is no finale yet |
+| 3 to 10          | 0.00 to 0.08                                 | not yet rebuilt: no pressure, so the plane they ask for is not yet earned                                                                         |
 
 Next: finish Eden, then take the stories one at a time, in order, each to the targets above.
+
+### Noah's Ark, as built (28 Dec 2026)
+
+Set by Daniel: a bright sunny start; a longer flight than Eden; the sky darkens about a fifth of
+the way in; a row of big storm clouds, some high and some low, to thread; then a waterfall that
+floods the level, and water along the bottom for the rest, with sea creatures (a shark first)
+that leap out and go back in. No hazard wears the ringed "!" mark.
+
+| Metres         | What is there                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| 0 to 1,000     | sunshine: lamps, blessings and a rainbow, no hazard                                               |
+| 800 to 1,150   | the sky darkens and rain begins                                                                   |
+| 1,050 to 1,620 | five storm clouds in a row: under the lightning of a high one, over the top of a low one, in turn |
+| 1,800          | the cloudburst: presses the plane down, never into the water by itself. Go in high                |
+| 1,800 to 5,650 | water (64% of the flight): sharks and storm clouds in turn. The plane comes down on the water     |
+| 5,150 to 5,450 | the sky clears                                                                                    |
+| 5,650 on       | the water sinks away; dry ground for the landing at the gate (5,940)                              |
+
+- The flight is 6,000 m (`len` on the level record); every other story is 5,000 m.
+- A storm cloud is solid, and so is its lightning. Lightning costs two bars; a shark costs one.
+- A shark is a fin until the plane is near, then leaps once, timed so its top meets the plane.
+- Hard has six clouds in a tighter row and six more sharks.
+- Chests (share of test routes that work, tablet Normal): 8%, 15%, 19%.
+- Every blessing is reachable on tablet and phone, both modes.
+
+Open: the water stretch never hits a pilot who keeps to the middle of the sky, so it needs a
+reason to fly low or hazards that reach higher; a finale; what belongs in the sunny opening.

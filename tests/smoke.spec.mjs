@@ -184,7 +184,7 @@ for (const level of [0, 4, 9]) {
     const game = await openGame(page);
     await page.evaluate((n) => window.startLevel(n), level);
     await launch(page);
-    await page.evaluate(() => window.FF.jump(39000, 300));
+    await page.evaluate(() => window.FF.jump((window.FF.view().len - 125) * 8, 300));
     await page.waitForFunction(() => window.FF.st() !== 'fly', null, { timeout: 30_000 });
     await page.waitForTimeout(6000);
     await game.expectHealthy();
@@ -249,7 +249,7 @@ test('a flight pays blessings for distance even when it ends early', async ({ pa
 async function finishLevel(page, n) {
   await page.evaluate((i) => window.startLevel(i), n);
   await launch(page);
-  await page.evaluate(() => window.FF.jump(39000, 300));
+  await page.evaluate(() => window.FF.jump((window.FF.view().len - 125) * 8, 300));
   await page.waitForFunction(() => window.FF.st() === 'win', null, { timeout: 30_000 });
 }
 

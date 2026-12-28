@@ -277,7 +277,7 @@ async function finishLevel(page, n) {
     window.startLevel(i);
     window.FF.launch(-120, 80);
     window.FF.tick(30);
-    window.FF.jump(39000, 300);
+    window.FF.jump((window.FF.view().len - 125) * 8, 300);
   }, n);
   await page.waitForFunction(() => window.FF.st() === 'win', null, { timeout: 30_000 });
 }
