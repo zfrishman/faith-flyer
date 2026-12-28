@@ -137,7 +137,7 @@ export function treeDrop(it) {
 }
 
 // How deep the leaves hang below the top of the sky; the serpent hides behind them.
-const CANOPY = 215;
+export const CANOPY = 215;
 
 /** Where the serpent's chin is: `it.len` below the top once it is all the way down. */
 export const treeReach = (it) => CANOPY + (it.len - CANOPY) * treeDrop(it);
@@ -275,8 +275,21 @@ export function drawTree(it) {
  * The serpent rearing out of the grass. `it.h` is how high it stands above the ground;
  * everything from the ground up to the top of its head is solid.
  */
+/**
+ * How far a rearing serpent has risen, 0.3 to 1. It starts low when it comes onto the screen
+ * (`it.go`, set in flight/things.js) and is still rising as the plane approaches, so how high
+ * it will come has to be watched for.
+ */
+export function rearUp(it) {
+  if (!it.go) return 0.3;
+  const u = Math.max(0, Math.min(1, (game.t - it.go - 6) / 58));
+  return 0.3 + 0.7 * (1 - (1 - u) * (1 - u));
+}
+/** How tall a rearing serpent stands at this moment. */
+export const rearH = (it) => it.h * rearUp(it);
+
 export function drawRear(it) {
-  const h = it.h,
+  const h = rearH(it),
     sway = Math.sin(game.t * 0.06 + (it.phase || 0)) * 14,
     body = (u) => ({
       x: bez(70, -90, 90 + sway, -10 + sway, u),

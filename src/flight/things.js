@@ -18,6 +18,7 @@
 // To add a hazard: write its drawing in render/hazards.js, add a record here, and place it
 // in flight/world.js. Nothing else needs to change.
 import { game } from '../core/state.js';
+import { worldW } from '../core/view.js';
 import { GY } from '../data/constants.js';
 import {
   drawBurst,
@@ -62,6 +63,7 @@ import {
   ROCK_SEAT,
   rockNuts,
   treeDrop,
+  rearH,
   treeReach,
 } from '../render/eden-hazards.js';
 import { drawFinMark } from '../render/launch.js';
@@ -169,8 +171,12 @@ export const THINGS = {
     mark: false,
     spot: (it) => ({ x: it.x, y: GY - it.h * 0.7, r: 70 }),
     draw: drawRear,
+    // It begins to rise the moment it comes onto the screen.
+    near(it) {
+      if (!it.go && it.x - game.cam < worldW() + 80) it.go = game.t;
+    },
     touch(it, P) {
-      const headY = GY - it.h + 48;
+      const headY = GY - rearH(it) + 48;
       if (P.x > it.x - 84 && P.x < it.x + 76 && P.y > headY) return 'rear';
       if (inHead(P, it.x - 22, headY, 78, 55)) return 'rear';
     },

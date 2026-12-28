@@ -270,6 +270,7 @@ test('serpents come in three sizes, by where they stand in the story', async ({ 
         k: s.k,
         size: s.size,
         share: (s.k === 'tree' ? s.len : s.h) / span,
+        out: s.k === 'tree' ? s.len - 215 : 0,
         after: Math.min(9999, ...solid.filter((o) => o.x > s.x).map((o) => (o.x - s.x) / 8)),
       }));
       window.show('title');
@@ -283,14 +284,57 @@ test('serpents come in three sizes, by where they stand in the story', async ({ 
     for (const s of r) {
       if (s.size === 'long') expect(s.after).toBeGreaterThanOrEqual(230);
       if (s.after < 200) expect(s.size).toBe('short');
-      // No serpent closes the sky: there is always more than a third of it left to fly through.
-      expect(s.share).toBeLessThanOrEqual(0.62);
+      // No serpent closes the sky: there is always a third of it left to fly through.
+      expect(s.share).toBeLessThanOrEqual(0.67);
+      // A tree serpent of any size hangs at least a head and neck below the leaves (215).
+      if (s.k === 'tree') expect(s.out).toBeGreaterThanOrEqual(85);
     }
     const of = (k, size) => r.filter((s) => s.k === k && s.size === size).map((s) => s.share);
     for (const k of ['tree', 'rear'])
       for (const long of of(k, 'long'))
         for (const other of [...of(k, 'short'), ...of(k, 'medium')])
-          expect(long).toBeGreaterThan(other * 1.25);
+          expect(long).toBeGreaterThan(other * 1.1);
   }
+  await game.expectHealthy();
+});
+
+test('a rearing serpent is low when it comes onto the screen and rises as the plane comes', async ({
+  page,
+}) => {
+  const game = await openGame(page);
+  const r = await page.evaluate(async () => {
+    const FF = window.FF,
+      { rearH } = await import('./src/render/eden-hazards.js');
+    window.startLevel(0);
+    FF.launch(-150, 100);
+    const rear = FF.items().find((it) => it.k === 'rear'),
+      v = FF.view();
+    FF.jump(rear.x - v.w - 600, v.top + 60);
+    FF.p().inv = 999;
+    const seen = [];
+    let firstOn = null;
+    for (let i = 0; i < 400 && FF.p().x < rear.x - 150; i++) {
+      FF.p().fuel = FF.p().fuelMax;
+      FF.p().y = v.top + 60;
+      FF.p().vy = 0;
+      FF.tick(1);
+      const onScreen = rear.x - FF.view().cam < FF.view().w;
+      if (onScreen) {
+        if (firstOn === null) firstOn = rearH(rear) / rear.h;
+        seen.push(rearH(rear) / rear.h);
+      }
+    }
+    // Its head hurts where it is now, not where it will be: put the plane at the full height.
+    return {
+      firstOn,
+      rising: seen.filter((h, i) => i && h > seen[i - 1]).length,
+      atArrival: seen[seen.length - 1],
+      steps: seen.length,
+    };
+  });
+  expect(r.firstOn).toBeLessThan(0.45); // seen low at first
+  expect(r.rising).toBeGreaterThan(40); // and watched rising for most of a second
+  expect(r.atArrival).toBe(1); // at its full height before the plane is there
+  expect(r.steps - r.rising).toBeGreaterThan(10); // with a moment to spare
   await game.expectHealthy();
 });

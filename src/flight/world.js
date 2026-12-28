@@ -8,6 +8,7 @@ import { ABR_T, BOOK, EDEN_BONUS, EDEN_MAIN, NOAH_T } from '../data/collections.
 import { G } from '../core/save.js';
 import { placeStoryCols, placeStoryHaz } from './story-levels.js';
 import { THINGS, spotOf } from './things.js';
+import { CANOPY } from '../render/eden-hazards.js';
 import { flightDiff, speed } from './plane-stats.js';
 import { poweredSink } from './run.js';
 
@@ -378,10 +379,12 @@ function placeEdenFinale(span) {
  *           swing wide and come back. These are the big moments: duck right under a serpent
  *           hanging past the middle of the sky, or climb over one rearing past it.
  *   medium  the rest, and the first rearing serpent, which teaches the idea.
+ * Even a short tree serpent hangs a head and neck clear of the leaves, so it is seen to drop.
  * The first serpent of each kind is never long.
  */
 const SERPENT_SIZE = {
-  tree: { short: 0.75, long: 1.35, most: 0.62 },
+  // (a tree serpent's sizes are shares of the sky below the leaves: see below)
+  tree: { short: 0.25, medium: 0.36, long: 0.5 },
   rear: { short: 0.8, long: 1.4, most: 0.56 },
 };
 function varySerpents(span) {
@@ -404,7 +407,10 @@ function varySerpents(span) {
       S = SERPENT_SIZE[s.k],
       key = s.k === 'tree' ? 'len' : 'h';
     s.size = size;
-    if (size !== 'medium') s[key] = Math.min(span * S.most, s[key] * S[size]);
+    // A tree serpent always comes well out of the leaves that hide it: its length is the
+    // canopy and then a share of the sky below.
+    if (s.k === 'tree') s.len = CANOPY + (span - CANOPY) * S[size];
+    else if (size !== 'medium') s[key] = Math.min(span * S.most, s[key] * S[size]);
   }
 }
 
@@ -599,20 +605,23 @@ function placeEden(span, hard) {
         });
     }
     if (sc.haz.includes('leaf')) {
-      // The garden's winds grow: a breeze first, then a strong wind, then a gale. A gust just
-      // before a rearing serpent always lifts, so the wind never throws the plane onto one.
+      // The garden's winds grow: a breeze first, then a strong wind, then a gale. No gust
+      // stands beside a rearing serpent: it would either throw the plane onto the serpent or
+      // lift it clear, and a hazard must do neither. Such a gust stands 240 m before the
+      // serpent instead, where it is met by itself.
       let m = a + 80,
         n = 0;
       while (m < b) {
         const str = 1 + (n % 3),
-          serpent = game.things.some((it) => it.k === 'rear' && it.x > (m - 40) * M && it.x < (m + 130) * M);
+          serpent = game.things.find((it) => it.k === 'rear' && it.x > (m - 40) * M && it.x < (m + 130) * M),
+          at = serpent ? serpent.x / M - 240 : m;
         game.things.push({
           k: 'gust',
-          x: m * M,
+          x: at * M,
           y: bandY(0.42),
           w: GUST_W[str],
           str,
-          pow: serpent || n % 2 ? -1 : 1,
+          pow: n % 2 ? -1 : 1,
           leaf: 1,
         });
         n++;

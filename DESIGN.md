@@ -139,6 +139,11 @@ short leaves at least 100: enough for Armor 1.
   short when a waterfall, monkey or grass follows within 200 m (the plane must be on line
   for it) ; long when there is open sky round them (180 m before, 230 m after), which makes
   the big moments; medium otherwise. The first of each kind is never long.
+- A hazard never helps. Nothing is placed where it would carry the plane clear of another
+  hazard: wind stands well away from serpents, and blows down or up by turn.
+- A hazard that grows is seen growing. A tree serpent hangs a head and neck clear of the
+  leaves whatever its size; a rearing serpent is low when it comes onto the screen and
+  rises as the plane approaches, reaching its height a moment before the plane arrives.
 - Every story ends with a landing. From the chequered line on the child has no control:
   the plane flies through the gate, glides down, touches the grass, hops once and rolls to
   a stop (about five seconds), and only then does the story's ending open. It cannot be
