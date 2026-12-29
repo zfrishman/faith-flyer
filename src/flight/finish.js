@@ -1,18 +1,20 @@
 import { game } from '../core/state.js';
 import { $, X, bandY, vOff, worldH, worldW } from '../core/view.js';
 import { GY, M } from '../data/constants.js';
-import { LAST_LEVEL, LEVELS, levelM } from '../data/levels.js';
+import { LAST_LEVEL, LEVELS, chapterOf, chaptersOf, levelM } from '../data/levels.js';
 import { IMG, ready } from '../core/assets.js';
 import {
   BLESS_SHARE,
   G,
   STAR,
   bestScore,
+  recordDistance,
   recordScore,
   recordStars,
   recordWin,
   save,
   starBits,
+  unlockChapter,
 } from '../core/save.js';
 import { PLANES, planePic } from '../data/planes.js';
 import { paintIco } from '../render/item-icons.js';
@@ -33,26 +35,33 @@ export function startCut() {
   game.aim = null;
   $('boostbtn').hidden = true; // no controls from here on
   const m = levelM();
-  if (m > (G.lb[game.cur] || 0)) G.lb[game.cur] = m;
+  recordDistance(game.cur, game.ch, m);
   if (m > G.best) G.best = m;
   // A finish pays everything a crash at the same spot would (pickups and distance) plus the
   // level's prize, so reaching the gate is never worth less than falling short of it.
   game.winB = game.runB + pay(gatePrize() + distanceBonus(m));
   G.b += game.winB;
   game.runB = 0;
-  game.opened = game.cur < LAST_LEVEL && (G.open | 0) <= game.cur ? game.cur + 1 : -1;
-  if (game.cur < LAST_LEVEL) G.open = Math.max(G.open || 0, Math.min(LAST_LEVEL, game.cur + 1));
-  const key = LEVELS[game.cur].key;
-  if (!G.stories.includes(key)) G.stories.push(key);
-  recordWin(game.cur, flightDiff().medal);
-  // The three stars: the gate itself, enough of the story's blessings, and the star carried home.
-  const had = starBits(game.cur, flightDiff().id);
+  // The gate of a chapter opens the next chapter; the gate of the last opens the next story.
+  const ch = game.ch | 0,
+    last = ch >= chaptersOf(game.cur) - 1;
+  game.opened = -1;
+  game.openedCh = -1;
+  if (last) {
+    game.opened = game.cur < LAST_LEVEL && (G.open | 0) <= game.cur ? game.cur + 1 : -1;
+    if (game.cur < LAST_LEVEL) G.open = Math.max(G.open || 0, Math.min(LAST_LEVEL, game.cur + 1));
+    const key = LEVELS[game.cur].key;
+    if (!G.stories.includes(key)) G.stories.push(key);
+    recordWin(game.cur, flightDiff().medal);
+  } else if (unlockChapter(game.cur, ch + 1)) game.openedCh = ch + 1;
+  // The three stars: the gate itself, enough of the chapter's blessings, and its three chests (or star).
+  const had = starBits(game.cur, flightDiff().id, ch);
   const bits =
     STAR.gate |
     (game.blessAll && game.blessGot >= game.blessAll * BLESS_SHARE ? STAR.bless : 0) |
     (game.star === 1 ? STAR.carry : 0) |
     (game.blessAll && game.blessGot >= game.blessAll ? STAR.full : 0);
-  const oldBest = bestScore(game.cur),
+  const oldBest = bestScore(game.cur, ch),
     gameWasOpen = gameUnlocked(game.cur);
   game.result = {
     bits,
@@ -61,8 +70,8 @@ export function startCut() {
     all: game.blessAll,
     score: game.winB,
     oldBest,
-    newBest: recordScore(game.cur, game.winB) && oldBest > 0,
-    planes: recordStars(game.cur, flightDiff().id, bits),
+    newBest: recordScore(game.cur, game.winB, ch) && oldBest > 0,
+    planes: recordStars(game.cur, flightDiff().id, bits, ch),
     diff: flightDiff(),
   };
   // In a story whose mini-game opens with stars, say so when this flight opened it.
@@ -285,24 +294,45 @@ function starsHtml(r) {
 function openFinishStory() {
   game.st = 'win';
   const L = LEVELS[game.cur];
+  const ch = game.ch | 0,
+    C = chapterOf(game.cur, ch),
+    nextC = chapterOf(game.cur, ch + 1);
+  const result = game.result
+    ? starsHtml(game.result)
+    : `<p class="bigstat">Blessings earned: <b>${game.winB}</b> ✨</p>`;
+  const again = `<button type="button" onclick="startLevel(${game.cur},${ch})">Fly Again</button>`,
+    shop = `<button class="b" type="button" data-ico="tool" onclick="openShop()">Workshop</button>`;
+  if (nextC) {
+    // A chapter with more of the story to come: the stars, and the way straight on.
+    $('storyc').innerHTML =
+      `<h2><small>${L.n} · Chapter ${ch + 1} of ${chaptersOf(game.cur)}</small>${C.n}: done!</h2>${result}` +
+      `<button class="g xl" type="button" id="nextchapter" onclick="startLevel(${game.cur},${ch + 1})">Chapter ${ch + 2}: ${nextC.n} ▶</button>` +
+      `<div class="minirow">${again}${shop}<button type="button" onclick="openBriefing(${game.cur})">Chapters</button></div>`;
+    show('story');
+    paintIco();
+    return;
+  }
   const tale = (L.tale || []).map((p) => `<p>${p}</p>`).join('');
   const extra = L.special ? `<p><b>${L.special}</b></p>` : '';
-  const end = L.endSrc || (L.scenes && L.scenes[3] && L.scenes[3].key === 'e4' ? 'art/eden-4.webp' : '');
-  const title = L.scenes && L.scenes[3] ? L.scenes[3].title : 'The ending';
+  const end = L.endSrc || '';
+  const title = L.chapters
+    ? 'Evening in the garden'
+    : L.scenes && L.scenes[3]
+      ? L.scenes[3].title
+      : 'The ending';
   const art = end ? `<img class="storyart" src="${end}" alt="${title}">` : '';
   const after = LEVELS[game.cur + 1];
-  const again = `<button type="button" onclick="startLevel(${game.cur})">Fly Again</button>`;
   // The big button leads to the map. After a first finish the plane flies on to the story it
-  // has just opened, and Play is waiting there.
+  // has just opened, and Play is waiting there. (The name of a story not yet seen is not given away.)
   const onward =
     game.opened === game.cur + 1
-      ? `<button class="g xl" type="button" onclick="openMap(${game.cur})">Next stop: ${after.n}</button>`
+      ? `<button class="g xl" type="button" onclick="openMap(${game.cur})">On to the next story ▶</button>`
       : `<button class="g xl" type="button" onclick="openMap()">Back to the map</button>`;
   const next = after
-    ? `${onward}<div class="minirow">${again}<button class="b" type="button" data-ico="tool" onclick="openShop()">Workshop</button></div>`
+    ? `${onward}<div class="minirow">${again}${shop}</div>`
     : `<p class="bigstat"><b>You finished every story!</b></p><button class="g xl" type="button" onclick="openTrophies()">Trophy Case</button><div class="minirow"><button class="b" type="button" onclick="openMap()">🏠 Home</button>${again}</div>`;
   $('storyc').innerHTML =
-    `${art}<h2>You finished ${L.n}!</h2>${game.result ? starsHtml(game.result) : `<p class="bigstat">Blessings earned: <b>${game.winB}</b> ✨</p>`}<p><b>${title}</b></p>${extra}${tale}<p class="verse">"${L.verse}"<br><b>— ${L.ref}</b></p>${next}`;
+    `${art}<h2>You finished ${L.n}!</h2>${result}<p><b>${title}</b></p>${extra}${tale}<p class="verse">"${L.verse}"<br><b>— ${L.ref}</b></p>${next}`;
   show('story');
   paintIco();
 }

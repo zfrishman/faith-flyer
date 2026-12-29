@@ -24,6 +24,7 @@ const DEVICE = process.argv[2] === 'phone' ? 'phone' : 'tablet',
   DIFF = process.argv[3] === 'brave' ? 'brave' : 'steady',
   VIEW = DEVICE === 'phone' ? { width: 844, height: 390 } : { width: 1180, height: 820 },
   ONLY = Number(process.argv[4]) || 0, // a story number, to fly just that one
+  CH = (Number(process.env.CH) || 1) - 1, // CH=2 in the environment: the second chapter of a story told in chapters
   PORT = process.env.PORT || 4519,
   PILOTS = [
     ['careful', 1100],
@@ -125,10 +126,11 @@ const card = (page) =>
 /** One flight of story `level` by a pilot who looks `look` units ahead and keeps to `home` of the way down the sky. */
 const flyOnce = (page, level, look, home) =>
   page.evaluate(
-    async ([level, look, home]) => {
+    async ([level, look, home, ch]) => {
       const FF = window.FF,
-        { THINGS } = await import('./src/flight/things.js');
-      window.startLevel(level);
+        { THINGS } = await import('./src/flight/things.js'),
+        { BIRD, birdAt, birdFruit, wingAt } = await import('./src/render/eden-flyers.js');
+      window.startLevel(level, ch);
       if (FF.view().level !== level || FF.st() !== 'aim') return null;
       FF.setT(0);
       FF.launch(-150, 100);
@@ -165,29 +167,81 @@ const flyOnce = (page, level, look, home) =>
             (low ? it.k === 'f' : it.k === 'b' || it.k === 'f'),
         );
         if (good) want = good.y;
-        const near = FF.items().find(
-          // (a storm cloud's `w` is its whole width about its middle; the grass's runs on from `x`)
-          (it) =>
-            hurts(it) && it.x + (it.k === 'storm' ? it.w / 2 : it.w || 0) > p.x - 150 && it.x < p.x + look,
-        );
+        // Where a thing reaches along the level, and the heights to stay out of near it.
+        const reach = (it) =>
+          it.k === 'wing'
+            ? [it.x0 - (it.rx || 0) - 60, it.x0 + (it.rx || 0) + 60]
+            : it.k === 'drop'
+              ? [it.x0 - 40, it.x0 + 900]
+              : [it.x, it.x + (it.k === 'storm' ? it.w / 2 : it.w || 0)];
+        const keepOut = (it) => {
+          if (it.k === 'wfall') return [[v.top + sky * 0.3 - 110, v.ground + 110]];
+          if (it.k === 'wing') {
+            // (a winged serpent is steered round where it is now; one still flying out of
+            // its tree, where it is going)
+            // A wheel is not threaded: the pilot goes over or under the whole ring.
+            if (it.rx) return [[it.y0 - it.ry - 102, it.y0 + it.ry + 102]];
+            const w = wingAt(it),
+              y = w.out < 1 ? it.y0 : w.y;
+            return [[y - 102, y + 102]];
+          }
+          if (it.k === 'drop') {
+            // The bird itself, and each fruit where it will be when the plane gets to it.
+            const out = [[v.top - 200, birdAt(it).y + 140]];
+            for (const f of birdFruit(it)) {
+              if (f.splat != null || f.x < p.x - 120) continue;
+              const age = Math.sqrt(Math.max(0, (2 * (f.y - it.y - 56)) / BIRD.pull)),
+                then = age + Math.max(0, f.x - p.x) / Math.max(6, p.vx || 11),
+                y = it.y + 56 + (BIRD.pull * then * then) / 2;
+              if (y < v.ground) out.push([y - 100, y + 100]);
+            }
+            return out;
+          }
+          const s = FF.span(it);
+          return [[s[0] - 110, s[1] + 110]];
+        };
+        const ahead = FF.items()
+          .filter((it) => hurts(it) && reach(it)[1] > p.x - 150 && reach(it)[0] < p.x + look)
+          .sort((a, b) => reach(a)[0] - reach(b)[0]);
+        const near = ahead[0];
         if (near) {
           if (!seen.has(near)) {
             seen.add(near);
             hazards++;
             risk += near.k === 'tree' || near.k === 'rear' || near.k === 'storm' ? 2 : 1;
           }
-          const span = near.k === 'wfall' ? [v.top + sky * 0.3, v.ground] : FF.span(near);
-          const over = span[0] - 110,
-            under = span[1] + 110;
-          if (want > over && want < under)
-            want =
-              under > v.ground - 40
-                ? over
-                : over < v.top + 40
-                  ? under
-                  : want - over < under - want
-                    ? over
-                    : under;
+          // Everything that stands with the nearest thing is passed in one move: the
+          // heights none of them reaches are the ways through, and the pilot takes the one
+          // nearest to where it wanted to be.
+          const group = ahead.filter((it) => reach(it)[0] < reach(near)[1] + 260),
+            shut = group.flatMap(keepOut).sort((a, b) => a[0] - b[0]),
+            ways = [];
+          let y = v.top + 40;
+          for (const [a, b] of shut) {
+            if (a > y) ways.push([y, a]);
+            y = Math.max(y, b);
+          }
+          if (y < v.ground - 40) ways.push([y, v.ground - 40]);
+          if (ways.length && !ways.some(([a, b]) => want >= a && want <= b)) {
+            const edge = ([a, b]) => {
+              const give = Math.min(30, (b - a) / 2);
+              return want < a ? a + give : b - give;
+            };
+            want = ways
+              .map(edge)
+              .reduce((best, e) => (Math.abs(e - want) < Math.abs(best - want) ? e : best));
+          } else if (!ways.length && shut.length) {
+            // No way through is clear by the pilot's margin: take the middle of the widest gap.
+            let wide = 0;
+            let top = v.top + 40;
+            for (const [a, b] of shut.concat([[v.ground - 40, v.ground]])) {
+              if (a - top > wide) {
+                wide = a - top;
+                want = (a + top) / 2;
+              }
+              top = Math.max(top, b);
+            }
+          }
         }
         FF.hold(p.y > want + 12);
         FF.tick(1);
@@ -221,7 +275,7 @@ const flyOnce = (page, level, look, home) =>
       window.show('title');
       return out;
     },
-    [level, look, home],
+    [level, look, home, CH],
   );
 
 /**

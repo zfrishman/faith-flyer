@@ -247,9 +247,12 @@ test('a flight pays blessings for distance even when it ends early', async ({ pa
   await game.expectHealthy();
 });
 
-/** Flies level `n` straight to its gate and waits for the finish story card. */
-async function finishLevel(page, n) {
-  await page.evaluate((i) => window.startLevel(i), n);
+/**
+ * Flies level `n` straight to its gate and waits for the card that follows. `ch` is the
+ * chapter; left out, it is the newest one the save has opened.
+ */
+async function finishLevel(page, n, ch) {
+  await page.evaluate(([i, c]) => window.startLevel(i, c ?? undefined), [n, ch ?? null]);
   await launch(page);
   await page.evaluate(() => window.FF.jump((window.FF.view().len - 125) * 8, 300));
   await page.waitForFunction(() => window.FF.st() === 'win', null, { timeout: 30_000 });
@@ -258,9 +261,11 @@ async function finishLevel(page, n) {
 test('finishing pays at least as much as crashing at the gate, and shows the total', async ({ page }) => {
   const game = await openGame(page, { muted: true, eco: 2, hint: true });
   await finishLevel(page, 0);
-  const paid = await page.evaluate(() => window.FF.g().b);
-  // A crash at 5000 m pays 50 for distance; the finish adds the gate's prize of 15 on top.
-  expect(paid).toBeGreaterThanOrEqual(65);
+  const [paid, len] = await page.evaluate(() => [window.FF.g().b, window.FF.view().len]);
+  // A crash at the gate pays one blessing for every 100 m of the chapter (28 for Eden's
+  // first, 2800 m); the finish adds the gate's prize of 15 on top.
+  expect(len).toBeGreaterThanOrEqual(2000);
+  expect(paid).toBeGreaterThanOrEqual(Math.floor(len / 100) + 15);
   await expect(page.locator('#storyc')).toContainText(`Score: ${paid} ✨`);
   await game.expectHealthy();
 });
@@ -268,10 +273,11 @@ test('finishing pays at least as much as crashing at the gate, and shows the tot
 test("the finish card's big button leads to the map, where the next story is ready to play", async ({
   page,
 }) => {
-  const game = await openGame(page, { muted: true, eco: 2, hint: true });
+  // (Eden's last chapter: its gate is the one that ends the story)
+  const game = await openGame(page, { muted: true, eco: 2, hint: true, chap: { eden: 2 } });
   await finishLevel(page, 0);
   const next = page.locator('#storyc button.xl');
-  await expect(next).toHaveText("Next stop: Noah's Ark");
+  await expect(next).toHaveText('On to the next story ▶'); // (it does not say which)
   await next.click();
   await expect(page.locator('#map')).toHaveClass(/on/);
   expect(await state(page)).toBe('menu');
@@ -281,6 +287,88 @@ test("the finish card's big button leads to the map, where the next story is rea
   await page.locator('#briefgo').click(); // the story's page comes first
   expect(await state(page)).toBe('aim');
   expect(await page.evaluate(() => window.FF.view().level)).toBe(1);
+  await game.expectHealthy();
+});
+
+test('the gate of a chapter opens the next chapter, not the next story, and its card flies straight on', async ({
+  page,
+}) => {
+  const game = await openGame(page, { muted: true, eco: 2, hint: true });
+  // A new player has only the first chapter: the others do not start.
+  await page.evaluate(() => window.startLevel(0, 1));
+  expect(await state(page)).toBe('menu');
+  await finishLevel(page, 0);
+  expect(await page.evaluate(() => [window.FF.game.ch, window.FF.view().len])).toEqual([0, 2800]);
+  // Chapter 2 is open; the next story is not, and the story is not finished.
+  const g = await page.evaluate(() => JSON.parse(localStorage.getItem('ff')));
+  expect(g.chap).toEqual({ eden: 1 });
+  expect(g.open).toBe(0);
+  expect(g.stories).toEqual([]);
+  expect(g.won.eden).toBeUndefined();
+  expect(g.rate.eden.steady & 1).toBe(1); // the chapter's own gate star
+  expect(g.rate['eden.2']).toBeUndefined();
+  // A short card: the chapter's name, its stars, and one big button for the next chapter.
+  const card = page.locator('#storyc');
+  await expect(card.locator('h2')).toContainText('Morning in the Garden: done!');
+  await expect(card.locator('h2')).toContainText('Chapter 1 of 3');
+  await expect(card.locator('.fstar')).toHaveCount(3);
+  await expect(card.locator('.fstar.on[data-star="1"]')).toHaveCount(1);
+  await expect(card).not.toContainText('You finished');
+  await expect(card).not.toContainText('Genesis'); // the story's ending waits for the last chapter
+  await expect(card.locator('button.xl')).toHaveCount(1);
+  const next = card.locator('#nextchapter');
+  await expect(next).toHaveText('Chapter 2: The Serpent in the Trees ▶');
+  await next.click();
+  expect(await state(page)).toBe('aim');
+  expect(
+    await page.evaluate(() => [window.FF.view().level, window.FF.game.ch, window.FF.view().len]),
+  ).toEqual([0, 1, 3200]);
+  // On the map the story is still the one to play, and the next is still a cloud.
+  await page.evaluate(() => window.openMap());
+  await expect(page.locator('#map .mapstop.next .stopname')).toHaveText('Garden of Eden');
+  await expect(page.locator('#map .mapstop.done')).toHaveCount(0);
+  await expect(page.locator('#map .mapstop.fog')).toHaveCount(9);
+  await page.evaluate(() => window.startLevel(1));
+  expect(await state(page)).toBe('menu');
+  await game.expectHealthy();
+});
+
+test('only the gate of the last chapter finishes the story and opens the next one', async ({ page }) => {
+  const game = await openGame(page, { muted: true, eco: 2, hint: true, chap: { eden: 1 } });
+  // The middle chapter opens the last chapter, and nothing more.
+  await finishLevel(page, 0);
+  expect(await page.evaluate(() => window.FF.game.ch)).toBe(1);
+  let g = await page.evaluate(() => JSON.parse(localStorage.getItem('ff')));
+  expect([g.chap.eden, g.open, g.stories]).toEqual([2, 0, []]);
+  await expect(page.locator('#nextchapter')).toHaveText('Chapter 3: Leaving the Garden ▶');
+  await page.locator('#nextchapter').click();
+  expect(await page.evaluate(() => [window.FF.game.ch, window.FF.view().len])).toEqual([2, 4200]);
+  // The last chapter: the story is finished, the next story is open, and the ending is told.
+  await finishLevel(page, 0, 2);
+  g = await page.evaluate(() => JSON.parse(localStorage.getItem('ff')));
+  expect(g.open).toBe(1);
+  expect(g.stories).toEqual(['eden']);
+  expect(g.won.eden).toBe(2);
+  expect(g.rate['eden.2'].steady & 1).toBe(1);
+  expect(g.rate['eden.3'].steady & 1).toBe(1);
+  const card = page.locator('#storyc');
+  await expect(card.locator('h2')).toHaveText('You finished Garden of Eden!');
+  await expect(card).toContainText('Genesis 3:23');
+  await expect(card.locator('#nextchapter')).toHaveCount(0);
+  await expect(card.locator('button.xl')).toHaveText('On to the next story ▶');
+  // The next story now starts; every chapter of the finished one can be flown again.
+  await page.evaluate(() => window.startLevel(1));
+  expect(await page.evaluate(() => [window.FF.st(), window.FF.view().level])).toEqual(['aim', 1]);
+  await page.evaluate(() => window.startLevel(0, 0));
+  expect(await page.evaluate(() => [window.FF.st(), window.FF.view().level, window.FF.game.ch])).toEqual([
+    'aim',
+    0,
+    0,
+  ]);
+  // Flying an earlier chapter again closes nothing and opens nothing more.
+  await finishLevel(page, 0, 0);
+  g = await page.evaluate(() => JSON.parse(localStorage.getItem('ff')));
+  expect([g.chap.eden, g.open, g.stories]).toEqual([2, 1, ['eden']]);
   await game.expectHealthy();
 });
 

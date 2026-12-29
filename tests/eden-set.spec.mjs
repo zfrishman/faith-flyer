@@ -1,4 +1,5 @@
-// Eden's set pieces (flight/world.js EDEN_SET): the waterfall and the monkey's rock.
+// Eden's three chapters (flight/eden-level.js): what each holds, and that its hazards are fair.
+// (The save used here has every story open, so `startLevel(0)` flies the last chapter.)
 import { test, expect } from '@playwright/test';
 
 async function openGame(page) {
@@ -90,109 +91,6 @@ for (const size of [
   });
 }
 
-test('the set pieces stand clear of serpents and grass on both levels', async ({ page }) => {
-  const game = await openGame(page);
-  for (const diff of ['steady', 'brave']) {
-    const r = await page.evaluate((diff) => {
-      window.setDifficulty(diff);
-      window.startLevel(0);
-      const L = window.FF.items(),
-        // (the finale, from 3520 m, is built by hand)
-        set = L.filter((it) => (it.k === 'wfall' || it.k === 'rock') && it.x < 3520 * 8),
-        solid = L.filter((it) => ['tree', 'rear', 'grass'].includes(it.k));
-      const close = set.filter((s) =>
-        solid.some((o) => o.x + (o.k === 'grass' ? o.w : 0) > s.x - 110 * 8 && o.x < s.x + 180 * 8),
-      ).length;
-      window.show('title');
-      return { kinds: set.map((s) => s.k).sort(), close };
-    }, diff);
-    expect(r.close).toBe(0);
-    // One monkey is met by itself early on; the others wait in the finale.
-    expect(r.kinds.filter((k) => k === 'rock').length).toBe(1);
-    expect(r.kinds.filter((k) => k === 'wfall').length).toBe(diff === 'brave' ? 3 : 2);
-  }
-  await game.expectHealthy();
-});
-
-test("Eden's finale: a fruit, a waterfall, a wall of grass, three sections of wind, three monkeys, then the stairs", async ({
-  page,
-}) => {
-  const game = await openGame(page);
-  for (const diff of ['steady', 'brave']) {
-    const order = await page.evaluate((diff) => {
-      window.setDifficulty(diff);
-      window.startLevel(0);
-      const out = window.FF.items()
-        .filter(
-          (it) =>
-            it.x >= 3490 * 8 &&
-            ['heal', 'wfall', 'grass', 'gust', 'rock', 'tree', 'rear', 'bee'].includes(it.k),
-        )
-        .sort((a, b) => a.x - b.x)
-        .map(
-          (it) => it.k + (it.k === 'gust' ? (it.pow > 0 ? '+' : '-') : it.k === 'grass' ? ':' + it.mode : ''),
-        );
-      window.show('title');
-      return out.filter((k, i) => k !== out[i - 1]); // a gust is two columns, one above the other
-    }, diff);
-    expect(order).toEqual([
-      'heal',
-      'wfall',
-      'grass:wall',
-      'gust+', // three sections of wind, each blowing one way
-      'gust-',
-      'gust+',
-      'rock', // two monkeys (the list drops repeats)
-      'gust-', // the wind the third monkey throws into
-      'rock',
-      'grass:stairs',
-    ]);
-  }
-  await game.expectHealthy();
-});
-
-test("the ideas of Eden's finale stand apart, with open sky between them", async ({ page }) => {
-  const game = await openGame(page);
-  const at = await page.evaluate(() => {
-    window.startLevel(0);
-    const L = window.FF.items().filter((it) => it.x >= 3490 * 8),
-      rocks = L.filter((it) => it.k === 'rock').sort((a, b) => a.x - b.x),
-      m = (it) => Math.round(it.x / 8),
-      grass = L.filter((it) => it.k === 'grass').sort((a, b) => a.x - b.x),
-      winds = L.filter((it) => it.k === 'gust').sort((a, b) => a.x - b.x);
-    return {
-      wallEnd: m(grass[0]) + Math.round(grass[0].w / 8),
-      down: m(winds[0]),
-      up: m(winds[1]),
-      last: m(winds[2]),
-      windHalf: Math.round(winds[0].w / 8),
-      rock: m(rocks[0]),
-      rocks: rocks.length,
-      windy: rocks.filter((r) => r.wind).length,
-      lastRock: m(rocks[rocks.length - 1]),
-      stairs: m(grass[1]),
-      stairsEnd: m(grass[1]) + Math.round(grass[1].w / 8),
-      // the guiding blessings: a level line through both winds
-      guide: new Set(
-        L.filter((it) => it.k === 'b' && m(it) > m(winds[0]) - 50 && m(it) < m(winds[2]) + 50).map((it) =>
-          Math.round(it.y),
-        ),
-      ).size,
-    };
-  });
-  // The plane covers about 85 m a second: 100 m of open sky is over a second to breathe.
-  expect(at.down - at.windHalf - at.wallEnd).toBeGreaterThanOrEqual(100);
-  expect(at.up - at.down).toBeGreaterThanOrEqual(2 * at.windHalf + 50);
-  expect(at.last - at.up).toBeGreaterThanOrEqual(2 * at.windHalf + 50);
-  expect(at.rock - (at.last + at.windHalf)).toBeGreaterThanOrEqual(100);
-  expect([at.rocks, at.windy]).toEqual([3, 1]);
-  expect(at.stairs - at.lastRock).toBeGreaterThanOrEqual(100);
-  // The gate (4940 m) stands well clear of the last grass.
-  expect(4940 - at.stairsEnd).toBeGreaterThanOrEqual(130);
-  expect(at.guide).toBe(1);
-  await game.expectHealthy();
-});
-
 test('the third monkey throws faster, and the wind carries its coconuts up the sky, where they still hurt', async ({
   page,
 }) => {
@@ -253,51 +151,6 @@ test('the third monkey throws faster, and the wind carries its coconuts up the s
   await game.expectHealthy();
 });
 
-test('serpents come in three sizes, by where they stand in the story', async ({ page }) => {
-  const game = await openGame(page);
-  for (const diff of ['steady', 'brave']) {
-    const r = await page.evaluate((diff) => {
-      window.setDifficulty(diff);
-      window.startLevel(0);
-      const v = window.FF.view(),
-        span = v.ground - v.top,
-        L = window.FF.items(),
-        solid = L.filter((it) => ['tree', 'rear', 'grass', 'wfall', 'rock'].includes(it.k)).sort(
-          (a, b) => a.x - b.x,
-        ),
-        snakes = solid.filter((it) => it.k === 'tree' || it.k === 'rear');
-      const out = snakes.map((s) => ({
-        k: s.k,
-        size: s.size,
-        share: (s.k === 'tree' ? s.len : s.h) / span,
-        out: s.k === 'tree' ? s.len - 215 : 0,
-        after: Math.min(9999, ...solid.filter((o) => o.x > s.x).map((o) => (o.x - s.x) / 8)),
-      }));
-      window.show('title');
-      return out;
-    }, diff);
-    const sizes = new Set(r.map((s) => s.size));
-    expect(sizes.has('short') && sizes.has('long')).toBe(true);
-    // The first of each kind is never long, and a long one always has open sky after it.
-    expect(r.find((s) => s.k === 'tree').size).not.toBe('long');
-    expect(r.find((s) => s.k === 'rear').size).not.toBe('long');
-    for (const s of r) {
-      if (s.size === 'long') expect(s.after).toBeGreaterThanOrEqual(230);
-      if (s.after < 200) expect(s.size).toBe('short');
-      // No serpent closes the sky: there is always a third of it left to fly through.
-      expect(s.share).toBeLessThanOrEqual(0.67);
-      // A tree serpent of any size hangs at least a head and neck below the leaves (215).
-      if (s.k === 'tree') expect(s.out).toBeGreaterThanOrEqual(85);
-    }
-    const of = (k, size) => r.filter((s) => s.k === k && s.size === size).map((s) => s.share);
-    for (const k of ['tree', 'rear'])
-      for (const long of of(k, 'long'))
-        for (const other of [...of(k, 'short'), ...of(k, 'medium')])
-          expect(long).toBeGreaterThan(other * 1.1);
-  }
-  await game.expectHealthy();
-});
-
 test('a rearing serpent is low when it comes onto the screen and rises as the plane comes', async ({
   page,
 }) => {
@@ -336,5 +189,243 @@ test('a rearing serpent is low when it comes onto the screen and rises as the pl
   expect(r.rising).toBeGreaterThan(40); // and watched rising for most of a second
   expect(r.atArrival).toBe(1); // at its full height before the plane is there
   expect(r.steps - r.rising).toBeGreaterThan(10); // with a moment to spare
+  await game.expectHealthy();
+});
+
+/** What chapter `ch` of Eden holds on difficulty `diff`: every hazard as kind and metres, in order. */
+const layout = (page, ch, diff) =>
+  page.evaluate(
+    ([ch, diff]) => {
+      const FF = window.FF;
+      window.setDifficulty(diff);
+      window.startLevel(0, ch);
+      FF.tick(2);
+      const v = FF.view(),
+        sky = v.ground - v.top;
+      const bad = ['grass', 'bee', 'wfall', 'drop', 'rock', 'tree', 'rear', 'gust', 'wing'];
+      const out = {
+        len: v.len,
+        haz: FF.items()
+          .filter((it) => bad.includes(it.k))
+          .map((it) => ({ k: it.k, m: Math.round((it.x0 ?? it.x) / 8), mode: it.mode, nest: !!it.nest }))
+          .sort((a, b) => a.m - b.m),
+        heal: FF.items().filter((it) => it.k === 'heal').length,
+        chests: FF.items()
+          .filter((it) => it.k === 'gem')
+          .map((it) => ({ m: Math.round(it.x / 8), share: (it.y - v.top) / sky })),
+      };
+      window.show('title');
+      return out;
+    },
+    [ch, diff],
+  );
+
+test('each chapter brings in its own hazards, after 300 m of open sky, and ends in open sky', async ({
+  page,
+}) => {
+  const game = await openGame(page);
+  const WANT = [
+    {
+      len: 2800,
+      has: ['grass', 'bee', 'wfall', 'drop', 'rock'],
+      not: ['tree', 'rear', 'wing', 'gust'],
+      heal: 1,
+    },
+    {
+      len: 3200,
+      has: ['tree', 'rear', 'gust', 'bee', 'wfall', 'grass', 'rock'],
+      not: ['wing', 'drop'],
+      heal: 1,
+    },
+    {
+      len: 4200,
+      has: ['wing', 'tree', 'rear', 'wfall', 'gust', 'rock', 'grass'],
+      not: ['drop', 'bee'],
+      heal: 2,
+    },
+  ];
+  let before = 0;
+  for (let ch = 0; ch < 3; ch++) {
+    const counts = {};
+    for (const diff of ['steady', 'brave']) {
+      const L = await layout(page, ch, diff),
+        kinds = new Set(L.haz.map((h) => h.k));
+      expect(L.len, `chapter ${ch + 1} length`).toBe(WANT[ch].len);
+      for (const k of WANT[ch].has) expect(kinds.has(k), `chapter ${ch + 1} (${diff}) has ${k}`).toBe(true);
+      for (const k of WANT[ch].not)
+        expect(kinds.has(k), `chapter ${ch + 1} (${diff}) has no ${k}`).toBe(false);
+      expect(L.haz[0].m, `chapter ${ch + 1} (${diff}): first hazard`).toBeGreaterThanOrEqual(300);
+      // The stairs of grass run on from where they start; everything else ends where it stands.
+      const last = L.haz[L.haz.length - 1];
+      expect(last.m, `chapter ${ch + 1} (${diff}): last hazard`).toBeLessThanOrEqual(L.len - 60 - 130);
+      expect(L.heal).toBe(WANT[ch].heal);
+      // Three chests, in order along the chapter, each clear of the launch and the gate.
+      expect(L.chests).toHaveLength(3);
+      for (const c of L.chests) {
+        expect(c.m).toBeGreaterThan(300);
+        expect(c.m).toBeLessThan(L.len - 300);
+      }
+      counts[diff] = L.haz.length;
+    }
+    // The hard level adds hazards; it takes none away.
+    expect(counts.brave, `chapter ${ch + 1}: hard has more`).toBeGreaterThan(counts.steady);
+    // Each chapter is longer than the one before, and the third is the longest.
+    expect(WANT[ch].len).toBeGreaterThan(before);
+    before = WANT[ch].len;
+  }
+  await game.expectHealthy();
+});
+
+test('the last chapter ends with the finale: waterfall, wall, three winds, three monkeys, the stairs', async ({
+  page,
+}) => {
+  const game = await openGame(page);
+  const L = await layout(page, 2, 'steady');
+  const fin = L.haz.filter((h) => h.m >= 2720 && h.k !== 'wing');
+  // (the third monkey's own wind stands just before its rock)
+  expect(fin.map((h) => (h.k === 'grass' ? h.mode : h.k))).toEqual([
+    'wfall',
+    'wall',
+    'gust',
+    'gust',
+    'gust',
+    'rock',
+    'rock',
+    'gust',
+    'rock',
+    'stairs',
+  ]);
+  // Each idea has room: the winds 100 m apart or more, the monkeys 130 m.
+  const at = (k) => fin.filter((h) => h.k === k).map((h) => h.m);
+  const winds = at('gust').slice(0, 3),
+    rocks = at('rock');
+  expect(winds[1] - winds[0]).toBeGreaterThanOrEqual(100);
+  expect(winds[2] - winds[1]).toBeGreaterThanOrEqual(100);
+  expect(rocks[1] - rocks[0]).toBeGreaterThanOrEqual(130);
+  expect(rocks[2] - rocks[1]).toBeGreaterThanOrEqual(130);
+  await game.expectHealthy();
+});
+
+/**
+ * Flies chapter `ch` level at height `y(view)` from `from` metres to `to`, and returns what
+ * hurt the plane (kinds), with full health given back after each bump.
+ */
+const flyLevel = (page, ch, from, to, yOf) =>
+  page.evaluate(
+    ([ch, from, to, yOf]) => {
+      const FF = window.FF;
+      window.setDifficulty('steady');
+      window.startLevel(0, ch);
+      FF.setT(0);
+      FF.launch(-150, 80);
+      FF.tick(20);
+      const v = FF.view(),
+        P = FF.p();
+      let y = v.top + (v.ground - v.top) * yOf.share;
+      if (yOf.blessingNear != null) {
+        // The height of the blessing nearest `blessingNear` metres: the line that is drawn there.
+        const b = FF.items()
+          .filter((it) => it.k === 'b')
+          .sort((p, q) => Math.abs(p.x / 8 - yOf.blessingNear) - Math.abs(q.x / 8 - yOf.blessingNear))[0];
+        y = b.y;
+      }
+      FF.jump(from * 8, y);
+      const hits = [];
+      for (let i = 0; i < 2000 && P.x < to * 8 && FF.st() === 'fly'; i++) {
+        P.y = y;
+        P.vy = 0;
+        P.fuel = P.fuelMax;
+        FF.tick(1);
+        if (P.hp < P.hpMax) {
+          hits.push(P.last);
+          P.hp = P.hpMax;
+          P.inv = 0;
+          P.stun = 0;
+        }
+      }
+      window.show('title');
+      return hits;
+    },
+    [ch, from, to, yOf],
+  );
+
+test('the line of blessings over every monkey is safe: no coconut is thrown along it', async ({ page }) => {
+  const game = await openGame(page);
+  for (let ch = 0; ch < 3; ch++) {
+    const L = await layout(page, ch, 'steady');
+    const rocks = L.haz.filter((h) => h.k === 'rock');
+    for (const rock of rocks) {
+      // From before the monkey wakes (175 m away) until well past it, at the height the
+      // blessings just before it are drawn at. Monkeys in a row are flown past as a row, so
+      // that each wakes when it would in play.
+      let from = rock.m;
+      for (const r of rocks) if (r.m <= from && from - r.m < 200) from = r.m;
+      for (const r of rocks.slice().reverse()) if (r.m <= from && from - r.m < 200) from = r.m;
+      const hits = await flyLevel(page, ch, from - 230, rock.m + 40, { blessingNear: rock.m - 50 });
+      expect(
+        hits.filter((k) => k === 'nut' || k === 'rock'),
+        `chapter ${ch + 1}, monkey at ${rock.m} m`,
+      ).toEqual([]);
+    }
+  }
+  await game.expectHealthy();
+});
+
+test('the fruit bird: the way under it is safe, and its fruit hurts higher up', async ({ page }) => {
+  const game = await openGame(page);
+  const L = await layout(page, 0, 'steady'),
+    bird = L.haz.find((h) => h.k === 'drop');
+  expect(bird).toBeTruthy();
+  const low = await flyLevel(page, 0, bird.m - 200, bird.m + 130, { share: 0.8 });
+  expect(low.filter((k) => k === 'fruit' || k === 'drop')).toEqual([]);
+  const mid = await flyLevel(page, 0, bird.m - 200, bird.m + 130, { share: 0.32 });
+  expect(mid).toContain('fruit');
+  await game.expectHealthy();
+});
+
+test('every curtain of winged serpents leaves one window, and a row of blessings runs through it', async ({
+  page,
+}) => {
+  const game = await openGame(page);
+  for (const diff of ['steady', 'brave']) {
+    const r = await page.evaluate((diff) => {
+      const FF = window.FF;
+      window.setDifficulty(diff);
+      window.startLevel(0, 2);
+      FF.tick(2);
+      const v = FF.view(),
+        wings = FF.items().filter((it) => it.k === 'wing' && !it.nest && !it.rx),
+        out = [];
+      for (const x of [...new Set(wings.map((w) => w.x0))]) {
+        const col = wings.filter((w) => w.x0 === x).sort((a, b) => a.y0 - b.y0);
+        if (col.length < 3) continue; // (a serpent of a line)
+        const edges = [v.top, ...col.map((w) => w.y0), v.ground];
+        let gap = 0,
+          mid = 0,
+          wide = 0;
+        for (let i = 1; i < edges.length; i++) {
+          const g = edges[i] - edges[i - 1];
+          if (g > 200) wide++;
+          if (g > gap) {
+            gap = g;
+            mid = (edges[i] + edges[i - 1]) / 2;
+          }
+        }
+        const led = FF.items().some(
+          (it) => it.k === 'b' && Math.abs(it.x - x) < 400 && Math.abs(it.y - mid) < 40,
+        );
+        out.push({ m: Math.round(x / 8), gap: Math.round(gap), wide, led });
+      }
+      window.show('title');
+      return out;
+    }, diff);
+    expect(r.length, `${diff}: curtains`).toBeGreaterThanOrEqual(4);
+    for (const c of r) {
+      expect(c.wide, `${diff}: curtain at ${c.m} m has one window`).toBe(1);
+      // (narrower on the hard level, never narrower than the plane can thread)
+      expect(c.gap).toBeGreaterThanOrEqual(diff === 'brave' ? 250 : 290);
+      expect(c.led, `${diff}: curtain at ${c.m} m has blessings through its window`).toBe(true);
+    }
+  }
   await game.expectHealthy();
 });

@@ -823,7 +823,7 @@ export const ROCK_SEAT = 118 * MONKEY;
 export function rockNuts(it) {
   if (!it.go) return [];
   const out = [],
-    since = game.t - it.go - 15,
+    since = game.t - it.go - 15 - (it.wait || 0),
     every = it.every || NUT_EVERY,
     last = Math.floor(since / every),
     hx = it.x - 46 * MONKEY,

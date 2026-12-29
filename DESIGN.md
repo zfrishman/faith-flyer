@@ -138,6 +138,10 @@ height on every tablet from 960 x 600 to 1366 x 1024. `tests/tablet-sizes.spec.m
 
 ## 6. Stories
 
+> Since 29 Dec 2026 a story is told in chapters: see **Chapters** at the end of this file. Where
+> that section and this one differ (stars per chapter, what wins a story plane, how serpent
+> sizes are set), that section is the rule.
+
 - Stories 1 to 6: any plane. Stories 7 to 9: tier 2. Story 10: tier 3. Tier 4 is never
   asked for.
 - Three stars each: reach the gate; gather 60% of the blessings; find the three treasure
@@ -346,3 +350,84 @@ shoulders above the rim. The children are data (data/pilots.js: skin, hair, hair
 drawn by render/pilot.js, so they are the same size in every plane and adding one is adding a
 line. There are six, deliberately not alike; the choice is made in the Workshop's Planes tab and
 saved as `G.pilot`. They are drawn in code for now; painted children can replace them later.
+
+### Chapters (29 Dec 2026)
+
+Set by Daniel: each story is told in **three chapters**, each a flight of its own. Each one is a
+little harder than the one before and brings in more; the third is the longest and the hardest
+and ends the story. A player must not see the whole journey from the start: the map is uncovered
+as they go. Eden is built this way first, and is the pattern for the rest. Noah and stories 3 to
+10 are still one flight each until they are rebuilt.
+
+**How it works**
+
+- A story's record lists `chapters` (data/levels.js): each has a name, a length, two of the
+  story's four paintings as its scenes, a mission and hints. `game.ch` is the chapter in flight.
+- Stars, the sticker and the best score are kept for each chapter (`G.rate["eden.2"]`), three
+  stars a chapter, nine a story.
+- A chapter's gate opens the next chapter and offers it at once ("Chapter 2: ... ▶"). Only the
+  gate of the last chapter finishes the story, shows its ending and opens the next story.
+- A story's plane is won when everything in the story is won: in every chapter the three stars
+  and the sticker, each on either level of difficulty.
+
+**The map** shows only the stories reached so far, and one cloud with a question mark for the
+next. Nothing says what it is or how many more there are. A story in chapters shows a pip for
+each chapter under its picture.
+
+**The page before a flight** has a row for each chapter (a lock on one not yet opened). The
+switch for the level of difficulty stands in the left column over Fly!, and the table shows
+what is won on the chosen level. Every button is at least 40 px tall on every screen; at
+915 x 330 nothing scrolls.
+
+**Rules every chapter keeps** (the design principles for laying out a level)
+
+| Rule                | What it says                                                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Length              | chapter 1 about 2,800 m (33 s), chapter 2 about 3,200 m (38 s), chapter 3 about 4,200 m (50 s)                                                                      |
+| New things          | each chapter brings in one or two new hazards, met alone first, then with what came before                                                                          |
+| Opening             | no hazard in the first 300 m, and nothing low to collect while the plane is still on its launch arc                                                                 |
+| Spacing             | on Normal, 140 m or more between two hazards, unless they are one idea (a waterfall and its wall, a serpent and its brood)                                          |
+| What a plane can do | the starter plane rises 30% of the sky in about 43 m and drops it in about 80 m. No move asked on Normal needs more than that with 50 m to spare                    |
+| One way through     | where a hazard leaves one way through, a row of blessings runs along it, and that row is safe: nothing is ever thrown or flown along it                             |
+| No clashes          | two rows of blessings never ask for two heights at the same place, and none stands inside a waterfall or a lifting wind: the sticker must be possible in one flight |
+| Fruit               | one healing fruit in chapters 1 and 2, two in chapter 3, each before the hardest stretch                                                                            |
+| Chests              | three a chapter, each beside one of that chapter's hazards and off the line of blessings; every one checked with `npm run chests` (never 0%)                        |
+| Ending              | the last 140 m before the gate are open sky; chapter 3 ends with the story's finale                                                                                 |
+| Hard                | the same layout with more hazards and narrower gaps; never a faster plane                                                                                           |
+
+**Eden, as built** (flight/eden-level.js: every hazard is a row in a table, in metres)
+
+| Chapter                    | New                                                     | Also                                       |
+| -------------------------- | ------------------------------------------------------- | ------------------------------------------ |
+| 1 Morning in the Garden    | growing grass, bees, waterfall, the fruit bird, monkeys |                                            |
+| 2 The Serpent in the Trees | tree serpent, rearing serpent, three winds              | bees, grass, waterfall, a monkey           |
+| 3 Leaving the Garden       | winged serpents in formations                           | tree and rearing serpents; then the finale |
+
+- **The fruit bird** (a toucan, so it is not taken for the parrots in the painting) flies ahead
+  of the plane, slower than it, letting fruit fall. The fruit dropped first has fallen far by
+  the time the plane arrives and the last is still high: the way is under the bird.
+- **Winged serpents** are small and come in formations that leave one way through: a _curtain_
+  (one above another, with one window that rides up and down), a _line_ (a row that ripples), a
+  _wheel_ (a turning ring; the second chest is in its middle), and a _brood_ (they wait in a
+  tree and fly out as its serpent comes down, leaving a way under its chin). Windows are 300
+  units on Normal and 260 on Hard.
+- The finale is the one Eden had: waterfall and wall, three winds, three monkeys, the stairs.
+- Serpent sizes are now set by hand in the tables, not worked out from the gaps.
+- A monkey on a low rock waits before its first throw. Thrown at once, its high lob topped out
+  exactly on the line of blessings over it as the plane arrived, so the safe line was always
+  hit. (This was true of the old finale too.)
+
+**Measured** (29 Dec 2026, tablet; pressure = bars an average test pilot loses / bars the plane has)
+
+| Chapter | Normal, bare plane | Normal, tier 1 | Hard, bare plane | Hard, tier 1 |
+| ------- | ------------------ | -------------- | ---------------- | ------------ |
+| 1       | 0.33               | 0.22           | 2.00             | 0.33         |
+| 2       | 0.17               | 0.00           | 0.33             | 0.00         |
+| 3       | 0.00               | 0.00           | 1.33             | 0.17         |
+
+The test pilots see every moving hazard exactly and react at once, so they fly chapters 2 and 3
+almost clean. Those numbers say the chapters are fair (nothing is unavoidable); they do not say
+the chapters are easy, and a child will lose more to the serpents' surprises and the moving
+windows than these pilots do. How hard chapters 2 and 3 really are is to be judged by play.
+Every chest can be fetched (the hardest: about 2% to 8% of simple routes) and every blessing can
+be collected in one flight, on both levels, tablet and phone.

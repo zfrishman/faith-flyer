@@ -64,7 +64,7 @@ function planeTile(p, i) {
     if (!own && i > SHOP_LAST) {
       // A story plane is won, not bought: say how.
       const L = LEVELS.find((x) => x.key === p.story);
-      const how = L ? `Win 3 stars in ${L.n}` : `Win ${CHARIOT_STARS} stars (you have ${totalStars()})`;
+      const how = L ? `Win everything in ${L.n}` : `Win ${CHARIOT_STARS} stars (you have ${totalStars()})`;
       return `<button type="button" class="era lock prize" onclick="pickPlane(${i})" aria-label="${p.name}. ${how}."><img src="${planePic(p)}" alt=""><b>${p.name}</b><span class="howto">⭐ ${how}</span></button>`;
     }
     if (!own)

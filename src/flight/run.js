@@ -4,14 +4,14 @@ import { game } from '../core/state.js';
 import { $, bandY, flightTop, vScale, worldW } from '../core/view.js';
 import { GY } from '../data/constants.js';
 import { floorY, overWater, surfaceY } from './floor.js';
-import { LAST_LEVEL, LEVELS, finishM, levelM, tierNeeded } from '../data/levels.js';
+import { LAST_LEVEL, LEVELS, finishM, levelM, tierNeeded, useChapter } from '../data/levels.js';
 import { paintIco } from '../render/item-icons.js';
 import { itemById } from '../data/items.js';
 import { ALL_T, AREAS } from '../data/collections.js';
 import { PCOST, PLANES, SHOP_LAST, TRACKS, costOf, tierCap, tierOf, tierPlane } from '../data/planes.js';
 import { buyPlane, buyUp } from '../ui/shop.js';
 import { STORIES } from '../data/stories.js';
-import { BLESS_SHARE, G, planeFits, save } from '../core/save.js';
+import { BLESS_SHARE, G, bestDistance, openChapter, planeFits, recordDistance, save } from '../core/save.js';
 import { SFX, ac, tone } from '../core/audio.js';
 import { blessingValue, ensureWorld, metersOf } from './world.js';
 import { gameUnlocked } from './collectibles.js';
@@ -38,14 +38,20 @@ import { maybeGrabTip } from '../render/launch.js';
 import { planeHalfLength } from '../render/plane.js';
 import { openFlightMenu } from '../ui/flight-menu.js';
 import { menuBar } from '../ui/menu-nav.js';
-export function startLevel(i) {
+/**
+ * Starts a flight of story `i`. `ch` is the chapter (0 for the first); left out, it is the
+ * newest chapter of that story the player has opened.
+ */
+export function startLevel(i, ch) {
   if (i > G.open || i > LAST_LEVEL) return;
+  const c = ch == null ? openChapter(i) : ch | 0;
+  if (c < 0 || c > openChapter(i)) return;
   // The later stories ask for a stronger plane (data/levels.js).
   if (!planeFits(i)) {
     toast(`${LEVELS[i].n} needs a stronger plane: the ${PLANES[tierPlane(tierNeeded(i))].name}`, 2600);
     return;
   }
-  game.cur = i;
+  useChapter(i, c);
   startRun();
 }
 export function startRun() {
@@ -102,7 +108,7 @@ export function startRun() {
   game.blessStar = 0;
   // Counted so that each flight shows a different handful of the story's treasures.
   G.flights = (G.flights || 0) + 1;
-  game.runBest = G.lb[game.cur] || 0;
+  game.runBest = bestDistance(game.cur, game.ch);
   game.passed = 0;
   game.runAreas = [LEVELS[game.cur].n];
   game.runStories = [];
@@ -866,8 +872,7 @@ function endRun() {
     if (!G.up.armor) gift = Math.max(0, costOf('armor', 0) - G.b);
     G.b += gift;
   }
-  const rec = m > (G.lb[game.cur] || 0);
-  if (rec) G.lb[game.cur] = m;
+  const rec = recordDistance(game.cur, game.ch, m);
   if (m > G.best) G.best = m;
   save();
   report = { m, distB, rec, gift, earned: game.runB, glided: game.P.fuel > 0 && game.P.hp > 0 };

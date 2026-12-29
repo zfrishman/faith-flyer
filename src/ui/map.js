@@ -1,15 +1,28 @@
-// The journey map, which is also the home screen: a winding path of ten picture stops, one per
-// story, in play order, under a small banner and above three doors (Workshop, Collection, Games).
+// The journey map, which is also the home screen: a winding path of ten stops, one per story, in
+// play order. A story is only shown once the player has reached it: the ones still to come are
+// clouds, so the map is uncovered as the journey goes on. It sits under a small banner and above three doors (Workshop, Collection, Games).
 // Each stop is built from its level record; the layout (two rows on a tablet, one sideways-
 // scrolling row on a phone) is all in css/map.css. This file only builds the stops, draws the
 // trail through wherever the CSS put them, brings the stop to play next into view, and flies
 // the plane along the trail to a story that has just been opened.
 import { game } from '../core/state.js';
 import { $ } from '../core/view.js';
-import { LEVELS, lengthOf, tierNeeded } from '../data/levels.js';
+import { LEVELS, chaptersOf, tierNeeded } from '../data/levels.js';
 import { PLANES, tierPlane, planePic } from '../data/planes.js';
 import { CHEST_SVG, GAMES_SVG, TOOL_SVG } from './svg.js';
-import { G, bestMedal, bestScore, chosenDifficulty, planeFits, starBits, totalStars } from '../core/save.js';
+import {
+  G,
+  bestMedal,
+  bestScore,
+  bestStars,
+  chapterDone,
+  chosenDifficulty,
+  maxStars,
+  openChapter,
+  planeFits,
+  starBits,
+  totalStars,
+} from '../core/save.js';
 import { SFX } from '../core/audio.js';
 import { show, toast } from './hud.js';
 import { openCol } from './collection.js';
@@ -28,7 +41,25 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 /** True once story `i` has been flown to its finish. */
 function storyDone(i) {
-  return i < G.open || (G.lb[i] || 0) >= lengthOf(i) || (G.stories || []).includes(LEVELS[i].key);
+  return i < G.open || (G.stories || []).includes(LEVELS[i].key);
+}
+
+/** A cloud, for a story not yet reached. */
+const CLOUD =
+  '<svg class="mapcloud" viewBox="0 0 64 44" aria-hidden="true"><path d="M17 40a13 13 0 0 1-2-25.8A17 17 0 0 1 47.6 11 14.5 14.5 0 0 1 49 40z"/></svg>';
+
+/**
+ * A story told in chapters shows one pip for each: gold once that chapter's gate has been
+ * reached, a ring for the one to fly next, pale for those still closed.
+ */
+function chapterPips(i) {
+  const n = chaptersOf(i),
+    open = openChapter(i);
+  if (n < 2) return '';
+  let html = '';
+  for (let c = 0; c < n; c++)
+    html += `<i class="${chapterDone(i, c) ? 'done' : c === open ? 'now' : ''}"></i>`;
+  return `<span class="stopchaps" aria-hidden="true">${html}</span>`;
 }
 
 /** The level the big Play button starts: the newest story the player has opened. */
@@ -41,16 +72,25 @@ function nextLevel() {
  * difficulty's metal, and the best score.
  */
 function starsLine(i) {
+  const d = chosenDifficulty(),
+    n = chaptersOf(i);
+  if (n > 1) {
+    // A story in chapters: its pips, and its stars out of three a chapter.
+    const have = bestStars(i);
+    return {
+      html: `${chapterPips(i)}<span class="stopsum">${STAR}<b>${have}</b> of ${maxStars(i)}</span>`,
+      text: `${have} of ${maxStars(i)} stars`,
+    };
+  }
   const bits = starBits(i),
-    d = chosenDifficulty(),
-    n = [1, 2, 4].filter((b) => bits & b).length,
+    got = [1, 2, 4].filter((b) => bits & b).length,
     best = bestScore(i);
   return {
     html:
       `<span class="stopstars medal${d.medal}">` +
       [1, 2, 4].map((b) => `<i class="${bits & b ? 'on' : ''}">${STAR}</i>`).join('') +
       `</span>${bits & 8 ? '<span class="stopsticker" data-sticker="on">🏅</span>' : ''}${best ? `<span class="stopbest">Best ${best} ✨</span>` : ''}`,
-    text: `${n} of 3 stars on ${d.name}${bits & 8 ? ', every blessing found' : ''}${best ? `, best score ${best}` : ''}`,
+    text: `${got} of 3 stars on ${d.name}${bits & 8 ? ', every blessing found' : ''}${best ? `, best score ${best}` : ''}`,
   };
 }
 
@@ -66,14 +106,22 @@ function stopHtml(L, i, next, cols) {
   const col = row % 2 ? cols - (i % cols) : (i % cols) + 1;
   let info, label;
   if (locked) {
-    info = `<span class="stopinfo">Finish ${esc(LEVELS[i - 1].n)}</span>`;
-    label = `${L.n}. Finish ${LEVELS[i - 1].n} to open it.`;
+    // Not reached yet: a cloud. The very next one wears a question mark; what it is stays a surprise.
+    const near = i === (G.open | 0) + 1;
+    return (
+      `<div class="mapstop fog${near ? ' near' : ''}" style="--i:${i + 1};--r:${row + 1};--c:${col};--z:${col % 2}">` +
+      `<button type="button" class="mapnode" data-level="${i}" aria-disabled="true" aria-label="A story still hidden. Finish ${esc(LEVELS[G.open | 0].n)} to find it.">` +
+      `<span class="stoppic">${CLOUD}${near ? '<b class="stopq">?</b>' : ''}</span>` +
+      `<span class="stopname">${near ? '? ? ?' : ''}</span><span class="stopinfo"></span></button></div>`
+    );
   } else if (short) {
     info = `<span class="stopinfo stopneed"><img alt="" src="${planePic(need)}">Needs the ${esc(need.name)}</span>`;
     label = `${L.n}. Needs a stronger plane: the ${need.name}.`;
   } else if (state === 'next' || state === 'open') {
-    info = `<span class="stopinfo stopgo">${PLAY}Play</span>`;
-    label = `Play ${L.n}`;
+    const chaps = chaptersOf(i),
+      at = openChapter(i);
+    info = `<span class="stopinfo stopgo">${PLAY}Play</span>${chaps > 1 ? `<span class="stopinfo">${chapterPips(i)}</span>` : ''}`;
+    label = chaps > 1 ? `Play ${L.n}, chapter ${at + 1} of ${chaps}` : `Play ${L.n}`;
   } else {
     const s = starsLine(i);
     info = `<span class="stopinfo">${s.html}</span>`;
@@ -118,6 +166,7 @@ function trailPoints() {
     at = [];
   way.querySelectorAll('.stoppic').forEach((pic) => {
     const r = pic.getBoundingClientRect();
+    if (!r.width) return; // (a story not on the map yet)
     const p = { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top };
     const q = pts[pts.length - 1];
     // Where the path turns back on itself (two stops one above the other), swing out wide.
@@ -137,10 +186,12 @@ function drawTrail() {
   const t = trailPoints();
   const svg = t && t.way.querySelector('.maptrail');
   if (!svg || t.pts.length < 2) return;
-  const reach = t.at[Math.min(t.at.length - 1, G.open | 0)] || 0;
+  const reach = t.at[Math.min(t.at.length - 1, G.open | 0)] || 0,
+    // The trail is drawn as far as the first cloud, and no farther.
+    seen = t.at[Math.min(t.at.length - 1, (G.open | 0) + 1)] || 0;
   svg.setAttribute('width', t.box.width);
   svg.setAttribute('height', t.box.height);
-  const all = smoothPath(t.pts, t.pts.length - 1);
+  const all = smoothPath(t.pts, seen);
   svg.innerHTML =
     `<path class="trailbed" d="${all}"/><path class="traildots" d="${all}"/>` +
     (reach > 0 ? `<path class="traildone" d="${smoothPath(t.pts, reach)}"/>` : '');
@@ -226,9 +277,9 @@ function onMapTap(e) {
       stop.classList.add('nope');
       return;
     }
-    // A place still to come: say what opens it, and give the stop a little shake.
+    // A place still to come: say what uncovers it (not what it is), and give the stop a little shake.
     SFX.click();
-    toast(`Finish ${LEVELS[i - 1].n} to open ${LEVELS[i].n}`, 2400);
+    toast(`Finish ${LEVELS[G.open | 0].n} to see what comes next`, 2400);
     stop.classList.remove('nope');
     void stop.offsetWidth;
     stop.classList.add('nope');
@@ -276,11 +327,9 @@ export function paintMap() {
   const plane = planePic(PLANES[G.fly | 0] || PLANES[0]);
   if (!$('homeplane').src.endsWith(plane)) $('homeplane').src = plane;
   $('homebless').textContent = G.b | 0;
-  $('homestories').innerHTML = `${STAR}<b>${totalStars()}</b> of ${LEVELS.length * 3}<span> stars</span>`;
-  $('homestories').setAttribute(
-    'aria-label',
-    `${totalStars()} of ${LEVELS.length * 3} stars; ${finished} of ${LEVELS.length} stories finished`,
-  );
+  // (how many stars there are in all is not said: it would give away how far the journey goes)
+  $('homestories').innerHTML = `${STAR}<b>${totalStars()}</b><span> stars</span>`;
+  $('homestories').setAttribute('aria-label', `${totalStars()} stars; ${finished} stories finished`);
   $('mapbody').innerHTML =
     `<div class="maptrack"><div class="mapway" style="--cols:${cols};--n:${LEVELS.length}"><svg class="maptrail" aria-hidden="true"></svg>` +
     LEVELS.map((L, i) => stopHtml(L, i, next, cols)).join('') +

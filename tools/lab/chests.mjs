@@ -7,7 +7,9 @@
 // a third or more is easy. Usage: npm run chests [level]
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
-const level = +(process.argv[2] || 1) - 1;
+const level = +(process.argv[2] || 1) - 1,
+  // CH=2 in the environment flies the second chapter of a story told in chapters.
+  chapter = +(process.env.CH || 1) - 1;
 const port = process.env.PORT || 4517;
 const srv = spawn('node', ['tools/serve.mjs'], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 700));
@@ -38,57 +40,60 @@ for (const [screen, w, h] of [
     );
     await p.goto(`http://localhost:${port}/?nosw&playtest`);
     await p.waitForFunction(() => window.FF);
-    const rows = await p.evaluate((level) => {
-      const F = window.FF;
-      const start = () => {
-        window.startLevel(level);
-        F.launch(-150, 80);
-        F.tick(20);
-      };
-      start();
-      const v = F.view(),
-        span = v.ground - v.top,
-        heights = [0.1, 0.3, 0.5, 0.7, 0.88].map((s) => v.top + span * s);
-      const chests = F.items()
-        .filter((i) => i.k === 'gem')
-        .map((g) => ({ n: g.n, x: g.x, y: g.y }));
-      return chests.map((ch) => {
-        let tried = 0,
-          won = 0,
-          first = null;
-        for (const yIn of heights)
-          for (const turn of [1000, 750, 520, 340, 180])
-            for (const leave of [-80, 0, 80, 180])
-              for (const yOut of heights) {
-                start();
-                const P = F.p(),
-                  gem = F.items().find((i) => i.k === 'gem' && i.n === ch.n);
-                F.jump(ch.x - 1700, yIn);
-                P.inv = 0;
-                P.vy = 0;
-                P.hp = P.hpMax;
-                P.fuel = P.fuelMax;
-                const hp = P.hp;
-                for (let i = 0; i < 600 && P.x < ch.x + 1100 && F.st() === 'fly'; i++) {
-                  const want = P.x < ch.x - turn ? yIn : P.x < ch.x + leave && !gem.got ? ch.y : yOut;
-                  F.hold(P.y > want + 10);
-                  F.tick(1);
-                }
-                tried++;
-                if (gem.got && P.hp === hp) {
-                  won++;
-                  first ??= `in at ${Math.round(((yIn - v.top) / span) * 100)}% down, turn ${turn} before`;
-                }
-              }
-        return {
-          n: ch.n + 1,
-          m: Math.round(ch.x / 8),
-          down: Math.round(((ch.y - v.top) / span) * 100),
-          share: (won / tried) * 100,
-          first,
+    const rows = await p.evaluate(
+      ([level, chapter]) => {
+        const F = window.FF;
+        const start = () => {
+          window.startLevel(level, chapter);
+          F.launch(-150, 80);
+          F.tick(20);
         };
-      });
-    }, level);
+        start();
+        const v = F.view(),
+          span = v.ground - v.top,
+          heights = [0.1, 0.3, 0.5, 0.7, 0.88].map((s) => v.top + span * s);
+        const chests = F.items()
+          .filter((i) => i.k === 'gem')
+          .map((g) => ({ n: g.n, x: g.x, y: g.y }));
+        return chests.map((ch) => {
+          let tried = 0,
+            won = 0,
+            first = null;
+          for (const yIn of heights)
+            for (const turn of [1000, 750, 520, 340, 180])
+              for (const leave of [-80, 0, 80, 180])
+                for (const yOut of heights) {
+                  start();
+                  const P = F.p(),
+                    gem = F.items().find((i) => i.k === 'gem' && i.n === ch.n);
+                  F.jump(ch.x - 1700, yIn);
+                  P.inv = 0;
+                  P.vy = 0;
+                  P.hp = P.hpMax;
+                  P.fuel = P.fuelMax;
+                  const hp = P.hp;
+                  for (let i = 0; i < 600 && P.x < ch.x + 1100 && F.st() === 'fly'; i++) {
+                    const want = P.x < ch.x - turn ? yIn : P.x < ch.x + leave && !gem.got ? ch.y : yOut;
+                    F.hold(P.y > want + 10);
+                    F.tick(1);
+                  }
+                  tried++;
+                  if (gem.got && P.hp === hp) {
+                    won++;
+                    first ??= `in at ${Math.round(((yIn - v.top) / span) * 100)}% down, turn ${turn} before`;
+                  }
+                }
+          return {
+            n: ch.n + 1,
+            m: Math.round(ch.x / 8),
+            down: Math.round(((ch.y - v.top) / span) * 100),
+            share: (won / tried) * 100,
+            first,
+          };
+        });
+      },
+      [level, chapter],
+    );
     for (const r of rows) {
       if (!r.share) bad++;
       console.log(

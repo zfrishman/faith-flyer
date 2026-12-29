@@ -74,6 +74,17 @@ import {
   drawStormCloud,
   sharkBody,
 } from '../render/noah-hazards.js';
+import {
+  BIRD,
+  BIRD_BODY,
+  FRUIT_R,
+  WING_BODY,
+  birdAt,
+  birdFruit,
+  drawBird,
+  drawWing,
+  wingAt,
+} from '../render/eden-flyers.js';
 import { drawFinMark } from '../render/launch.js';
 import { drawMark } from '../render/backdrop.js';
 import { cycMode, stormMode } from './run.js';
@@ -226,6 +237,44 @@ export const THINGS = {
       if (Math.abs(P.x - it.x) < 124 && P.y > GY - it.h + ROCK_SEAT) return 'rock';
       if (Math.abs(P.x - it.x + 16) < 84 && P.y > GY - it.h + 30) return 'rock';
       for (const nut of rockNuts(it)) if (Math.hypot(nut.x - P.x, nut.y - P.y) < NUT_R + 4) return 'nut';
+    },
+  },
+  // The fruit bird: it waits where it was put, sets off ahead of the plane as the plane
+  // comes near, and lets fruit fall as it flies. The plane catches it up, so the fruit
+  // dropped first has fallen far and the last is still high. Fly under it.
+  drop: {
+    bad: true,
+    mark: false,
+    warn: false,
+    still: true,
+    spot: (it) => ({ ...birdAt(it), r: 80 }),
+    draw: drawBird,
+    near(it, P) {
+      if (!it.go && it.x0 - P.x < BIRD.wake) it.go = game.t;
+      // (it is drawn, and cleared away, by where it is now)
+      it.x = birdAt(it).x;
+    },
+    touch(it, P) {
+      const b = birdAt(it);
+      if (!b.gone && Math.abs(P.x - b.x) < BIRD_BODY.rx && Math.abs(P.y - b.y) < BIRD_BODY.ry) return 'drop';
+      for (const f of birdFruit(it))
+        if (f.splat == null && Math.hypot(f.x - P.x, f.y - P.y) < FRUIT_R + 4) return 'fruit';
+    },
+  },
+  // A winged serpent, one of a formation (flight/eden-level.js): small, and solid once it
+  // is out of the leaves.
+  wing: {
+    bad: true,
+    mark: false,
+    warn: false,
+    still: true,
+    spot: (it) => ({ x: it.x0, y: it.y0, r: 40 }),
+    draw: drawWing,
+    touch(it, P) {
+      const w = wingAt(it);
+      return (
+        w.out > 0.6 && Math.abs(P.x - w.x) < WING_BODY.rx && Math.abs(P.y - w.y) < WING_BODY.ry && 'wing'
+      );
     },
   },
   bird: flyer(30),

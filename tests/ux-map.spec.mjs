@@ -1,8 +1,10 @@
-// The journey map is the home screen: a banner, ten picture stops, and three doors (Workshop,
-// Collection, Games). These tests hold the promises it makes to a child holding a tablet or a
-// phone sideways: the game opens on it, the stop to play next is in view and starts the story,
-// nothing needs up-and-down scrolling, the doors are always there, every button is big enough
-// for a finger, locked places say what opens them, and after a finish the plane flies on.
+// The journey map is the home screen: a banner, ten stops, and three doors (Workshop,
+// Collection, Games). A story is a picture once the player has reached it; the next one is a
+// cloud with a question mark, and the ones beyond are not shown at all. These tests hold the
+// promises the map makes to a child holding a tablet or a phone sideways: the game opens on
+// it, the stop to play next is in view and starts the story, nothing needs up-and-down
+// scrolling, the doors are always there, every button is big enough for a finger, a cloud
+// says what uncovers it, and after a finish the plane flies on.
 import { test, expect } from '@playwright/test';
 
 const BASE = { hint: true, fuelTip: true, grabTip: true, holdTip: true, muted: true, eco: 2 };
@@ -21,6 +23,18 @@ const SAVES = {
     stories: ['eden', 'noah', 'abraham', 'joseph', 'redsea', 'jericho', 'david', 'daniel', 'jonah', 'beth'],
   },
 };
+const LEVEL_NAMES = [
+  'Garden of Eden',
+  "Noah's Ark",
+  'Abraham',
+  'Joseph',
+  'Red Sea',
+  'Jericho',
+  'David & Goliath',
+  'Daniel',
+  'Jonah',
+  'Bethlehem',
+];
 const SIZES = [
   ['tablet', 1180, 820],
   ['small tablet', 1024, 768],
@@ -63,9 +77,12 @@ for (const [sizeName, width, height] of SIZES) {
         };
         const track = document.querySelector('#map .maptrack');
         const card = document.querySelector('#mapc');
-        const stops = [...document.querySelectorAll('#map .mapstop')];
+        const every = [...document.querySelectorAll('#map .mapstop')];
+        // (stories beyond the next one are in the page but not shown)
+        const shown = (el) => el.getBoundingClientRect().width > 0;
+        const stops = every.filter(shown);
         const here = document.querySelector('#map .mapstop.next') || stops[stops.length - 1];
-        const taps = [...document.querySelectorAll('#map button')].map((b) => {
+        const taps = [...document.querySelectorAll('#map button')].filter(shown).map((b) => {
           const r = b.getBoundingClientRect();
           return {
             t: b.textContent.trim(),
@@ -91,7 +108,9 @@ for (const [sizeName, width, height] of SIZES) {
         for (let n; (n = walk.nextNode());)
           if (n.textContent.trim()) texts.push(parseFloat(getComputedStyle(n.parentElement).fontSize));
         return {
-          stops: stops.length,
+          stops: every.length,
+          shown: stops.length,
+          clouds: stops.filter((s) => s.classList.contains('fog')).length,
           upDown: Math.max(track.scrollHeight - track.clientHeight, card.scrollHeight - card.clientHeight),
           sideways: track.scrollWidth - track.clientWidth,
           // nothing in the journey is cut off at the bottom of its strip
@@ -116,6 +135,9 @@ for (const [sizeName, width, height] of SIZES) {
         };
       });
       expect(m.stops).toBe(10);
+      // Every story reached, and one cloud for the story after them.
+      expect(m.shown).toBe(Math.min(10, save.open + 2));
+      expect(m.clouds).toBe(save.open < 9 ? 1 : 0);
       expect(m.upDown).toBe(0);
       expect(m.cut).toBe(0);
       expect(m.hereInView).toBe(true);
@@ -153,39 +175,132 @@ test('the stop to play next says Play and starts its story', async ({ page }) =>
 });
 
 test('finished stops show their stars and best score, and can be played again', async ({ page }) => {
-  // Eden has all three stars on Steady and a best score; the others only their finish.
+  // Noah has all three stars on Steady and a best score; Eden, told in three chapters, has
+  // 3 + 1 + 2 stars (each chapter at its best difficulty); the others have nothing.
   await openMapWith(page, {
     ...SAVES['mid-game'],
-    rate: { eden: { steady: 7, brave: 1 } },
-    hi: { eden: 140 },
+    rate: {
+      eden: { steady: 7, brave: 1 },
+      'eden.2': { steady: 1 },
+      'eden.3': { steady: 1, brave: 3 },
+      noah: { steady: 7, brave: 1 },
+    },
+    hi: { noah: 140 },
   });
   const done = page.locator('#map .mapstop.done');
   await expect(done).toHaveCount(4);
-  await expect(done.first().locator('.stopstars i')).toHaveCount(3);
-  await expect(done.first().locator('.stopstars i.on')).toHaveCount(3);
-  await expect(done.first().locator('.stopbest')).toHaveText('Best 140 ✨');
-  await expect(done.nth(1).locator('.stopstars i.on')).toHaveCount(0);
-  await expect(page.locator('#map .mapprog')).toHaveText('3 of 30 stars');
-  // The stars shown are the chosen difficulty's: on Brave, Eden has only the gate.
+  const eden = done.first(),
+    noah = done.nth(1);
+  await expect(noah.locator('.stopstars i')).toHaveCount(3);
+  await expect(noah.locator('.stopstars i.on')).toHaveCount(3);
+  await expect(noah.locator('.stopbest')).toHaveText('Best 140 ✨');
+  await expect(done.nth(2).locator('.stopstars i.on')).toHaveCount(0);
+  // A story in chapters: a pip for each chapter, and its stars out of three a chapter.
+  await expect(eden.locator('.stopstars')).toHaveCount(0);
+  await expect(eden.locator('.stopchaps i')).toHaveCount(3);
+  await expect(eden.locator('.stopchaps i.done')).toHaveCount(3);
+  await expect(eden.locator('.stopsum')).toHaveText('6 of 9');
+  await expect(eden.locator('.mapnode')).toHaveAttribute('aria-label', /6 of 9 stars/);
+  // The banner counts the stars, and does not say how many there are in all.
+  await expect(page.locator('#map .mapprog')).toHaveText('9 stars');
+  // The stars shown are the chosen difficulty's: on Brave, Noah has only the gate.
   await page.locator('.diffsw [data-diff="brave"]').click();
-  await expect(done.first().locator('.stopstars.medal3 i.on')).toHaveCount(1);
+  await expect(noah.locator('.stopstars.medal3 i.on')).toHaveCount(1);
+  await expect(eden.locator('.stopsum')).toHaveText('6 of 9'); // (the best of either level)
   await page.locator('.diffsw [data-diff="steady"]').click();
-  await done.nth(1).locator('.mapnode').click();
+  await noah.locator('.mapnode').click();
   await page.locator('#briefgo').click(); // the story's page comes first
   expect(await page.evaluate(() => window.FF.view().level)).toBe(1);
 });
 
-test('a locked stop says what opens it and does not start', async ({ page }) => {
+test('a story in chapters shows which chapter is next while it is being played', async ({ page }) => {
+  // Eden's first chapter is done and the second is open.
+  await openMapWith(page, {
+    ...SAVES['a new player'],
+    chap: { eden: 1 },
+    rate: { eden: { steady: 3 } },
+  });
+  const eden = page.locator('#map .mapstop.next');
+  await expect(eden.locator('.stopname')).toHaveText('Garden of Eden');
+  await expect(eden.locator('.stopchaps i')).toHaveCount(3);
+  await expect(eden.locator('.stopchaps i').nth(0)).toHaveClass('done');
+  await expect(eden.locator('.stopchaps i').nth(1)).toHaveClass('now');
+  await expect(eden.locator('.stopchaps i').nth(2)).toHaveClass('');
+  await expect(eden.locator('.stopgo')).toHaveText('Play');
+  await expect(eden.locator('.mapnode')).toHaveAttribute('aria-label', 'Play Garden of Eden, chapter 2 of 3');
+  // Play leads to the story's page on that chapter, and Fly! flies it.
+  await eden.locator('.mapnode').click();
+  await expect(page.locator('#briefgo')).toHaveAttribute('data-chapter', '1');
+  await page.locator('#briefgo').click();
+  expect(
+    await page.evaluate(() => [window.FF.view().level, window.FF.game.ch, window.FF.view().len]),
+  ).toEqual([0, 1, 3200]);
+});
+
+test('a locked stop says what uncovers it and does not start', async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await openMapWith(page, SAVES['mid-game']);
-  const locked = page.locator('#map .mapstop.lock');
+  const locked = page.locator('#map .mapstop.fog');
   await expect(locked).toHaveCount(5);
-  await expect(locked.first().locator('.stopinfo')).toHaveText('Finish Red Sea');
+  const near = locked.first();
+  await expect(near).toHaveClass(/near/);
+  await expect(near.locator('.mapnode')).toHaveAttribute('aria-disabled', 'true');
+  await expect(near.locator('.mapnode')).toHaveAttribute('aria-label', /Finish Red Sea/);
   // The stop is marked aria-disabled, so the test has to insist; a finger just taps it.
-  await locked.first().locator('.mapnode').click({ force: true });
+  await near.locator('.mapnode').click({ force: true });
   await expect(page.locator('#map')).toHaveClass(/on/);
+  await expect(page.locator('#brief')).not.toHaveClass(/on/);
   expect(await page.evaluate(() => window.FF.st())).toBe('menu');
-  await expect(page.locator('#toast')).toHaveText('Finish Red Sea to open Jericho');
+  // It says what to finish, and does not give away what is waiting.
+  await expect(page.locator('#toast')).toHaveText('Finish Red Sea to see what comes next');
+  // Asking the game for a story not yet reached starts nothing either.
+  await page.evaluate(() => window.startLevel(5));
+  expect(await page.evaluate(() => [window.FF.st(), window.FF.view().level])).toEqual(['menu', 0]);
+});
+
+test('stories not yet reached are clouds with no name, and only the next one is shown', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  const problems = await openMapWith(page, SAVES['a new player']);
+  const names = LEVEL_NAMES.slice(1);
+  await expect(page.locator('#map .mapstop')).toHaveCount(10);
+  // The story being played is a picture with its name.
+  const eden = page.locator('#map .mapstop').first();
+  await expect(eden).not.toHaveClass(/fog/);
+  await expect(eden.locator('.stoppic > img:not(.stopplane)')).toHaveCount(1);
+  await expect(eden.locator('.stopname')).toHaveText('Garden of Eden');
+  // The other nine are clouds: no picture, no number, no name, and nothing to start.
+  const fog = page.locator('#map .mapstop.fog');
+  await expect(fog).toHaveCount(9);
+  await expect(fog.locator('.mapcloud')).toHaveCount(9);
+  await expect(fog.locator('img')).toHaveCount(0);
+  await expect(fog.locator('.stopnum')).toHaveCount(0);
+  await expect(fog.locator('.mapnode[aria-disabled="true"]')).toHaveCount(9);
+  // Only the next one can be seen: it wears a question mark where its name would be.
+  await expect(page.locator('#map .mapstop.fog.near')).toHaveCount(1);
+  await expect(fog.nth(0)).toHaveClass(/near/);
+  await expect(fog.nth(0)).toBeVisible();
+  await expect(fog.nth(0).locator('.stopq')).toHaveText('?');
+  await expect(fog.nth(0).locator('.stopname')).toHaveText('? ? ?');
+  for (let i = 1; i < 9; i++) await expect(fog.nth(i)).toBeHidden();
+  // No story still to come is named anywhere on the map, to the eye or to a screen reader.
+  const said = await page.evaluate(() => {
+    const map = document.querySelector('#map');
+    return map.textContent + [...map.querySelectorAll('[aria-label]')].map((e) => e.ariaLabel).join(' ');
+  });
+  for (const n of names) expect(said).not.toContain(n);
+  // The trail is drawn as far as the cloud and no farther: nothing leads off across the map.
+  const trail = await page.evaluate(() => {
+    const box = (el) => el.getBoundingClientRect();
+    const way = box(document.querySelector('#map .mapway')),
+      bed = box(document.querySelector('#map .trailbed')),
+      cloud = box(document.querySelector('#map .fog.near .stoppic'));
+    return { right: bed.right - way.left, cloud: cloud.right - way.left };
+  });
+  expect(trail.right).toBeLessThanOrEqual(trail.cloud + 2);
+  // Tapping the cloud says what uncovers it.
+  await fog.nth(0).locator('.mapnode').click({ force: true });
+  await expect(page.locator('#toast')).toHaveText('Finish Garden of Eden to see what comes next');
+  expect(problems).toEqual([]);
 });
 
 test('the game opens straight on the map, with its banner', async ({ page }) => {
@@ -194,7 +309,8 @@ test('the game opens straight on the map, with its banner', async ({ page }) => 
   await expect(page.locator('#map .maphead h1')).toHaveText('Faith Flyer');
   await expect(page.locator('#homeplane')).toHaveAttribute('src', 'art/plane-eden-2.webp');
   await expect(page.locator('#homebless')).toHaveText('180');
-  await expect(page.locator('#homestories')).toHaveText('4 of 30 stars');
+  await expect(page.locator('#homestories')).toHaveText('4 stars');
+  await expect(page.locator('#homestories')).toHaveAttribute('aria-label', '4 stars; 4 stories finished');
   // One Play on the whole screen, at the plane.
   await expect(page.locator('#map .stopgo')).toHaveCount(1);
   await expect(page.locator('#map .mapstop.next .stopplane')).toHaveCount(1);
@@ -273,16 +389,24 @@ test('anything that still asks for the old title card gets the map', async ({ pa
   await expect(page.locator('#map .mapstop.next .stopname')).toHaveText('Red Sea');
 });
 
-/** Flies level `n` straight to its gate and waits for the finish story card. */
-async function finishLevel(page, n) {
-  await page.evaluate((i) => {
-    window.startLevel(i);
-    window.FF.launch(-120, 80);
-    window.FF.tick(30);
-    window.FF.jump((window.FF.view().len - 125) * 8, 300);
-  }, n);
+/**
+ * Flies level `n` straight to its gate and waits for the card that follows. `ch` is the
+ * chapter; left out, it is the newest one the save has opened.
+ */
+async function finishLevel(page, n, ch) {
+  await page.evaluate(
+    ([i, c]) => {
+      window.startLevel(i, c ?? undefined);
+      window.FF.launch(-120, 80);
+      window.FF.tick(30);
+      window.FF.jump((window.FF.view().len - 125) * 8, 300);
+    },
+    [n, ch ?? null],
+  );
   await page.waitForFunction(() => window.FF.st() === 'win', null, { timeout: 30_000 });
 }
+/** A new player who has opened Eden's last chapter: its gate is the one that opens Noah's Ark. */
+const LAST_CHAPTER = { ...SAVES['a new player'], chap: { eden: 2 } };
 const planeX = (page) =>
   page.locator('#map .stopplane').evaluate((el) => {
     const r = el.getBoundingClientRect();
@@ -291,7 +415,7 @@ const planeX = (page) =>
 
 test('after a first finish the plane flies along the trail to the story it opened', async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
-  const problems = await openMapWith(page, SAVES['a new player']);
+  const problems = await openMapWith(page, LAST_CHAPTER);
   await finishLevel(page, 0);
   await expect(page.locator('#storyc button', { hasText: 'Fly Again' })).toBeVisible();
   // Stretch the journey so that a busy test machine cannot miss it.
@@ -302,7 +426,8 @@ test('after a first finish the plane flies along the trail to the story it opene
     };
   });
   const onward = page.locator('#storyc button.xl');
-  await expect(onward).toHaveText("Next stop: Noah's Ark");
+  // (the button does not give away what the next story is)
+  await expect(onward).toHaveText('On to the next story ▶');
   await onward.click();
   await expect(page.locator('#map')).toHaveClass(/on/);
   const next = page.locator('#map .mapstop.next');
@@ -332,7 +457,7 @@ test('after a first finish the plane flies along the trail to the story it opene
 
 test('with reduced motion the plane is simply at the next stop', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openMapWith(page, SAVES['a new player']);
+  await openMapWith(page, LAST_CHAPTER);
   await finishLevel(page, 0);
   await page.locator('#storyc button.xl').click();
   const next = page.locator('#map .mapstop.next');
@@ -357,7 +482,7 @@ test('finishing a story again leads back to the map with no journey, and Fly Aga
   await expect(page.locator('#map .arriving, #map .arrived')).toHaveCount(0);
 });
 
-test("a story's page comes before its flight: both levels of difficulty, what is won, what is next", async ({
+test("a story's page comes before its flight: a row for each chapter, both levels of difficulty, what is won, what is next", async ({
   page,
 }) => {
   const problems = [];
@@ -372,77 +497,98 @@ test("a story's page comes before its flight: both levels of difficulty, what is
           muted: true,
           eco: 2,
           diff: 'steady',
-          rate: { eden: { steady: 3, brave: 1 }, noah: { steady: 15 } },
+          rate: { eden: { steady: 3, brave: 1 }, 'eden.2': { steady: 1 }, noah: { steady: 15 } },
           hi: { eden: 412 },
         }),
       );
   });
   await page.goto('/?playtest&nosw');
   await page.waitForFunction(() => window.FF && window.FF.st);
-  const won = (mode) => page.locator(`#brief .brow[data-mode="${mode}"] .bslot.won`);
-  // Eden: gate and blessings won on Normal, only the gate on Hard.
+  const row = (c) => page.locator(`#brief .brow[data-chapter="${c}"]`);
+  const won = (c) => row(c).locator('.bslot.won');
+  const mode = (id) => page.locator(`#brief .bmodes .bmodeb[data-mode="${id}"]`);
+  // Eden, chapter 1: gate and blessings won on Normal, only the gate on Hard. Chapter 2: the gate, on Normal.
   await page.locator('#map [data-level="0"]').click();
   await expect(page.locator('#brief')).toBeVisible();
   expect(await page.evaluate(() => window.FF.st())).toBe('menu'); // not flying yet
   await expect(page.locator('#brief h2')).toContainText('Garden of Eden');
-  // A row for each level of difficulty, each with the four things to win; the chosen one is lit.
-  await expect(page.locator('#brief .brow')).toHaveCount(2);
-  await expect(page.locator('#brief .brow .bslot')).toHaveCount(8);
-  await expect(page.locator('#brief .brow.on')).toHaveAttribute('data-mode', 'steady');
-  await expect(page.locator('#brief .brow[data-mode="steady"]')).toContainText('Normal');
-  await expect(page.locator('#brief .brow[data-mode="brave"]')).toContainText('Hard');
-  await expect(won('steady')).toHaveCount(2);
-  await expect(won('brave')).toHaveCount(1);
+  // A switch with both levels of difficulty; the chosen one is lit.
+  await expect(page.locator('#brief .bmodes .bmodeb')).toHaveCount(2);
+  await expect(mode('steady')).toContainText('Normal');
+  await expect(mode('brave')).toContainText('Hard');
+  await expect(page.locator('#brief .bmodeb.on')).toHaveAttribute('data-mode', 'steady');
+  await expect(mode('steady')).toHaveAttribute('aria-pressed', 'true');
+  await expect(mode('brave')).toHaveAttribute('aria-pressed', 'false');
+  // A row for each chapter, each with the four things to win, showing what is won on that level.
+  await expect(page.locator('#brief .brow')).toHaveCount(3);
+  await expect(page.locator('#brief .brow .bslot')).toHaveCount(12);
+  await expect(page.locator('#brief .brow.shut')).toHaveCount(0); // (a story already finished: all open)
+  await expect(row(0)).toContainText('Morning in the Garden');
+  await expect(row(1)).toContainText('The Serpent in the Trees');
+  await expect(row(2)).toContainText('Leaving the Garden');
+  await expect(won(0)).toHaveCount(2);
+  await expect(won(1)).toHaveCount(1);
+  await expect(won(2)).toHaveCount(0);
+  await expect(row(0)).toContainText('2/3');
+  // The page opens on the newest chapter; tapping a row chooses that chapter, and Fly! follows it.
+  await expect(page.locator('#brief .brow.on')).toHaveAttribute('data-chapter', '2');
+  await expect(page.locator('#briefgo')).toHaveAttribute('data-chapter', '2');
+  await expect(page.locator('#brief .bmission')).toContainText('take wing');
+  await row(0).click();
+  await expect(page.locator('#brief .brow.on')).toHaveCount(1);
+  await expect(page.locator('#brief .brow.on')).toHaveAttribute('data-chapter', '0');
+  await expect(row(0)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#briefgo')).toHaveAttribute('data-chapter', '0');
+  await expect(page.locator('#briefgo')).toContainText('Chapter 1');
   // A won one wears a seal and its own picture; an unwon one is a ghost with no seal.
   await expect(page.locator('#brief .bslot.won .bseal')).toHaveCount(3);
   await expect(page.locator('#brief .bslot.ghost .bseal')).toHaveCount(0);
   await expect(page.locator('#brief .brow.on [data-goal="1"] img')).toHaveAttribute('src', /gate-eden/);
   await expect(page.locator('#brief .bhead')).toContainText('Chests');
-  // Next is the first thing not yet won on the chosen level, with a hint about this story.
+  // Next is the first thing not yet won in the chosen chapter on the chosen level, with a hint
+  // about that chapter; the best score and the mission are that chapter's too.
   await expect(page.locator('#briefnext')).toContainText('3 chests');
-  await expect(page.locator('#briefnext')).toContainText('serpent');
+  await expect(page.locator('#briefnext')).toContainText('waterfall');
   await expect(page.locator('#brief .bbest')).toContainText('412');
-  await expect(page.locator('#brief .bmission')).toContainText('serpent');
+  await expect(page.locator('#brief .bmission')).toContainText('bees');
   await expect(page.locator('#brief .bstory')).toContainText('Genesis');
   await expect(page.locator('#briefgo')).toContainText('Normal');
-  // On a phone on its side with the browser's bars showing, every section and Fly! are on the
-  // first view: nothing scrolls and nothing is off the screen.
-  for (const [w, h] of [
-    [915, 330],
-    [844, 390],
-    [1024, 700],
-  ]) {
-    await page.setViewportSize({ width: w, height: h });
-    const view = await page.evaluate(() => {
-      const main = document.querySelector('#brief .bmain'),
-        inside = (el) => {
-          const r = el.getBoundingClientRect();
-          return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
-        },
-        big = (el) => el.getBoundingClientRect().height >= 40;
-      return {
-        scrolls: main.scrollHeight > main.clientHeight + 1,
-        buttons: [...document.querySelectorAll('#brief button')].every((b) => inside(b) && big(b)),
-        sections: [...document.querySelectorAll('#brief .bsec')].every(inside),
-      };
-    });
-    expect(view, `${w}x${h}`).toEqual({ scrolls: false, buttons: true, sections: true });
-  }
-  await page.setViewportSize({ width: 1180, height: 820 });
-  // Tapping the other row chooses that level: it is lit, Next and Fly! follow it, and it is saved.
-  await page.locator('#brief .brow[data-mode="brave"]').click();
-  await expect(page.locator('#brief .brow.on')).toHaveAttribute('data-mode', 'brave');
+  // The switch chooses the other level: it is lit, the rows, Next and Fly! follow it, the
+  // chapter stays chosen, and the level is saved.
+  await mode('brave').click();
+  await expect(page.locator('#brief .bmodeb.on')).toHaveAttribute('data-mode', 'brave');
+  await expect(page.locator('#brief .brow.on')).toHaveAttribute('data-chapter', '0');
+  await expect(won(0)).toHaveCount(1);
+  await expect(won(1)).toHaveCount(0);
   await expect(page.locator('#briefgo')).toContainText('Hard');
   await expect(page.locator('#briefnext')).toContainText('blessings');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ff')).diff)).toBe('brave');
-  await page.locator('#brief .brow[data-mode="steady"]').click();
+  // A chapter never flown starts with its gate, and has no best score.
+  await row(2).click();
+  await expect(page.locator('#briefnext')).toContainText('Reach the Garden gate');
+  await expect(page.locator('#brief .bbest')).toContainText('Not flown yet');
+  // Fly! flies the chosen chapter.
+  await page.locator('#briefgo').click();
+  expect(
+    await page.evaluate(() => [
+      window.FF.st(),
+      window.FF.view().level,
+      window.FF.game.ch,
+      window.FF.view().len,
+    ]),
+  ).toEqual(['aim', 0, 2, 4200]);
+  await page.evaluate(() => window.openBriefing(0, 0));
+  await mode('steady').click();
   await page.locator('#briefback').click();
   await expect(page.locator('#map')).toBeVisible();
-  // A story with everything won on Normal points to Hard; one never flown starts with the gate.
+  // A story told in one flight has one row. With everything won on Normal it points to Hard.
   await page.locator('#map [data-level="1"]').click();
-  await expect(won('steady')).toHaveCount(4);
+  await expect(page.locator('#brief .brow')).toHaveCount(1);
+  await expect(page.locator('#brief .brow .bslot')).toHaveCount(4);
+  await expect(won(0)).toHaveCount(4);
   await expect(page.locator('#briefnext')).toContainText('All won on Normal');
   await expect(page.locator('#briefnext')).toContainText('Hard');
+  // One never flown starts with the gate.
   await page.evaluate(() => window.openMap());
   await page.locator('#map [data-level="2"]').click();
   await expect(page.locator('#brief .bslot.won')).toHaveCount(0);
@@ -454,3 +600,74 @@ test("a story's page comes before its flight: both levels of difficulty, what is
   expect(await page.evaluate(() => [window.FF.st(), window.FF.view().level])).toEqual(['aim', 2]);
   expect(problems).toEqual([]);
 });
+
+test('a chapter not yet opened is shut on the story page and does not start', async ({ page }) => {
+  // Eden's first chapter is done, so the second is open and the third is not.
+  await openMapWith(page, { ...SAVES['a new player'], chap: { eden: 1 }, rate: { eden: { steady: 1 } } });
+  await page.locator('#map [data-level="0"]').click();
+  const row = (c) => page.locator(`#brief .brow[data-chapter="${c}"]`);
+  await expect(page.locator('#brief .brow')).toHaveCount(3);
+  await expect(page.locator('#brief .brow.shut')).toHaveCount(1);
+  await expect(row(2)).toHaveClass(/shut/);
+  await expect(row(2)).toHaveAttribute('aria-disabled', 'true');
+  await expect(row(2)).toContainText('Finish chapter 2 first');
+  await expect(row(2).locator('.bslot.won')).toHaveCount(0);
+  for (const c of [0, 1]) await expect(row(c)).not.toHaveAttribute('aria-disabled', 'true');
+  // The page opens on the newest open chapter.
+  await expect(page.locator('#brief .brow.on')).toHaveAttribute('data-chapter', '1');
+  // Tapping the shut one chooses nothing (it is aria-disabled, so the test has to insist).
+  await row(2).click({ force: true });
+  await expect(page.locator('#brief .brow.on')).toHaveAttribute('data-chapter', '1');
+  await expect(page.locator('#briefgo')).toHaveAttribute('data-chapter', '1');
+  // Asking for the page on a shut chapter gives the newest open one; asking to fly it does nothing.
+  await page.evaluate(() => window.openBriefing(0, 2));
+  await expect(page.locator('#briefgo')).toHaveAttribute('data-chapter', '1');
+  await page.evaluate(() => window.startLevel(0, 2));
+  expect(await page.evaluate(() => window.FF.st())).toBe('menu');
+  // An open one flies.
+  await page.evaluate(() => window.startLevel(0, 1));
+  expect(await page.evaluate(() => [window.FF.st(), window.FF.game.ch])).toEqual(['aim', 1]);
+});
+
+// On a phone on its side with the browser's bars showing, every section and Fly! are on the
+// first view: nothing scrolls, nothing is off the screen, and every button is tall enough for a finger.
+for (const [what, level, chapter] of [
+  ['a story in chapters, on its first chapter', 0, 0],
+  ['a story in chapters, on its last chapter', 0, 2],
+  ['a story told in one flight', 1, 0],
+]) {
+  test(`the story page fits a phone on its side: ${what}`, async ({ page }) => {
+    await openMapWith(page, {
+      ...BASE,
+      open: 2,
+      rate: { eden: { steady: 3, brave: 1 }, 'eden.2': { steady: 1 }, noah: { steady: 15 } },
+      hi: { eden: 412 },
+    });
+    await page.evaluate(([i, c]) => window.openBriefing(i, c), [level, chapter]);
+    await expect(page.locator('#brief')).toBeVisible();
+    for (const [w, h] of [
+      [915, 330],
+      [844, 390],
+      [1024, 700],
+    ]) {
+      await page.setViewportSize({ width: w, height: h });
+      const view = await page.evaluate(() => {
+        const main = document.querySelector('#brief .bmain'),
+          name = (el) => `${el.id || el.className} ${Math.round(el.getBoundingClientRect().height)}px tall`,
+          inside = (el) => {
+            const r = el.getBoundingClientRect();
+            return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
+          },
+          big = (el) => el.getBoundingClientRect().height >= 40;
+        const buttons = [...document.querySelectorAll('#brief button')],
+          sections = [...document.querySelectorAll('#brief .bsec')];
+        return {
+          scrolls: main.scrollHeight > main.clientHeight + 1,
+          offScreen: [...buttons, ...sections].filter((el) => !inside(el)).map(name),
+          tooSmall: buttons.filter((b) => !big(b)).map(name),
+        };
+      });
+      expect.soft(view, `${w}x${h}`).toEqual({ scrolls: false, offScreen: [], tooSmall: [] });
+    }
+  });
+}

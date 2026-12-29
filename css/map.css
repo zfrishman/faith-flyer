@@ -794,3 +794,99 @@
 #map .mapstop.short .stoppic img {
   filter: saturate(0.55);
 }
+
+/* ---- Stories not reached yet --------------------------------------------------------------
+   The map is uncovered as the journey goes on. A story still to come is a cloud: no picture
+   and no name. The very next one is a bright cloud with a question mark; the ones beyond are
+   fainter and smaller, so the way ahead is only hinted at. */
+#map .fog .stoppic {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  display: grid;
+  place-items: center;
+}
+#map .fog .mapcloud {
+  width: 82%;
+  height: auto;
+  fill: #fffdf6;
+  stroke: #d9cbb0;
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 5px 0 rgba(150, 130, 100, 0.25));
+  opacity: 0.55;
+  transform: scale(0.78);
+}
+#map .fog.near .mapcloud {
+  opacity: 1;
+  transform: none;
+  animation: mapdrift 5s ease-in-out infinite;
+}
+#map .fog .stopq {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  transform: translate(-50%, -50%);
+  font:
+    bold calc(var(--d) * 0.36) Palatino,
+    Georgia,
+    serif;
+  color: #b9a682;
+}
+#map .fog .stopname {
+  color: #b9a682;
+  letter-spacing: 0.1em;
+}
+#map .fog .mapnode {
+  cursor: default;
+}
+@keyframes mapdrift {
+  50% {
+    transform: translateX(5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #map .fog.near .mapcloud {
+    animation: none;
+  }
+}
+
+/* ---- Chapters ------------------------------------------------------------------------------
+   A story told in chapters shows a pip for each under its picture. */
+#map .stopchaps {
+  display: inline-flex;
+  gap: 5px;
+  vertical-align: middle;
+}
+#map .stopchaps i {
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.6);
+  border: 2px solid #b9a682;
+  box-sizing: border-box;
+}
+#map .stopchaps i.done {
+  background: #f5b324;
+  border-color: #b97a10;
+}
+#map .stopchaps i.now {
+  border-color: #3f8f4f;
+  box-shadow: 0 0 0 2px rgba(63, 143, 79, 0.3);
+}
+#map .stopsum {
+  font-size: 1em;
+  white-space: nowrap;
+}
+#map .stopsum .mapstar {
+  width: 1.1em;
+  height: 1.1em;
+  fill: #f5b324;
+  stroke: #b97a10;
+  vertical-align: -0.15em;
+  margin-right: 2px;
+}
+/* (only the very next story is hinted at; the ones beyond it are not on the map at all yet) */
+#map .fog:not(.near) {
+  display: none;
+}

@@ -27,7 +27,8 @@ import { startLevel } from '../flight/run.js';
  * the map or a finished story it flies the newest story the player has opened.
  */
 export function shopFly() {
-  startLevel(game.st === 'done' ? game.cur : G.open);
+  if (game.st === 'done') startLevel(game.cur, game.ch);
+  else startLevel(G.open);
 }
 
 /**
@@ -141,7 +142,7 @@ export function pickPlane(i) {
           ? `The ${p.name} costs ${PCOST[i]} ✨. You have ${G.b} ✨.`
           : `The ${p.name} costs ${PCOST[i]} ✨. Get the planes before it first.`
         : L
-          ? `Win all 3 stars in ${L.n} to fly the ${p.name}.`
+          ? `Win every star and sticker in ${L.n} to fly the ${p.name}.`
           : `Win ${CHARIOT_STARS} stars to fly the ${p.name}.`;
     SFX.tap();
     renderShop();

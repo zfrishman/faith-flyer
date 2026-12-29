@@ -1481,3 +1481,194 @@ body.compact #shop .hist .era {
     height: 52px;
   }
 }
+
+/* ---------- Before a flight: chapters and the switch for the level of difficulty ----------
+   The switch stands in the left column, over Fly!, which says what it will fly. The table
+   has a row for each chapter: the chosen one lit, one not yet opened greyed and locked. */
+.bmodes {
+  flex: none;
+  display: flex;
+  border-radius: 14px;
+  background: #fff;
+  border: 2px solid #c9a55a;
+  overflow: hidden;
+  box-shadow: 0 2px 0 rgba(90, 59, 22, 0.2);
+}
+#brief .bmodeb {
+  flex: 1 1 0;
+  min-height: 44px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  font: inherit;
+  font-weight: bold;
+  font-size: clamp(15px, 1.9vw, 19px);
+  line-height: 1.1;
+  color: #8a6a36;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.bmodeb i {
+  font-style: normal;
+}
+#brief .bmodeb.on {
+  background: linear-gradient(135deg, #ffe08a, #f5b324);
+  color: #4a2e0c;
+}
+#brief .bmodeb.blaze.on {
+  background: linear-gradient(135deg, #ffb98a, #ff7a2e);
+  color: #fff;
+}
+/* (the head of the table says which level its stars are for) */
+.bhead .bwhich {
+  justify-self: start;
+  padding: 1px 9px;
+  border-radius: 99px;
+  background: #f5b324;
+  color: #4a2e0c;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.bhead .bwhich.blaze {
+  background: #ff7a2e;
+  color: #fff;
+}
+/* (a chapter's row: its number in a disc, its name, and how many stars) */
+.bprog.chapters .bmode i {
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: bold;
+  background: #fff;
+  border: 2px solid #c9a55a;
+  color: #7a4a12;
+}
+.bprog.chapters .brow.on .bmode i {
+  background: #7a4a12;
+  border-color: #7a4a12;
+  color: #fff;
+}
+.bprog.chapters .bmode b {
+  font-size: clamp(14px, 1.7vw, 18px);
+}
+#brief .brow {
+  min-height: 44px;
+}
+#brief .brow.shut {
+  opacity: 0.55;
+  background: rgba(230, 222, 205, 0.6);
+}
+#brief .brow.shut .bmode i {
+  background: none;
+  border: 0;
+}
+.block {
+  width: 1.3em;
+  height: 1.3em;
+}
+/* (Fly! and what it flies: the chip drops to a second line where there is no room beside) */
+#brief #briefgo {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  column-gap: 10px;
+  line-height: 1.05;
+}
+@media (max-height: 520px) {
+  #brief .bmodeb {
+    min-height: 40px;
+    font-size: 14px;
+  }
+  #brief .brow {
+    min-height: 40px;
+  }
+  .bprog.chapters .bmode i {
+    font-size: 14px;
+  }
+  .bprog.chapters .bmode b {
+    font-size: 13.5px;
+  }
+  .bprog.chapters .bslot {
+    width: 27px;
+    height: 27px;
+  }
+  .bprog.chapters .brow {
+    padding: 2px 8px;
+  }
+  /* (three sections of words side by side) */
+  .bstack {
+    display: contents;
+  }
+  .bpair > .bsec,
+  .bstack > .bsec {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .bpair > .bsec.bstory {
+    flex: 0.7 1 0;
+  }
+  .babout {
+    display: none;
+  }
+  .bverse {
+    margin-top: 0 !important;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+/* A phone on its side with the browser's bars showing: no room for the picture; the words
+   are kept to a few lines each. */
+@media (max-height: 350px) {
+  .bart {
+    display: none;
+  }
+  .bside {
+    justify-content: center;
+    gap: 8px;
+  }
+  #brief #briefgo {
+    font-size: 22px;
+    min-height: 56px;
+    padding: 5px 6px 6px;
+  }
+  #briefgo small {
+    font-size: 11px;
+    padding: 1px 8px;
+  }
+  .bprog.chapters .bgrid {
+    gap: 3px;
+  }
+  .bprog.chapters .bmode small {
+    display: none;
+  }
+  .bsec p {
+    font-size: 12.5px;
+    line-height: 1.17;
+  }
+  .bsec p.bflight,
+  #briefnext {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+  }
+}
+@media (max-height: 350px) {
+  .bsec {
+    margin-top: 7px;
+    padding: 9px 9px 3px;
+  }
+  .bmain {
+    gap: 3px;
+  }
+}

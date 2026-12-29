@@ -260,21 +260,24 @@ test('changing the level during a flight does not change that flight', async ({ 
 test('a Brave finish is a gold medal, pays about half as much again, and is never lowered', async ({
   page,
 }) => {
-  const game = await openGame(page, { muted: true, eco: 2, hint: true });
+  // Eden's last chapter is open: its gate is the one that finishes the story and wins its medal.
+  const game = await openGame(page, { muted: true, eco: 2, hint: true, chap: { eden: 2 } });
   await page.evaluate(() => window.setDifficulty('brave'));
   expect(await finishLevel(page, 0)).toBe('win');
   expect((await medals(page))[0]).toBe(3);
-  // Steady pays 65 for the same flight (50 for distance and the prize of 15), plus whatever
-  // blessings lie on the way to the gate; Brave pays half as much again for each.
+  // Steady pays one blessing for every 100 m of the flight and the gate's prize of 15 (57 for
+  // this chapter of 4200 m), plus whatever blessings lie on the way to the gate; Brave pays
+  // half as much again for each.
+  const base = Math.floor((await page.evaluate(() => window.FF.view().len)) / 100) + 15;
   const brave = await page.evaluate(() => window.FF.g().b);
-  expect(brave).toBeGreaterThanOrEqual(97);
+  expect(brave).toBeGreaterThanOrEqual(Math.floor(base * 1.5));
   // Progress is shared: the next story is open whatever the level.
   expect(await page.evaluate(() => window.FF.g().open)).toBe(1);
 
   await page.evaluate(() => window.setDifficulty('steady'));
   expect(await finishLevel(page, 0)).toBe('win');
   const steady = (await page.evaluate(() => window.FF.g().b)) - brave;
-  expect(steady).toBeGreaterThanOrEqual(65);
+  expect(steady).toBeGreaterThanOrEqual(base);
   expect(brave / steady).toBeGreaterThan(1.4);
   expect(brave / steady).toBeLessThan(1.6);
   expect(await finishLevel(page, 1)).toBe('win');

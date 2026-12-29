@@ -24,6 +24,10 @@
 //   weather    a storm: [from, to] metres over which the sky darkens, and over which it clears
 //   trio       true if the third star is for finding the story's three treasure chests in one
 //              flight (and the story scatters no other collectibles)
+//   chapters   a story told in several flights, in order: each has a name (n), a length in
+//              metres (len), its own scenes (as above, by key, with where each starts and
+//              ends), what the flight asks (flight) and its hints (tips). The third is the
+//              longest and the hardest. A story without chapters is one flight.
 //   fuelSpread, fuelGap, hazGap   optional difficulty overrides; see the bottom of this file
 //
 // Eden is the tutorial level and is written out in full (its scenes carry fruit, too).
@@ -54,38 +58,59 @@ export const LEVELS = [
     ink: '#14b8a6',
     sky: ['#1f78c4', '#49b0ea', '#7ec86a'],
     gate: { art: 'gate-eden', name: 'Garden gate' },
+    // All four paintings, so that every one is made ready; each chapter flies through two.
     scenes: [
+      { m0: 0, m1: 1250, key: 'e1', title: 'Morning in the Garden', haz: [] },
+      { m0: 1250, m1: 2500, key: 'e2', title: 'The Garden Is Full of Life', haz: [] },
+      { m0: 2500, m1: 3750, key: 'e3', title: 'The Tree of Life', haz: [] },
+      { m0: 3750, m1: 5000, key: 'e4', title: 'Evening in the garden', haz: [] },
+    ],
+    // What each chapter holds is laid out by hand in flight/eden-level.js.
+    chapters: [
       {
-        m0: 0,
-        m1: 1250,
-        key: 'e1',
-        title: 'Morning in the Garden',
-        haz: ['bee', 'grass'],
-        fruit: ['fig', 'grapes'],
+        n: 'Morning in the Garden',
+        len: 2800,
+        scenes: [
+          { m0: 0, m1: 1400, key: 'e1', title: 'Morning in the Garden', haz: [] },
+          { m0: 1400, m1: 2800, key: 'e2', title: 'The Garden Is Full of Life', haz: [] },
+        ],
+        flight:
+          'Climb over the tall grass, fly round the bees, go into the waterfall high, and watch what the bird and the monkeys let fall.',
+        tips: {
+          gate: 'Grass grows as you come near: be high before you reach it. Under the bird, stay low.',
+          chests:
+            'Look low after the hill of grass, low behind the first waterfall, and low behind the first monkey.',
+        },
       },
       {
-        m0: 1250,
-        m1: 2500,
-        key: 'e2',
-        title: 'The Garden Is Full of Life',
-        haz: ['tree', 'bee'],
-        fruit: ['grapes', 'pom'],
+        n: 'The Serpent in the Trees',
+        len: 3200,
+        scenes: [
+          { m0: 0, m1: 1600, key: 'e2', title: 'The Serpent in the Trees', haz: [] },
+          { m0: 1600, m1: 3200, key: 'e3', title: 'The Tree of Life', haz: [] },
+        ],
+        flight:
+          'A serpent hides in the trees and another rises from the grass. Fly under the first and over the second, then hold a line through the winds.',
+        tips: {
+          gate: 'Under the serpent in the tree, over the one in the grass. In the wind, steer against it early.',
+          chests:
+            'Look under the chin of a tree serpent, low behind a rearing serpent, and high in the first wind.',
+        },
       },
       {
-        m0: 2500,
-        m1: 3750,
-        key: 'e3',
-        title: 'The Tree of Life',
-        haz: ['leaf', 'rear'],
-        fruit: ['orange', 'berry'],
-      },
-      {
-        m0: 3750,
-        m1: 5000,
-        key: 'e4',
-        title: 'Evening in the garden',
-        haz: ['tree', 'rear', 'grass'],
-        fruit: ['fig', 'pom'],
+        n: 'Leaving the Garden',
+        len: 4200,
+        scenes: [
+          { m0: 0, m1: 2100, key: 'e3', title: 'The Serpents Take Wing', haz: [] },
+          { m0: 2100, m1: 4200, key: 'e4', title: 'Evening in the garden', haz: [] },
+        ],
+        flight:
+          'Little serpents take wing and fly in patterns. Find the one safe way through each, then brave the waterfall, the winds and the monkeys to the garden gate.',
+        tips: {
+          gate: 'Every pattern of flying serpents leaves one gap. Look for it early and line up before you get there.',
+          chests:
+            'Look low behind the curtain with the low window, inside the wheel of serpents, and low in the wind that lifts.',
+        },
       },
     ],
     endSrc: 'art/eden-4.webp',
@@ -560,10 +585,27 @@ LEVELS.forEach((L, i) => {
   if (!L.hazGap) L.hazGap = Math.round(370 - 150 * ramp);
 });
 
-/** How long story `i` is, in metres. */
-export const lengthOf = (i) => (LEVELS[i] && LEVELS[i].len) || LEVEL_M;
-/** How long the story being flown is, and where its flight ends: the finish line, a little before the gate. */
-export const levelM = () => lengthOf(game.cur),
+/** How many chapters story `i` has: one, unless its record lists `chapters`. */
+export const chaptersOf = (i) => (LEVELS[i] && LEVELS[i].chapters ? LEVELS[i].chapters.length : 1);
+/** The record of chapter `c` of story `i`, or null in a story told in one flight. */
+export const chapterOf = (i, c) => (LEVELS[i] && LEVELS[i].chapters && LEVELS[i].chapters[c | 0]) || null;
+/** The name chapter `c` of story `i` is saved under: the story's key, then ".2", ".3" for later chapters. */
+export const chapterKey = (i, c) => LEVELS[i].key + (c > 0 ? '.' + ((c | 0) + 1) : '');
+/** How long chapter `c` of story `i` is, in metres. */
+export const lengthOf = (i, c = 0) => (chapterOf(i, c) || {}).len || (LEVELS[i] && LEVELS[i].len) || LEVEL_M;
+/**
+ * Makes chapter `c` of story `i` the one being flown. The story's record takes on the
+ * chapter's scenes, mission and hints, so that everything that reads a level's record
+ * (backdrops, scene titles, the progress bar) reads the chapter's.
+ */
+export function useChapter(i, c) {
+  game.cur = i;
+  game.ch = Math.max(0, Math.min(chaptersOf(i) - 1, c | 0));
+  const C = chapterOf(i, game.ch);
+  if (C) Object.assign(LEVELS[i], { scenes: C.scenes, flight: C.flight, tips: C.tips });
+}
+/** How long the chapter being flown is, and where its flight ends: the finish line, a little before the gate. */
+export const levelM = () => lengthOf(game.cur, game.ch),
   finishM = () => levelM() - 60;
 
 /** Index of the last level. */

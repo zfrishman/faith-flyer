@@ -211,7 +211,7 @@ test('the Flight Report shows why the flight ended and offers the part that woul
       const FF = window.FF;
       window.startLevel(0);
       FF.launch(-150, 100);
-      FF.jump(2400 * 8, 100);
+      FF.jump(FF.view().len * 0.5 * 8, 100); // half-way along the chapter
       FF.items().splice(0, FF.items().length);
       if (how === 'hp') FF.p().hp = 0;
       else FF.p().fuel = 0;
