@@ -341,9 +341,15 @@ precise flying; the touch test itself stays a little forgiving.
 Set by Daniel: the tiers, the Workshop and their principles stay. The bought planes are being
 redrawn one at a time as one friendly aeroplane shape with a theme (colours, markings), each to
 the spec above; a new plane takes the old one's place in the list, so tiers and prices hold. The
-story planes, which are won, are kept. The first is the **Dove** (in the Glider's place):
-`art/plane-dove.webp` to fly (33% as tall as long) and `art/show-dove.webp` to show in menus
-(`show` on the plane's record; `planePic()` picks it).
+story planes, which are won, are kept. Each has a picture to fly and one to show in menus
+(`show` on the plane's record; `planePic()` picks it). A plane belongs with a story where it can:
+
+| Place          | Plane           | Flight picture                           | Why there                                                       |
+| -------------- | --------------- | ---------------------------------------- | --------------------------------------------------------------- |
+| 1 (the first)  | **Eden Glider** | `plane-eden-glider`, 30% as tall as long | honey wood, a leaf for a tail, a vine: the garden's own         |
+| 2 (100 to buy) | **Dove**        | `plane-dove`, 33%                        | Noah's dove: about what a player has earned on reaching the Ark |
+
+A painting is cut from its paper by `tools/cut-plane.py`; the prompts are in art-src/ART-BRIEF.md.
 
 A plane with an open cockpit has a `seat`, and the chosen child is drawn in it, head and
 shoulders above the rim. The children are data (data/pilots.js: skin, hair, hair style, scarf)

@@ -22,6 +22,15 @@
 //             ninja: true           the Stealth Jet's own trail
 export const PLANES = [
   {
+    src: 'art/plane-eden-glider.webp',
+    show: 'art/show-eden-glider.webp',
+    name: 'Eden Glider',
+    year: '',
+    trail: '#bfe08a',
+    prop: false,
+    seat: { x: 0.625, y: 0.4, r: 0.222 },
+  },
+  {
     src: 'art/plane-dove.webp',
     show: 'art/show-dove.webp',
     name: 'Dove',
@@ -30,12 +39,6 @@ export const PLANES = [
     outline: '#5a3b16',
     prop: false,
     seat: { x: 0.665, y: 0.43, r: 0.2 },
-  },
-  {
-    src: 'art/plane-eden-2.webp',
-    name: 'Wright Flyer',
-    year: '1903',
-    trail: '#e7c9a0',
   },
   {
     src: 'art/plane-eden-3.webp',
@@ -242,7 +245,7 @@ export const PCOST = PLANES.map((p, i) =>
 //   fuel    a bigger tank
 //   wings   climbs and dives more sharply, and holds better against the wind
 //   magnet  gathers blessings from farther off
-//   engine  one more boost a level (the Glider has no engine: boosts begin with tier 2)
+//   engine  one more boost a level (tier 1 has no engine: boosts begin with tier 2)
 // A plane of tier N can carry level N of a part, and level N costs what tier N costs.
 export const TRACKS = [
   { k: 'armor', n: 'Plane Armor', d: 'One more health bar' },

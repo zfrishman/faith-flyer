@@ -298,7 +298,7 @@ test('a third-tier boost is not pushed by wind, and a fourth-tier boost knocks s
   await game.expectHealthy();
 });
 
-test('the first plane is the Dove, drawn to the spec, and the player chooses who sits in it', async ({
+test('the Eden Glider and the Dove are drawn to the spec, and the player chooses who sits in them', async ({
   page,
 }) => {
   const problems = [];
@@ -312,24 +312,33 @@ test('the first plane is the Dove, drawn to the spec, and the player chooses who
   const r = await page.evaluate(async () => {
     const { PLANES, planePic } = await import('/src/data/planes.js');
     const { PILOTS } = await import('/src/data/pilots.js');
-    const im = new Image();
-    im.src = PLANES[0].src;
-    await im.decode();
+    const redrawn = [];
+    for (const p of PLANES.slice(0, 2)) {
+      const im = new Image();
+      im.src = p.src;
+      await im.decode();
+      redrawn.push({
+        name: p.name,
+        tall: +(im.height / im.width).toFixed(2),
+        show: planePic(p) !== p.src, // menus show its showcase picture, not the flight picture
+        seat: !!p.seat,
+      });
+    }
     return {
-      name: PLANES[0].name,
-      tall: +(im.height / im.width).toFixed(2),
-      show: planePic(PLANES[0]) !== PLANES[0].src,
-      seat: !!PLANES[0].seat,
+      redrawn,
       pilots: PILOTS.length,
       skins: new Set(PILOTS.map((p) => p.skin)).size,
     };
   });
-  expect(r.name).toBe('Dove');
-  // The flight picture is a side view within the spec: 25% to 35% as tall as it is long.
-  expect(r.tall).toBeGreaterThanOrEqual(0.25);
-  expect(r.tall).toBeLessThanOrEqual(0.35);
-  expect(r.show).toBe(true); // menus show its showcase picture, not the flight picture
-  expect(r.seat).toBe(true);
+  // The Garden of Eden's own glider comes first; the Dove is bought next, in time for Noah's Ark.
+  expect(r.redrawn.map((p) => p.name)).toEqual(['Eden Glider', 'Dove']);
+  for (const p of r.redrawn) {
+    // The flight picture is a side view within the spec: 25% to 35% as tall as it is long.
+    expect(p.tall).toBeGreaterThanOrEqual(0.25);
+    expect(p.tall).toBeLessThanOrEqual(0.35);
+    expect(p.show).toBe(true);
+    expect(p.seat).toBe(true);
+  }
   expect(r.pilots).toBeGreaterThanOrEqual(6);
   expect(r.skins).toBeGreaterThanOrEqual(5); // the children are not all alike
   // The Workshop's Planes tab offers every child; one tap chooses, and it is saved.

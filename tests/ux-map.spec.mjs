@@ -482,7 +482,7 @@ test('the game opens straight on the map, with its banner', async ({ page }) => 
   const problems = await openMapWith(page, { ...SAVES['mid-game'], b: 180, fly: 1, owned: 1 });
   await expect(page.locator('#title')).toHaveCount(0);
   await expect(page.locator('#map .maphead h1')).toHaveText('Faith Flyer');
-  await expect(page.locator('#homeplane')).toHaveAttribute('src', 'art/plane-eden-2.webp');
+  await expect(page.locator('#homeplane')).toHaveAttribute('src', 'art/show-dove.webp');
   await expect(page.locator('#homebless')).toHaveText('180');
   await expect(page.locator('#homestories')).toHaveText('4 stars');
   await expect(page.locator('#homestories')).toHaveAttribute('aria-label', '4 stars; 4 stories finished');
