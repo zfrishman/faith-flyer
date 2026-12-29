@@ -370,14 +370,33 @@ as they go. Eden is built this way first, and is the pattern for the rest. Noah 
 - A story's plane is won when everything in the story is won: in every chapter the three stars
   and the sticker, each on either level of difficulty.
 
-**The map** shows only the stories reached so far, and one cloud with a question mark for the
-next. Nothing says what it is or how many more there are. A story in chapters shows a pip for
-each chapter under its picture.
+**The map** (redrawn 29 Dec 2026, set by Daniel: the chapters of a story are seen on the map
+itself, not behind a story's picture) is one trail that scrolls sideways on every screen. Each
+story reached is a piece of land in its own colour with its name on a flag, and on it a stop
+for each chapter, in order: a finished one shows its three stars for the chosen level, the
+one to fly next glows and says Play, one not yet opened is grey with a lock. After the last
+land stands one cloud with a question mark: nothing says what it is or how many more there
+are. On a tablet the trail swings up and down as far as there is room.
 
-**The page before a flight** has a row for each chapter (a lock on one not yet opened). The
-switch for the level of difficulty stands in the left column over Fly!, and the table shows
-what is won on the chosen level. Every button is at least 40 px tall on every screen; at
-915 x 330 nothing scrolls.
+**The page before a flight** is for one chapter. Bar: back to the map, the chapter's name, and
+the way to the Workshop, which is a blue button showing the player's own plane, "Upgrade my
+plane" and the blessings there are to spend (never a pale button that only says Workshop).
+The table has a row for Normal and a row for Hard; tapping a row chooses it.
+
+**One name for each thing.** The two levels of difficulty are Normal and Hard on every page
+(in the code their ids are still `steady` and `brave`). Before a word goes on a second page,
+check what the first page calls it.
+
+**Phones.** On a phone on its side (about 330 px high) the bars at the top and bottom of every
+menu are slim: buttons there are 34 to 38 px tall, not 44, so that the thing the menu is for
+gets the room. A stop's picture on the map is sized from the room left between the banner and
+the doors. Tablets keep the big buttons.
+
+**Desktop computers.** On a big monitor (1400 x 760 or more, with a mouse) the game is not
+stretched over the whole screen: it plays in a window in the middle, on black, at most 860 px
+high. A button on the map ("Fill the screen" / "Smaller window") switches, and the choice is
+kept (`ffwin` in localStorage). The window is an iframe of the game itself (index.html), so
+every size rule in the CSS sees the window's size. Tablets and phones are never windowed.
 
 **Rules every chapter keeps** (the design principles for laying out a level)
 

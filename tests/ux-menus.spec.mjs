@@ -33,42 +33,51 @@ async function openGame(page, save = MID_GAME) {
   };
 }
 
+// On a phone on its side the bars of a menu are slim, so that what the menu is for gets the
+// room: the buttons of the top bar, the Workshop's tabs, its Fly! and its "Get" for the next plane.
+const SLIM = '.mbar .mb, #shop .tab, #shopfly, #shop .nextplane button';
+
 /**
- * Every button showing inside `screen`: on the screen, at least 44 px each way, and at
- * least 8 px from its neighbours. Returns a list of complaints (empty when all is well).
+ * Every button showing inside `screen`: on the screen, at least 44 px each way (the slim
+ * bars of a phone on its side: 34 px tall), and at least 8 px from its neighbours. Returns a
+ * list of complaints (empty when all is well).
  */
 function fingerProblems(page, screen) {
-  return page.evaluate((sel) => {
-    const out = [];
-    const root = document.querySelector(sel);
-    const shown = (b) => {
-      const r = b.getBoundingClientRect();
-      if (!r.width || !r.height) return false;
-      // Hidden by a scrolling panel? Then the middle of it is not what a finger would hit.
-      const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return !!t && (t === b || b.contains(t));
-    };
-    const all = [...root.querySelectorAll('button:not(:disabled)')];
-    const btns = all.filter(shown);
-    const name = (b) => (b.textContent || b.id).trim().replace(/\s+/g, ' ').slice(0, 24);
-    for (const b of btns) {
-      const r = b.getBoundingClientRect();
-      if (r.width < 44 || r.height < 44)
-        out.push(`${name(b)} is ${Math.round(r.width)}x${Math.round(r.height)}`);
-      if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight)
-        out.push(`${name(b)} is off the screen`);
-    }
-    for (let i = 0; i < btns.length; i++)
-      for (let j = i + 1; j < btns.length; j++) {
-        const a = btns[i].getBoundingClientRect(),
-          c = btns[j].getBoundingClientRect();
-        const dx = Math.max(a.left, c.left) - Math.min(a.right, c.right),
-          dy = Math.max(a.top, c.top) - Math.min(a.bottom, c.bottom);
-        if (Math.max(dx, dy) < 8)
-          out.push(`${name(btns[i])} and ${name(btns[j])} are ${Math.round(Math.max(dx, dy))}px apart`);
+  return page.evaluate(
+    ([sel, slim]) => {
+      const out = [];
+      const root = document.querySelector(sel);
+      const tall = (b) => (innerHeight <= 420 && b.matches(slim) ? 34 : 44);
+      const shown = (b) => {
+        const r = b.getBoundingClientRect();
+        if (!r.width || !r.height) return false;
+        // Hidden by a scrolling panel? Then the middle of it is not what a finger would hit.
+        const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !!t && (t === b || b.contains(t));
+      };
+      const all = [...root.querySelectorAll('button:not(:disabled)')];
+      const btns = all.filter(shown);
+      const name = (b) => (b.textContent || b.id).trim().replace(/\s+/g, ' ').slice(0, 24);
+      for (const b of btns) {
+        const r = b.getBoundingClientRect();
+        if (r.width < 44 || r.height < tall(b))
+          out.push(`${name(b)} is ${Math.round(r.width)}x${Math.round(r.height)}`);
+        if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight)
+          out.push(`${name(b)} is off the screen`);
       }
-    return out;
-  }, screen);
+      for (let i = 0; i < btns.length; i++)
+        for (let j = i + 1; j < btns.length; j++) {
+          const a = btns[i].getBoundingClientRect(),
+            c = btns[j].getBoundingClientRect();
+          const dx = Math.max(a.left, c.left) - Math.min(a.right, c.right),
+            dy = Math.max(a.top, c.top) - Math.min(a.bottom, c.bottom);
+          if (Math.max(dx, dy) < 8)
+            out.push(`${name(btns[i])} and ${name(btns[j])} are ${Math.round(Math.max(dx, dy))}px apart`);
+        }
+      return out;
+    },
+    [screen, SLIM],
+  );
 }
 
 /** Text showing inside `screen` that is smaller than 13 px. */
@@ -114,7 +123,10 @@ for (const [device, viewport] of [
       const play = page.locator('#map .stopgo');
       await expect(play).toHaveCount(1);
       await expect(play).toBeInViewport({ ratio: 1 });
-      await expect(page.locator('#map .mapstop.next .stopname')).toHaveText('Red Sea');
+      await expect(page.locator('#map .mapstop.next')).toHaveCount(1);
+      // (a story told in one flight has its name on its land's flag, not on its stop)
+      await expect(page.locator('#map .mapland.here .landname span')).toHaveText('Red Sea');
+      await expect(page.locator('#map .mapland[data-story="4"] .mapstop.next .stopgo')).toHaveCount(1);
       const doors = page.locator('#map .mapbar .maproom');
       await expect(doors).toHaveText(['Workshop', 'Collection', 'Games']);
       for (let i = 0; i < 3; i++) {
@@ -122,7 +134,8 @@ for (const [device, viewport] of [
         // Each door has a picture as well as its word.
         await expect(doors.nth(i).locator('svg')).toBeVisible();
         expect((await doors.nth(i).boundingBox()).height).toBeGreaterThanOrEqual(
-          viewport.height > 520 ? 56 : 44,
+          // (on a phone on its side the doors are slim)
+          viewport.height > 520 ? 56 : viewport.height <= 420 ? 34 : 44,
         );
       }
       expect(await tinyText(page, '#map')).toEqual([]);
@@ -152,7 +165,7 @@ for (const [device, viewport] of [
       await expect(home).toBeInViewport({ ratio: 1 });
       await expect(page.locator('#notec [data-go]')).toHaveCount(1);
       const box = await home.boundingBox();
-      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(viewport.height <= 420 ? 34 : 44); // (slim on a phone)
       expect(box.y).toBeLessThan(viewport.height * 0.2);
       const last = page.locator('#mgwild .mgtile >> nth=4');
       const problems = await fingerProblems(page, '#note');

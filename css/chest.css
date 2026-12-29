@@ -378,3 +378,36 @@
     width: 84px;
   }
 }
+
+/* A phone on its side: the bar across the top stays slim. */
+@media (max-height: 420px) {
+  #colc .chtop {
+    padding: 3px 6px 3px 10px;
+  }
+  #colc .chtop h2 {
+    font-size: 17px;
+  }
+  #colc .chtab {
+    min-height: 34px;
+    padding: 1px 10px;
+    font-size: 14px;
+  }
+  #colc .chtab .chestsvg {
+    width: 20px;
+    height: 20px;
+  }
+  #colc .chclose {
+    min-height: 34px;
+    padding: 1px 12px;
+    font-size: 15px;
+  }
+  #colc .chbody {
+    padding: 5px 8px 8px;
+  }
+  #colc .chnow {
+    padding: 5px 8px;
+  }
+  #colc .chpic {
+    width: 64px;
+  }
+}

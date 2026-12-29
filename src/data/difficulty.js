@@ -21,10 +21,10 @@
 export const DIFFICULTIES = [
   {
     id: 'steady',
-    name: 'Steady',
+    name: 'Normal',
     label: 'Normal',
     icon: '✈️',
-    about: 'Steady: the journey as it was made.',
+    about: 'Normal: the journey as it was made.',
     medal: 2,
     medalName: 'gold',
     color: '#f5b324',
@@ -39,10 +39,10 @@ export const DIFFICULTIES = [
   },
   {
     id: 'brave',
-    name: 'Brave',
+    name: 'Hard',
     label: 'Hard',
     icon: '⚡',
-    about: 'Brave: more to dodge, one heart fewer, and more blessings!',
+    about: 'Hard: more to dodge, one heart fewer, and more blessings!',
     medal: 3,
     medalName: 'blaze',
     color: '#ff7a2e',

@@ -235,7 +235,7 @@ body.compact .chestsvg{width:26px;height:26px}
 <div class="ui" id="note"><div class="card" id="notec"></div></div>
 <div class="ui" id="photo"><div class="card"><h2>Your picture</h2><p>Press and hold the picture to save it.</p><img id="photoimg" alt="Faith Flyer picture"><button class="g" type="button" onclick="closePhoto()">Done</button></div></div>
 <div class="ui" id="paused"><div class="card"><h2>Paused</h2><p>Take a breath. The sky will wait.</p><button class="g xl" type="button" onclick="resume()">Keep flying</button></div></div>
-<div class="ui on" id="map"><div class="card" id="mapc"><header class="maphead"><h1><img id="homeplane" src="art/plane-1.webp" alt="">Faith Flyer</h1><span id="diffslot"></span><span class="mapstats"><span class="chip mapprog" id="homestories"></span><span class="chip gold" aria-label="Blessings"><b id="homebless">0</b> ✨</span></span></header><div id="mapbody"></div></div></div>
+<div class="ui on" id="map"><div class="card" id="mapc"><header class="maphead"><h1><img id="homeplane" src="art/plane-1.webp" alt="">Faith Flyer</h1><span id="diffslot"></span><span class="mapstats"><button type="button" id="winsize" hidden></button><span class="chip mapprog" id="homestories"></span><span class="chip gold" aria-label="Blessings"><b id="homebless">0</b> ✨</span></span></header><div id="mapbody"></div></div></div>
 <div class="ui" id="wildpause"><div class="card"><h2>Menu</h2><p>The sky will wait.</p><button class="g xl" type="button" onclick="Wild.resume()">Keep flying</button><button class="xl" type="button" onclick="retryWild()">Fly again</button><button class="b xl" type="button" onclick="leaveWild()">Games</button></div></div>
 <div class="ui" id="collect"><div class="card" id="colc"></div></div>
 <div class="ui" id="match"><div class="card" id="matchc"></div></div>
@@ -246,11 +246,32 @@ body.compact .chestsvg{width:26px;height:26px}
 <div id="grabtip"><span class="tipitem collect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5Q13.4 10.6 22.5 12 13.4 13.4 12 22.5 10.6 13.4 1.5 12 10.6 10.6 12 1.5z" fill="#ffc02e" stroke="#6a3508" stroke-width="1.6" stroke-linejoin="round"/></svg>Collect</span><span class="tipitem fuel"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="3.6" rx="2.2" ry="3.2" fill="#ff9a3c"/><rect x="9" y="6" width="6" height="3" fill="#e07a2f"/><rect x="5.5" y="8.5" width="13" height="3.5" rx="1" fill="#e07a2f"/><path d="M6 12h12l1 7q-7 5-14 0z" fill="#f6e2a4" stroke="#a86a20" stroke-width="1.5"/><ellipse cx="12" cy="17" rx="3.2" ry="3.6" fill="#f0b429"/></svg>Fuel</span><span class="tipitem avoid"><i aria-hidden="true">🐝</i>Fly around</span><button type="button" onclick="hideGrab()">OK</button></div>
 <div id="hint">📱 Tip: tap <b>Share</b> <span style="font-size:24px">⬆️</span> then <b>Add to Home Screen</b> to play full-screen! <button onclick="hideHint()">OK</button></div>
 <div class="ui" id="turn" role="alertdialog" aria-label="Turn your tablet sideways"><div class="card"><svg class="turnpic" viewBox="0 0 120 120" aria-hidden="true"><g class="turndev"><rect x="34" y="14" width="52" height="92" rx="9" fill="#fff8e8" stroke="#a85b24" stroke-width="5"/><rect x="42" y="24" width="36" height="66" rx="3" fill="#9fd4ef"/><path d="M48 66 l10-12 8 8 6-6 6 10 v10 h-30z" fill="#7eae72"/><circle cx="60" cy="98" r="3" fill="#a85b24"/></g></svg><h2>Turn your tablet sideways</h2><p>Faith Flyer flies the long way round!</p></div></div>
-<script type="module" src="src/main.js"></script><script>
+<script>
+// A desktop computer with a big monitor: the game is not stretched over the whole screen. It
+// plays in a window in the middle, on black (this page then holds only that window, and the
+// game runs inside it), unless the player has chosen to fill the screen with the button on
+// the map. Tablets and phones are never windowed.
+(function(){
+ var q=location.search,framed=/[?&]framed\b/.test(q),want=null;
+ var big=matchMedia('(min-width:1400px) and (min-height:760px) and (hover:hover) and (pointer:fine)').matches;
+ try{want=localStorage.getItem('ffwin')}catch(e){}
+ var root=document.documentElement;
+ if(!framed&&big&&want!=='full'){
+  window.FF_FRAME=1;root.style.background='#000';
+  document.body.style.cssText='margin:0;height:100vh;display:grid;place-items:center;background:#000;overflow:hidden';
+  document.body.innerHTML='<iframe id="gameframe" title="Faith Flyer" allow="fullscreen; autoplay" style="border:0;border-radius:18px;background:#000;height:min(84vh,860px);width:min(92vw,calc(min(84vh,860px)*1.6));box-shadow:0 0 0 2px #2a2a2a,0 20px 60px rgba(0,0,0,.6)"></iframe>';
+  var f=document.getElementById('gameframe');f.onload=function(){try{f.contentWindow.focus()}catch(e){}};
+  f.src=location.pathname+(q?q+'&':'?')+'framed'+location.hash;
+  return;
+ }
+ if(framed)root.className+=' desk framed';else if(big)root.className+=' desk';
+ var m=document.createElement('script');m.type='module';m.src='src/main.js';document.body.appendChild(m);
+})();
+</script><script>
 // Offline support. A new version is switched in only while the home screen (the map) is showing,
 // so an update never reloads the page in the middle of a flight. It starts only after the
 // page has finished loading, so on a slow connection it never competes with the first screen.
-if('serviceWorker' in navigator&&!location.search.includes('nosw'))addEventListener('load',()=>{
+if('serviceWorker' in navigator&&!location.search.includes('nosw')&&!window.FF_FRAME)addEventListener('load',()=>{
  const sw=navigator.serviceWorker,hadWorker=!!sw.controller;let reloading=false;
  sw.addEventListener('controllerchange',()=>{if(!hadWorker||reloading)return;reloading=true;location.reload()});
  sw.register('sw.js',{scope:'./'}).then(reg=>{

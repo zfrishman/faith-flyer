@@ -185,24 +185,28 @@ for (const size of [
     await mount(page); // drawing it again must not double anything
     const buttons = page.locator('#diffslot .diffb');
     await expect(buttons).toHaveCount(2);
-    await expect(buttons).toHaveText(['✈️Steady', '⚡Brave']);
-    await expect(page.locator('#diffslot .diffb.on')).toHaveText('✈️Steady');
+    await expect(buttons).toHaveText(['✈️Normal', '⚡Hard']);
+    await expect(page.locator('#diffslot .diffb.on')).toHaveText('✈️Normal');
+    // The ids behind the names have not changed.
+    expect(await buttons.evaluateAll((els) => els.map((b) => b.dataset.diff))).toEqual(['steady', 'brave']);
+    // A phone on its side has a slim banner: the switch is 34 px tall there, its buttons 30 or more.
+    const slim = size.height <= 420;
     for (const b of await buttons.all()) {
       const box = await b.boundingBox();
-      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect.soft(box.height).toBeGreaterThanOrEqual(slim ? 30 : 44);
       expect(box.width).toBeGreaterThanOrEqual(60);
       expect(await b.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(13);
     }
     const whole = await page.locator('#diffslot .diffsw').boundingBox();
     expect(whole.width).toBeGreaterThanOrEqual(160);
     expect(whole.width).toBeLessThanOrEqual(320);
-    expect(whole.height).toBeGreaterThanOrEqual(50);
-    expect(whole.height).toBeLessThanOrEqual(58);
+    expect(whole.height).toBeGreaterThanOrEqual(slim ? 34 : 50);
+    expect(whole.height).toBeLessThanOrEqual(slim ? 40 : 58);
 
     await buttons.nth(1).click();
     await expect(page.locator('#diffslot .diffb.on')).toHaveCount(1);
-    await expect(page.locator('#diffslot .diffb.on')).toHaveText('⚡Brave');
-    await expect(page.locator('#toast')).toContainText('Brave');
+    await expect(page.locator('#diffslot .diffb.on')).toHaveText('⚡Hard');
+    await expect(page.locator('#toast')).toHaveText(/^Hard:/);
     expect(await page.evaluate(() => window.getDifficulty())).toBe('brave');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ff')).diff)).toBe('brave');
 
@@ -210,11 +214,14 @@ for (const size of [
     await page.waitForFunction(() => window.FF && window.FF.st);
     expect(await page.evaluate(() => window.getDifficulty())).toBe('brave');
     await mount(page);
-    await expect(page.locator('#diffslot .diffb.on')).toHaveText('⚡Brave');
+    await expect(page.locator('#diffslot .diffb.on')).toHaveText('⚡Hard');
     // A choice made in code shows on the switch the next time it is drawn.
     await page.evaluate(() => window.setDifficulty('steady'));
     await mount(page);
-    await expect(page.locator('#diffslot .diffb.on')).toHaveText('✈️Steady');
+    await expect(page.locator('#diffslot .diffb.on')).toHaveText('✈️Normal');
+    // Tapping the lit button says what it means, by its new name.
+    await page.locator('#diffslot .diffb.on').click();
+    await expect(page.locator('#toast')).toHaveText(/^Normal:/);
     await game.expectHealthy();
   });
 }

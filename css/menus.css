@@ -1482,99 +1482,42 @@ body.compact #shop .hist .era {
   }
 }
 
-/* ---------- Before a flight: chapters and the switch for the level of difficulty ----------
-   The switch stands in the left column, over Fly!, which says what it will fly. The table
-   has a row for each chapter: the chosen one lit, one not yet opened greyed and locked. */
-.bmodes {
-  flex: none;
-  display: flex;
-  border-radius: 14px;
-  background: #fff;
-  border: 2px solid #c9a55a;
-  overflow: hidden;
-  box-shadow: 0 2px 0 rgba(90, 59, 22, 0.2);
+/* ---------- Before a flight: the way to the Workshop ----------
+   Its own colour (the blue of the Workshop's door on the map), the player's own plane, and
+   what there is to spend. */
+.mbar .mb.shopgo {
+  gap: 8px;
+  padding: 4px 16px 4px 8px;
+  background: #6aa4c4;
+  color: #fff;
+  box-shadow: 0 4px 0 #4d84a4;
+  text-align: left;
 }
-#brief .bmodeb {
-  flex: 1 1 0;
-  min-height: 44px;
-  min-width: 0;
-  margin: 0;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: none;
-  font: inherit;
-  font-weight: bold;
-  font-size: clamp(15px, 1.9vw, 19px);
+.mbar .mb.shopgo:active {
+  box-shadow: 0 1px 0 #4d84a4;
+}
+.shopgo img {
+  height: 44px;
+  width: auto;
+  max-width: 84px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 0 rgba(30, 60, 90, 0.35));
+  animation: mapbob 2.4s ease-in-out infinite;
+}
+.shopgo span {
+  display: flex;
+  flex-direction: column;
   line-height: 1.1;
-  color: #8a6a36;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
 }
-.bmodeb i {
-  font-style: normal;
+.shopgo small {
+  font-size: 0.72em;
+  font-weight: normal;
+  color: #fff6c8;
 }
-#brief .bmodeb.on {
-  background: linear-gradient(135deg, #ffe08a, #f5b324);
-  color: #4a2e0c;
-}
-#brief .bmodeb.blaze.on {
-  background: linear-gradient(135deg, #ffb98a, #ff7a2e);
-  color: #fff;
-}
-/* (the head of the table says which level its stars are for) */
-.bhead .bwhich {
-  justify-self: start;
-  padding: 1px 9px;
-  border-radius: 99px;
-  background: #f5b324;
-  color: #4a2e0c;
-  text-transform: none;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-.bhead .bwhich.blaze {
-  background: #ff7a2e;
-  color: #fff;
-}
-/* (a chapter's row: its number in a disc, its name, and how many stars) */
-.bprog.chapters .bmode i {
-  width: 1.5em;
-  height: 1.5em;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 18px;
-  font-weight: bold;
-  background: #fff;
-  border: 2px solid #c9a55a;
-  color: #7a4a12;
-}
-.bprog.chapters .brow.on .bmode i {
-  background: #7a4a12;
-  border-color: #7a4a12;
-  color: #fff;
-}
-.bprog.chapters .bmode b {
-  font-size: clamp(14px, 1.7vw, 18px);
-}
-#brief .brow {
-  min-height: 44px;
-}
-#brief .brow.shut {
-  opacity: 0.55;
-  background: rgba(230, 222, 205, 0.6);
-}
-#brief .brow.shut .bmode i {
-  background: none;
-  border: 0;
-}
-.block {
-  width: 1.3em;
-  height: 1.3em;
+@media (prefers-reduced-motion: reduce) {
+  .shopgo img {
+    animation: none;
+  }
 }
 /* (Fly! and what it flies: the chip drops to a second line where there is no room beside) */
 #brief #briefgo {
@@ -1584,25 +1527,12 @@ body.compact #shop .hist .era {
   line-height: 1.05;
 }
 @media (max-height: 520px) {
-  #brief .bmodeb {
-    min-height: 40px;
-    font-size: 14px;
+  .mbar .mb.shopgo {
+    padding: 2px 12px 2px 6px;
   }
-  #brief .brow {
-    min-height: 40px;
-  }
-  .bprog.chapters .bmode i {
-    font-size: 14px;
-  }
-  .bprog.chapters .bmode b {
-    font-size: 13.5px;
-  }
-  .bprog.chapters .bslot {
-    width: 27px;
-    height: 27px;
-  }
-  .bprog.chapters .brow {
-    padding: 2px 8px;
+  .shopgo img {
+    height: 30px;
+    max-width: 58px;
   }
   /* (three sections of words side by side) */
   .bstack {
@@ -1644,12 +1574,6 @@ body.compact #shop .hist .era {
     font-size: 11px;
     padding: 1px 8px;
   }
-  .bprog.chapters .bgrid {
-    gap: 3px;
-  }
-  .bprog.chapters .bmode small {
-    display: none;
-  }
   .bsec p {
     font-size: 12.5px;
     line-height: 1.17;
@@ -1670,5 +1594,49 @@ body.compact #shop .hist .era {
   }
   .bmain {
     gap: 3px;
+  }
+}
+
+/* ---------- A phone on its side: menus keep their buttons small ----------
+   The screen is only about 330 px high, so the bars at the top and bottom of every menu take
+   as little of it as they can, and what the menu is for gets the room. */
+@media (max-height: 420px) {
+  .mbar {
+    gap: 6px;
+  }
+  .mbar .mb {
+    min-height: 36px;
+    padding: 1px 10px;
+    font-size: 14px;
+    border-radius: 12px;
+  }
+  .mbar .mb.shopgo {
+    padding: 1px 10px 1px 5px;
+  }
+  #shop .card {
+    gap: 5px;
+    padding: 5px 8px;
+  }
+  #shop .tab {
+    min-height: 36px;
+    font-size: 15px;
+    border-radius: 12px;
+  }
+  #shop .chip {
+    padding: 1px 10px;
+    font-size: 14px;
+  }
+  #shop #shopfly {
+    min-height: 36px;
+    margin-bottom: 3px;
+    font-size: 19px;
+    box-shadow: 0 3px 0 #5c8a52;
+  }
+  #shop .nextplane button {
+    min-height: 36px;
+    font-size: 15px;
+  }
+  #brief .mbar h2 {
+    font-size: 19px;
   }
 }

@@ -69,6 +69,7 @@ export const LEVELS = [
     chapters: [
       {
         n: 'Morning in the Garden',
+        pic: 'eden-1', // (art/map/)
         len: 2800,
         scenes: [
           { m0: 0, m1: 1400, key: 'e1', title: 'Morning in the Garden', haz: [] },
@@ -84,6 +85,7 @@ export const LEVELS = [
       },
       {
         n: 'The Serpent in the Trees',
+        pic: 'eden-2', // (art/map/)
         len: 3200,
         scenes: [
           { m0: 0, m1: 1600, key: 'e2', title: 'The Serpent in the Trees', haz: [] },
@@ -99,6 +101,7 @@ export const LEVELS = [
       },
       {
         n: 'Leaving the Garden',
+        pic: 'eden-3', // (art/map/)
         len: 4200,
         scenes: [
           { m0: 0, m1: 2100, key: 'e3', title: 'The Serpents Take Wing', haz: [] },

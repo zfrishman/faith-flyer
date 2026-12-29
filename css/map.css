@@ -6,15 +6,18 @@
    Tablet in landscape: two rows, the trail turning back on the right, all on one screen. */
 
 #map .card {
-  --d: clamp(88px, 28vh, 170px); /* width of a stop's picture */
+  /* A stop's picture is as big as the room between the banner and the doors allows (cqh is a
+     hundredth of the height of the track the stops stand in). */
   --big: 1.15; /* how much larger the stop to play next is */
-  --cell: calc(var(--d) * var(--big) + 26px);
-  --name: 15px;
+  --under: 106px; /* room kept for the flag over a stop, and the name and stars under it */
+  --d: clamp(64px, calc((100cqh - var(--under)) / var(--big)), 170px); /* width of a stop's picture */
+  --cell: max(calc(var(--d) * var(--big) + 26px), 148px);
+  --name: 13px;
   --info: 13px;
-  --barh: 48px; /* height of a door in the bar */
-  --roompic: 32px; /* the picture on a door */
-  --pad: 6px;
-  --wind: 16px; /* how far every second stop sits lower */
+  --barh: 38px; /* height of a door in the bar */
+  --roompic: 24px; /* the picture on a door */
+  --pad: 4px;
+  --wind: 6px; /* how far every second stop sits lower */
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -38,8 +41,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 4px 12px;
-  border-bottom: 3px dashed #e6c98a;
+  padding: 2px 10px;
+  border-bottom: 2px dashed #e6c98a;
   background: rgba(255, 248, 228, 0.7);
 }
 #map .maphead h1 {
@@ -48,14 +51,14 @@
   gap: 8px;
   min-width: 0;
   margin: 0;
-  font-size: 22px;
+  font-size: 18px;
   white-space: nowrap;
 }
 #map #homeplane {
   flex: none;
   width: auto;
-  height: 36px;
-  max-width: 72px;
+  height: 28px;
+  max-width: 56px;
   object-fit: contain;
   filter: drop-shadow(0 3px 0 rgba(120, 80, 30, 0.12));
 }
@@ -65,7 +68,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
+  min-height: 36px;
 }
 #map .mapstats {
   flex: none;
@@ -74,9 +77,9 @@
   gap: 8px;
 }
 #map .maphead .chip {
-  padding: 3px 12px;
+  padding: 1px 10px;
   border-width: 2px;
-  font-size: 15px;
+  font-size: 14px;
 }
 #map #mapbody {
   display: contents;
@@ -91,6 +94,7 @@
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior: contain;
+  container-type: size;
   touch-action: pan-x;
   scrollbar-width: none;
   /* a wash of sky above and meadow below, like the title painting */
@@ -106,11 +110,12 @@
   position: relative;
   flex: 0 0 auto;
   margin: auto; /* centred when it fits, scrolls from the start when it does not */
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: var(--cell);
-  align-items: start;
-  padding: 10px 14px 8px;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 6px 14px 6px;
 }
 #map .maptrail {
   position: absolute;
@@ -141,17 +146,14 @@
 
 #map .mapstop {
   position: relative;
-  grid-row: 1;
-  grid-column: var(--i);
+  flex: none;
+  width: var(--cell);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
   min-width: 0;
-}
-/* the path winds: every second stop sits lower */
-#map .mapstop:nth-child(odd) {
-  margin-top: var(--wind);
+  /* the path winds: every second stop sits lower */
+  margin-top: calc(var(--wind) * var(--z));
 }
 
 /* a stop: picture, name, and what it has to say */
@@ -159,8 +161,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  width: calc(100% - 12px);
+  gap: 2px;
+  width: 100%;
   min-width: 0;
   min-height: 0;
   margin: 0;
@@ -263,8 +265,10 @@
 #map .stopname {
   font-weight: bold;
   max-width: 100%;
-  margin-top: 5px;
-  text-wrap: balance;
+  margin-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 #map .stopinfo {
   display: inline-flex;
@@ -302,7 +306,7 @@
 }
 #map .stopgo {
   margin-top: 2px;
-  padding: 5px 16px 5px 12px;
+  padding: 3px 14px 3px 10px;
   border-radius: 999px;
   background: #7eae72;
   box-shadow: 0 4px 0 #5c8a52;
@@ -423,8 +427,8 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: var(--pad) 12px calc(var(--pad) + 4px);
-  border-top: 3px dashed #e6c98a;
+  padding: var(--pad) 12px calc(var(--pad) + 3px);
+  border-top: 2px dashed #e6c98a;
   background: rgba(255, 248, 228, 0.7);
 }
 #map .maproom {
@@ -438,16 +442,17 @@
   min-height: var(--barh);
   margin: 0;
   padding: 0 12px;
+  border-radius: 14px;
   font-size: calc(var(--name) + 3px);
-  box-shadow: 0 4px 0 #c4842c;
+  box-shadow: 0 3px 0 #c4842c;
   white-space: nowrap;
 }
 #map .maproom.b {
-  box-shadow: 0 4px 0 #4d84a4;
+  box-shadow: 0 3px 0 #4d84a4;
 }
 #map .maproom.v {
   background: #a888c8;
-  box-shadow: 0 4px 0 #8364a4;
+  box-shadow: 0 3px 0 #8364a4;
 }
 #map .maproom:active {
   transform: translateY(3px);
@@ -471,13 +476,15 @@
 
 @media (min-width: 900px) and (min-height: 600px) {
   #map .card {
-    --d: min(15.5vw, 20.5vh);
+    --under: 150px;
+    --d: clamp(120px, 29cqh, 200px);
+    /* the trail swings as far up and down as there is room for */
+    --wind: clamp(16px, calc(100cqh - var(--d) * var(--big) - var(--under) - 30px), calc(var(--d) * 0.85));
     --name: 18px;
     --info: 15px;
     --barh: 72px;
     --roompic: 50px;
     --pad: 8px;
-    --wind: 22px;
     width: calc(100vw - 20px);
     height: calc(100vh - 20px);
     height: calc(100dvh - 20px);
@@ -487,6 +494,13 @@
   #map .maphead {
     gap: 14px;
     padding: 6px 20px;
+    border-bottom-width: 3px;
+  }
+  #map .mapbar {
+    border-top-width: 3px;
+  }
+  #map .maproom {
+    border-radius: 22px;
   }
   #map .maphead h1 {
     gap: 10px;
@@ -504,28 +518,9 @@
     border-width: 3px;
     font-size: 20px;
   }
-  #map .maptrack {
-    overflow: hidden;
-  }
   #map .mapway {
-    flex: 1 1 auto;
-    margin: 0;
-    grid-auto-flow: row;
-    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-    grid-template-rows: repeat(2, auto);
-    align-content: space-evenly;
-    padding: 6px 3vw 6px;
-  }
-  #map .mapstop {
-    grid-row: var(--r);
-    grid-column: var(--c);
-  }
-  #map .mapstop:nth-child(odd) {
-    margin-top: 0;
-  }
-  /* the winding, per column so both rows wave the same way */
-  #map .mapstop {
-    margin-top: calc(var(--wind) * var(--z));
+    gap: 18px;
+    padding: 10px 24px;
   }
   #map .stoppic {
     border-width: 6px;
@@ -886,7 +881,178 @@
   vertical-align: -0.15em;
   margin-right: 2px;
 }
-/* (only the very next story is hinted at; the ones beyond it are not on the map at all yet) */
-#map .fog:not(.near) {
+
+/* ---- Lands ---------------------------------------------------------------------------------
+   Each story is a piece of land along the trail: a soft patch in the story's own colour, its
+   name on a flag at the top, and a stop for each chapter. The story being flown is brighter. */
+#map .mapland {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 0 6px 4px;
+  border-radius: 26px;
+  border: 2px dashed color-mix(in srgb, var(--ink, #c9a56a) 45%, transparent);
+  background: color-mix(in srgb, var(--ink, #c9a56a) 13%, transparent);
+}
+#map .mapland.here {
+  border-style: solid;
+  background: color-mix(in srgb, var(--ink, #c9a56a) 20%, rgba(255, 255, 255, 0.35));
+}
+#map .mapland.fog {
+  border-color: transparent;
+  background: none;
+}
+#map .landname {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -2px 0 2px 8px;
+  padding: 1px 12px 2px 3px;
+  border-radius: 0 0 14px 14px;
+  background: color-mix(in srgb, var(--ink, #c9a56a) 78%, #5a3b16);
+  color: #fffaf0;
+  font-size: calc(var(--name) + 1px);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+#map .fog .landname {
+  visibility: hidden;
+}
+#map .landname b {
+  display: grid;
+  place-items: center;
+  min-width: 1.35em;
+  height: 1.35em;
+  border-radius: 50%;
+  background: #fff6e0;
+  color: #8a5420;
+  font-size: 1em;
+}
+#map .landname em {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  font-style: normal;
+  font-size: 1em;
+}
+#map .landname .mapstar {
+  width: 1em;
+  height: 1em;
+  filter: none;
+}
+#map .landstops {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-start;
+}
+#map .maptrail {
+  z-index: 1;
+}
+#map .mapstop {
+  z-index: 2;
+}
+/* a chapter not opened yet */
+#map .lock .stopinfo .maplock {
+  width: 16px;
+  height: 16px;
+}
+#map .fog .stopinfo {
+  color: #b9a682;
+  letter-spacing: 0.1em;
+  font-weight: bold;
+}
+#map .stopsticker {
+  margin-left: 3px;
+  font-size: 1.1em;
+  line-height: 1;
+}
+#map .stopstars {
+  align-items: center;
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  #map .mapland {
+    padding: 0 12px 10px;
+    border-width: 3px;
+    border-radius: 40px;
+  }
+  #map .landname {
+    margin: -3px 0 8px 16px;
+    padding: 3px 18px 5px 6px;
+    border-radius: 0 0 20px 20px;
+    font-size: 22px;
+  }
+}
+/* A phone on its side: the banner and the doors take as little of the height as they can. */
+@media (max-height: 520px) {
+  #map .card {
+    height: calc(100vh - 6px);
+    height: calc(100dvh - 6px);
+    border-width: 3px;
+    border-radius: 20px;
+  }
+  #map .diffsw {
+    height: 38px;
+    padding: 2px;
+    gap: 4px;
+  }
+  #map .diffsw button.diffb {
+    min-height: 0;
+    font-size: 13px;
+  }
+  #map .stoppic {
+    border-width: 3px;
+  }
+  #map .stopnum {
+    min-width: 22px;
+    height: 22px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+  #map .stopbadge {
+    width: 24px;
+    height: 24px;
+  }
+  #map .stopbadge .mapstar {
+    width: 16px;
+    height: 16px;
+  }
+  #map .stopstars .mapstar {
+    width: 1.25em;
+    height: 1.25em;
+  }
+}
+
+/* ---- A desktop computer: the button that switches between a window and the whole screen ---- */
+#map #winsize {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #fff8e8;
+  border: 2px solid #e0bd7c;
+  box-shadow: none;
+  color: #7a5a2c;
+  font-size: 15px;
+  white-space: nowrap;
+}
+#map #winsize[hidden] {
   display: none;
+}
+#map #winsize svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

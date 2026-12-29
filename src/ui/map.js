@@ -1,23 +1,22 @@
-// The journey map, which is also the home screen: a winding path of ten stops, one per story, in
-// play order. A story is only shown once the player has reached it: the ones still to come are
-// clouds, so the map is uncovered as the journey goes on. It sits under a small banner and above three doors (Workshop, Collection, Games).
-// Each stop is built from its level record; the layout (two rows on a tablet, one sideways-
-// scrolling row on a phone) is all in css/map.css. This file only builds the stops, draws the
+// The journey map, which is also the home screen: one winding trail that scrolls sideways. Each
+// story is a piece of land with its name on a flag, and on it a stop for each of its chapters
+// (a story not told in chapters has one stop). A story is only shown once the player has
+// reached it; after the last one shown stands a cloud, so the map is uncovered as the journey
+// goes on. It sits under a small banner and above three doors (Workshop, Collection, Games).
+// The layout is all in css/map.css. This file only builds the stops, draws the
 // trail through wherever the CSS put them, brings the stop to play next into view, and flies
 // the plane along the trail to a story that has just been opened.
 import { game } from '../core/state.js';
 import { $ } from '../core/view.js';
-import { LEVELS, chaptersOf, tierNeeded } from '../data/levels.js';
+import { LEVELS, chapterOf, chaptersOf, tierNeeded } from '../data/levels.js';
 import { PLANES, tierPlane, planePic } from '../data/planes.js';
 import { CHEST_SVG, GAMES_SVG, TOOL_SVG } from './svg.js';
 import {
   G,
   bestMedal,
-  bestScore,
   bestStars,
   chapterDone,
   chosenDifficulty,
-  maxStars,
   openChapter,
   planeFits,
   starBits,
@@ -48,94 +47,108 @@ function storyDone(i) {
 const CLOUD =
   '<svg class="mapcloud" viewBox="0 0 64 44" aria-hidden="true"><path d="M17 40a13 13 0 0 1-2-25.8A17 17 0 0 1 47.6 11 14.5 14.5 0 0 1 49 40z"/></svg>';
 
-/**
- * A story told in chapters shows one pip for each: gold once that chapter's gate has been
- * reached, a ring for the one to fly next, pale for those still closed.
- */
-function chapterPips(i) {
-  const n = chaptersOf(i),
-    open = openChapter(i);
-  if (n < 2) return '';
-  let html = '';
-  for (let c = 0; c < n; c++)
-    html += `<i class="${chapterDone(i, c) ? 'done' : c === open ? 'now' : ''}"></i>`;
-  return `<span class="stopchaps" aria-hidden="true">${html}</span>`;
-}
-
 /** The level the big Play button starts: the newest story the player has opened. */
 function nextLevel() {
   return Math.max(0, Math.min(LEVELS.length - 1, G.open | 0));
 }
 
 /**
- * What a finished stop shows as earned: its three stars on the chosen difficulty, in that
- * difficulty's metal, and the best score.
+ * Every stop on the map so far, in the order they are flown: one for each chapter of each
+ * story reached (a story not told in chapters is one stop).
  */
-function starsLine(i) {
+function stopList() {
+  const out = [];
+  for (let i = 0; i <= nextLevel(); i++) for (let c = 0; c < chaptersOf(i); c++) out.push({ i, c });
+  return out;
+}
+
+/** Where stop (story `i`, chapter `c`) stands in `stopList()`. */
+const stopAt = (i, c) => stopList().findIndex((s) => s.i === i && s.c === c);
+
+/** The stop to fly next: the newest chapter of the newest story. */
+function nextStop() {
+  const i = nextLevel();
+  return Math.max(0, stopAt(i, Math.max(0, openChapter(i))));
+}
+
+/** What a finished stop shows as earned: its three stars on the chosen difficulty, and its sticker. */
+function starsLine(i, c) {
   const d = chosenDifficulty(),
-    n = chaptersOf(i);
-  if (n > 1) {
-    // A story in chapters: its pips, and its stars out of three a chapter.
-    const have = bestStars(i);
-    return {
-      html: `${chapterPips(i)}<span class="stopsum">${STAR}<b>${have}</b> of ${maxStars(i)}</span>`,
-      text: `${have} of ${maxStars(i)} stars`,
-    };
-  }
-  const bits = starBits(i),
-    got = [1, 2, 4].filter((b) => bits & b).length,
-    best = bestScore(i);
+    bits = starBits(i, d.id, c),
+    got = [1, 2, 4].filter((b) => bits & b).length;
   return {
     html:
       `<span class="stopstars medal${d.medal}">` +
       [1, 2, 4].map((b) => `<i class="${bits & b ? 'on' : ''}">${STAR}</i>`).join('') +
-      `</span>${bits & 8 ? '<span class="stopsticker" data-sticker="on">🏅</span>' : ''}${best ? `<span class="stopbest">Best ${best} ✨</span>` : ''}`,
-    text: `${got} of 3 stars on ${d.name}${bits & 8 ? ', every blessing found' : ''}${best ? `, best score ${best}` : ''}`,
+      `${bits & 8 ? '<span class="stopsticker" data-sticker="on">🏅</span>' : ''}</span>`,
+    text: `${got} of 3 stars on ${d.name}${bits & 8 ? ', every blessing found' : ''}`,
   };
 }
 
-function stopHtml(L, i, next, cols) {
-  const done = storyDone(i);
-  const locked = i > G.open;
+/** One stop: chapter `c` of story `i`, the `k`th stop on the map. */
+function stopHtml(i, c, k, next) {
+  const L = LEVELS[i],
+    C = chapterOf(i, c),
+    chaps = chaptersOf(i),
+    name = C ? C.n : L.n;
+  // (a story finished before chapters were kept has every chapter's gate behind it)
+  const done = chaps > 1 ? i < (G.open | 0) || chapterDone(i, c) : storyDone(i);
+  const shut = c > openChapter(i);
   // A story that is open but asks for a stronger plane than the best one bought.
-  const short = !locked && !planeFits(i),
+  const short = !planeFits(i),
     need = PLANES[tierPlane(tierNeeded(i))];
-  const state = locked ? 'lock' : short ? 'short' : i === next && !done ? 'next' : done ? 'done' : 'open';
-  // Two-row layout: the path runs left to right along the top, then back along the bottom.
-  const row = Math.floor(i / cols);
-  const col = row % 2 ? cols - (i % cols) : (i % cols) + 1;
+  const state = shut ? 'lock' : short ? 'short' : k === next && !done ? 'next' : done ? 'done' : 'open';
   let info, label;
-  if (locked) {
-    // Not reached yet: a cloud. The very next one wears a question mark; what it is stays a surprise.
-    const near = i === (G.open | 0) + 1;
-    return (
-      `<div class="mapstop fog${near ? ' near' : ''}" style="--i:${i + 1};--r:${row + 1};--c:${col};--z:${col % 2}">` +
-      `<button type="button" class="mapnode" data-level="${i}" aria-disabled="true" aria-label="A story still hidden. Finish ${esc(LEVELS[G.open | 0].n)} to find it.">` +
-      `<span class="stoppic">${CLOUD}${near ? '<b class="stopq">?</b>' : ''}</span>` +
-      `<span class="stopname">${near ? '? ? ?' : ''}</span><span class="stopinfo"></span></button></div>`
-    );
+  if (shut) {
+    info = `<span class="stopinfo">${LOCK}</span>`;
+    label = `${name}. Finish the chapter before to open it.`;
   } else if (short) {
     info = `<span class="stopinfo stopneed"><img alt="" src="${planePic(need)}">Needs the ${esc(need.name)}</span>`;
-    label = `${L.n}. Needs a stronger plane: the ${need.name}.`;
-  } else if (state === 'next' || state === 'open') {
-    const chaps = chaptersOf(i),
-      at = openChapter(i);
-    info = `<span class="stopinfo stopgo">${PLAY}Play</span>${chaps > 1 ? `<span class="stopinfo">${chapterPips(i)}</span>` : ''}`;
-    label = chaps > 1 ? `Play ${L.n}, chapter ${at + 1} of ${chaps}` : `Play ${L.n}`;
+    label = `${name}. Needs a stronger plane: the ${need.name}.`;
+  } else if (!done) {
+    info = `<span class="stopinfo stopgo">${PLAY}Play</span>`;
+    label = `Play ${name}`;
   } else {
-    const s = starsLine(i);
+    const s = starsLine(i, c);
     info = `<span class="stopinfo">${s.html}</span>`;
-    label = `${L.n}. Finished. ${s.text}. Play again.`;
+    label = `${name}. Finished. ${s.text}. Play again.`;
   }
-  const plane = i === next ? `<img class="stopplane" alt="" src="${planePic(PLANES[G.fly | 0])}">` : '';
+  const plane = k === next ? `<img class="stopplane" alt="" src="${planePic(PLANES[G.fly | 0])}">` : '';
+  const pic = (C && C.pic) || L.key;
   return (
-    `<div class="mapstop ${state}" style="--i:${i + 1};--r:${row + 1};--c:${col};--z:${col % 2}">` +
-    `<button type="button" class="mapnode" data-level="${i}" ${locked ? 'aria-disabled="true"' : ''} aria-label="${esc(label)}">` +
-    `<span class="stoppic" style="--ink:${L.ink}"><img alt="" loading="lazy" decoding="async" src="art/map/${L.key}.webp">` +
-    `<b class="stopnum">${i + 1}</b>${done ? `<span class="stopbadge medal${bestMedal(i) || 2}">${STAR}</span>` : ''}${locked ? `<span class="stopbadge">${LOCK}</span>` : ''}` +
+    `<div class="mapstop ${state}" style="--z:${k % 2}">` +
+    `<button type="button" class="mapnode" data-level="${i}" data-chapter="${c}" ${shut ? 'aria-disabled="true"' : ''} aria-label="${esc(label)}">` +
+    `<span class="stoppic" style="--ink:${L.ink}"><img alt="" loading="lazy" decoding="async" src="art/map/${pic}.webp">` +
+    `${chaps > 1 ? `<b class="stopnum">${c + 1}</b>` : ''}${done ? `<span class="stopbadge medal${chaps > 1 ? (starBits(i, 'brave', c) & 1 ? 3 : 2) : bestMedal(i) || 2}">${STAR}</span>` : ''}` +
     // The lock a stop wears while the plane is still on its way there (see flyTo).
-    `${i === next && !done ? `<span class="stopbadge stopkey">${LOCK}</span>` : ''}${plane}</span>` +
-    `<span class="stopname">${esc(L.n)}</span>${info}</button></div>`
+    `${k === next && !done ? `<span class="stopbadge stopkey">${LOCK}</span>` : ''}${plane}</span>` +
+    `${chaps > 1 ? `<span class="stopname">${esc(name)}</span>` : ''}${info}</button></div>`
+  );
+}
+
+/**
+ * A story on the map: its own piece of land, with its name on a flag and a stop for each of
+ * its chapters along the trail.
+ */
+function landHtml(i, from, next) {
+  const L = LEVELS[i];
+  let stops = '';
+  for (let c = 0; c < chaptersOf(i); c++) stops += stopHtml(i, c, from + c, next);
+  const have = bestStars(i);
+  return (
+    `<section class="mapland${i === nextLevel() ? ' here' : ''}" data-story="${i}" style="--ink:${L.ink}">` +
+    `<h3 class="landname"><b>${i + 1}</b><span>${esc(L.n)}</span>${have ? `<em>${STAR}${have}</em>` : ''}</h3>` +
+    `<div class="landstops">${stops}</div></section>`
+  );
+}
+
+/** The story still to come: a cloud. What it is stays a surprise. */
+function fogHtml(k) {
+  return (
+    `<section class="mapland fog"><h3 class="landname">&nbsp;</h3><div class="landstops">` +
+    `<div class="mapstop fog near" style="--z:${k % 2}">` +
+    `<button type="button" class="mapnode" data-level="${nextLevel() + 1}" aria-disabled="true" aria-label="A story still hidden. Finish ${esc(LEVELS[nextLevel()].n)} to find it.">` +
+    `<span class="stoppic">${CLOUD}<b class="stopq">?</b></span><span class="stopinfo">? ? ?</span></button></div></div></section>`
   );
 }
 
@@ -186,9 +199,9 @@ function drawTrail() {
   const t = trailPoints();
   const svg = t && t.way.querySelector('.maptrail');
   if (!svg || t.pts.length < 2) return;
-  const reach = t.at[Math.min(t.at.length - 1, G.open | 0)] || 0,
-    // The trail is drawn as far as the first cloud, and no farther.
-    seen = t.at[Math.min(t.at.length - 1, (G.open | 0) + 1)] || 0;
+  const reach = t.at[Math.min(t.at.length - 1, nextStop())] || 0,
+    // The trail is drawn as far as the cloud, and no farther.
+    seen = t.at[t.at.length - 1] || 0;
   svg.setAttribute('width', t.box.width);
   svg.setAttribute('height', t.box.height);
   const all = smoothPath(t.pts, seen);
@@ -265,25 +278,23 @@ function centreOn(i) {
 function onMapTap(e) {
   const stop = e.target.closest('[data-level]');
   if (stop) {
-    const i = +stop.dataset.level;
-    // A story that can be flown: its page comes first (what is done, what is left, what it is about).
-    if (i <= G.open && planeFits(i)) return openBriefing(i);
-    if (i <= G.open) {
-      // Open, but the plane is not strong enough: say which plane is, and offer the Workshop.
+    const i = +stop.dataset.level,
+      c = +stop.dataset.chapter || 0;
+    const nope = (words) => {
       SFX.click();
-      toast(`${LEVELS[i].n} needs a stronger plane: the ${PLANES[tierPlane(tierNeeded(i))].name}`, 2600);
+      toast(words, 2600);
       stop.classList.remove('nope');
       void stop.offsetWidth;
       stop.classList.add('nope');
-      return;
-    }
+    };
     // A place still to come: say what uncovers it (not what it is), and give the stop a little shake.
-    SFX.click();
-    toast(`Finish ${LEVELS[G.open | 0].n} to see what comes next`, 2400);
-    stop.classList.remove('nope');
-    void stop.offsetWidth;
-    stop.classList.add('nope');
-    return;
+    if (i > G.open) return nope(`Finish ${LEVELS[G.open | 0].n} to see what comes next`);
+    // Open, but the plane is not strong enough: say which plane is.
+    if (!planeFits(i))
+      return nope(`${LEVELS[i].n} needs a stronger plane: the ${PLANES[tierPlane(tierNeeded(i))].name}`);
+    if (c > openChapter(i)) return nope(`Finish ${chapterOf(i, c - 1).n} first`);
+    // A chapter that can be flown: its page comes first (what is done, what is left, what it is about).
+    return openBriefing(i, c);
   }
   const room = e.target.closest('[data-room]');
   if (!room) return;
@@ -321,8 +332,8 @@ let cameFrom = -1;
  * `show('map')` calls this, so the map is fresh every time it comes up.
  */
 export function paintMap() {
-  const next = nextLevel();
-  const cols = Math.ceil(LEVELS.length / 2);
+  const next = nextStop(),
+    list = stopList();
   const finished = LEVELS.filter((L, i) => storyDone(i)).length;
   const plane = planePic(PLANES[G.fly | 0] || PLANES[0]);
   if (!$('homeplane').src.endsWith(plane)) $('homeplane').src = plane;
@@ -330,10 +341,11 @@ export function paintMap() {
   // (how many stars there are in all is not said: it would give away how far the journey goes)
   $('homestories').innerHTML = `${STAR}<b>${totalStars()}</b><span> stars</span>`;
   $('homestories').setAttribute('aria-label', `${totalStars()} stars; ${finished} stories finished`);
+  let lands = '';
+  for (let i = 0; i <= nextLevel(); i++) lands += landHtml(i, stopAt(i, 0), next);
+  if (nextLevel() < LEVELS.length - 1) lands += fogHtml(list.length);
   $('mapbody').innerHTML =
-    `<div class="maptrack"><div class="mapway" style="--cols:${cols};--n:${LEVELS.length}"><svg class="maptrail" aria-hidden="true"></svg>` +
-    LEVELS.map((L, i) => stopHtml(L, i, next, cols)).join('') +
-    `</div></div><div class="mapbar">` +
+    `<div class="maptrack"><div class="mapway"><svg class="maptrail" aria-hidden="true"></svg>${lands}</div></div><div class="mapbar">` +
     roomHtml('shop', 'Workshop', 'b', TOOL_SVG) +
     roomHtml('col', 'Collection', '', CHEST_SVG) +
     roomHtml('games', 'Games', 'v', GAMES_SVG) +
@@ -341,18 +353,20 @@ export function paintMap() {
   wireMap();
   centreOn(next);
   drawTrail();
-  if (cameFrom >= 0 && cameFrom !== next) flyTo(cameFrom, next);
+  if (cameFrom >= 0 && cameFrom === next - 1) flyTo(cameFrom, next);
   cameFrom = -1;
 }
 
 /**
- * Goes home, to the map. Give `from` (a story's number) when that story has just been finished
- * and has opened the next one: the plane then flies in from that stop.
+ * Goes home, to the map. Give the story (and chapter) just finished when it has opened the
+ * next stop: the plane then flies there from the stop it was at.
  */
-export function openMap(from) {
+export function openMap(story, chapter) {
   game.st = 'menu';
   if (window.Wild) Wild.stop();
   SFX.click();
-  cameFrom = Number.isInteger(from) && from === nextLevel() - 1 ? from : -1;
+  cameFrom = Number.isInteger(story)
+    ? stopAt(story, chapter == null ? chaptersOf(story) - 1 : chapter | 0)
+    : -1;
   show('map');
 }

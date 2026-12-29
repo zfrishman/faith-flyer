@@ -38,7 +38,7 @@ test('the chest opened in a flight has its close button at the top and returns t
   await expect(close).toBeVisible();
   const box = await close.boundingBox();
   expect(box.y).toBeLessThan(80);
-  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(34); // (a phone on its side has a slim bar)
   await page.locator('#colc .chbody').evaluate((n) => (n.scrollTop = n.scrollHeight));
   expect((await close.boundingBox()).y).toBe(box.y);
   await page.locator('#colc .chtile').nth(3).click();
@@ -110,9 +110,12 @@ for (const size of [
       const small = await page.evaluate(() => {
         const out = [];
         const card = document.getElementById('colc');
+        // On a phone on its side the bar is slim: its tabs and Close are 34 px tall.
+        const slim = (n) => innerHeight <= 420 && n.matches('.chtab, .chclose');
         for (const n of card.querySelectorAll('button')) {
           const r = n.getBoundingClientRect();
-          if (r.width < 44 || r.height < 44) out.push(`${n.className} ${r.width}x${r.height}`);
+          if (r.width < 44 || r.height < (slim(n) ? 34 : 44))
+            out.push(`${n.className} ${r.width}x${r.height}`);
         }
         for (const n of card.querySelectorAll('*')) {
           const own = [...n.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim());

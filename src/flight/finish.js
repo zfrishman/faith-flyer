@@ -307,7 +307,7 @@ function openFinishStory() {
     $('storyc').innerHTML =
       `<h2><small>${L.n} · Chapter ${ch + 1} of ${chaptersOf(game.cur)}</small>${C.n}: done!</h2>${result}` +
       `<button class="g xl" type="button" id="nextchapter" onclick="startLevel(${game.cur},${ch + 1})">Chapter ${ch + 2}: ${nextC.n} ▶</button>` +
-      `<div class="minirow">${again}${shop}<button type="button" onclick="openBriefing(${game.cur})">Chapters</button></div>`;
+      `<div class="minirow">${again}${shop}<button type="button" onclick="openMap(${game.cur},${ch})">🗺️ Map</button></div>`;
     show('story');
     paintIco();
     return;

@@ -18,6 +18,9 @@ function syncSwitches() {
   }
 }
 
+// A level chosen anywhere else (a chapter's page) lights the same button here.
+document.addEventListener('ff-difficulty', syncSwitches);
+
 function onPick(e) {
   const b = e.target.closest('[data-diff]');
   if (!b) return;

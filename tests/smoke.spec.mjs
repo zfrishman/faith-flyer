@@ -212,7 +212,10 @@ test('the shop sells an upgrade and the pause menu opens during a flight', async
 test('the Play button continues with the newest story the player has opened', async ({ page }) => {
   const game = await openGame(page, { open: 3, muted: true, eco: 2, hint: true });
   const next = page.locator('#map .mapstop.next');
-  await expect(next.locator('.stopname')).toHaveText('Joseph');
+  await expect(next).toHaveCount(1);
+  // (a story told in one flight has its name on its land's flag, not on its stop)
+  await expect(page.locator('#map .mapland.here .landname span')).toHaveText('Joseph');
+  await expect(page.locator('#map .mapland[data-story="3"] .mapstop.next')).toHaveCount(1);
   await expect(next.locator('.stopinfo')).toHaveText('Play');
   await next.locator('.mapnode').click();
   await page.locator('#briefgo').click(); // the story's page comes first
@@ -282,7 +285,9 @@ test("the finish card's big button leads to the map, where the next story is rea
   await expect(page.locator('#map')).toHaveClass(/on/);
   expect(await state(page)).toBe('menu');
   const stop = page.locator('#map .mapstop.next');
-  await expect(stop.locator('.stopname')).toHaveText("Noah's Ark");
+  await expect(stop).toHaveCount(1);
+  await expect(page.locator('#map .mapland.here .landname span')).toHaveText("Noah's Ark");
+  await expect(page.locator('#map .mapland[data-story="1"] .mapstop.next')).toHaveCount(1);
   await stop.locator('.mapnode').click();
   await page.locator('#briefgo').click(); // the story's page comes first
   expect(await state(page)).toBe('aim');
@@ -323,11 +328,20 @@ test('the gate of a chapter opens the next chapter, not the next story, and its 
   expect(
     await page.evaluate(() => [window.FF.view().level, window.FF.game.ch, window.FF.view().len]),
   ).toEqual([0, 1, 3200]);
-  // On the map the story is still the one to play, and the next is still a cloud.
+  // On the map the story is still the one to play: its first chapter is done, its second is
+  // the stop to play next, its third is locked, and the next story is still a cloud.
   await page.evaluate(() => window.openMap());
-  await expect(page.locator('#map .mapstop.next .stopname')).toHaveText('Garden of Eden');
-  await expect(page.locator('#map .mapstop.done')).toHaveCount(0);
-  await expect(page.locator('#map .mapstop.fog')).toHaveCount(9);
+  await expect(page.locator('#map .mapland.here .landname span')).toHaveText('Garden of Eden');
+  const stops = page.locator('#map .mapland[data-story="0"] .mapstop');
+  await expect(stops).toHaveCount(3);
+  await expect(stops.nth(0)).toHaveClass(/\bdone\b/);
+  await expect(stops.nth(1)).toHaveClass(/\bnext\b/);
+  await expect(stops.nth(2)).toHaveClass(/\block\b/);
+  await expect(page.locator('#map .mapstop.next .stopname')).toHaveText('The Serpent in the Trees');
+  await expect(page.locator('#map .mapstop.done')).toHaveCount(1);
+  await expect(page.locator('#map .mapstop')).toHaveCount(4);
+  await expect(page.locator('#map .mapstop.fog')).toHaveCount(1);
+  await expect(page.locator('#map .mapstop').last()).toHaveClass(/fog/);
   await page.evaluate(() => window.startLevel(1));
   expect(await state(page)).toBe('menu');
   await game.expectHealthy();
