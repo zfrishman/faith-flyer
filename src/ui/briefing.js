@@ -1,14 +1,14 @@
 // The page before a flight. Tapping a stop on the map (a chapter of a story) opens this
-// instead of starting to fly. It is in clear sections:
-//   (bar)         back to the map, the chapter's name, and the way to the Workshop
-//   (left)        the chapter's picture, the best score and Fly!
-//   Your stars    a table with a row for Normal and a row for Hard, and one column for each
-//                 thing to win (the gate, the blessings, the chests or the star, the sticker).
-//                 A won one is its picture in colour with a seal; an unwon one is a grey
-//                 ghost. The chosen level's row is lit; tapping the other row chooses it.
-//   Next          the one thing to go for now on the chosen level, with a hint worth reading
-//   The mission   what the chapter asks of the pilot
-//   The story     what the Bible story is about, and its verse
+// instead of starting to fly. The story is what it is about; there are no words on it that a
+// child does not need.
+//   (bar)     back to the map; which story this is (its picture, name and colour) over the
+//             chapter's name; the way to the Workshop
+//   (left)    the chapter's picture
+//   (right)   the story this chapter tells, and its Bible verse
+//             the switch, Steady or Brave, and under it what is won on the chosen one: the
+//             gate, the blessings, the chests (or the star) and the sticker, each its own
+//             picture, in colour with a seal once won and a grey ghost until then
+//             Fly!
 import { game } from '../core/state.js';
 import { $ } from '../core/view.js';
 import { DIFFICULTIES } from '../data/difficulty.js';
@@ -105,54 +105,40 @@ function briefHtml(i) {
     d = chosenDifficulty(),
     count = chaptersOf(i),
     c = Math.max(0, Math.min(Math.max(0, openChapter(i)), pick)),
-    C = chapterOf(i, c),
+    C = chapterOf(i, c) || {},
     bits = starBits(i, d.id, c),
     goals = goalsOf(i, c),
-    best = bestScore(i, c);
-  const slot = (g, won) =>
-    `<i class="bslot ${won ? 'won' : 'ghost'}" data-goal="${g.bit}" role="img" aria-label="${esc(g.name)}: ${won ? 'won' : 'not yet'}">${g.icon}${won ? SEAL : ''}</i>`;
-  // One row for each level of difficulty; the chosen one is lit, and tapping the other chooses it.
-  const rows = DIFFICULTIES.map((o) => {
-    const b = starBits(i, o.id, c),
-      on = o.id === d.id,
-      n = goals.filter((g) => !g.sticker && b & g.bit).length;
-    return (
-      `<button type="button" class="brow ${o.medalName}${on ? ' on' : ''}" data-mode="${o.id}" aria-pressed="${on}" aria-label="${o.label}: ${n} of 3 stars${on ? ', chosen' : ''}" onclick="briefMode('${o.id}',${i})">` +
-      `<span class="bmode"><i aria-hidden="true">${o.icon}</i><b>${o.label}</b><small>${on ? 'Flying this' : 'Tap to fly this'} · ${n}/3 ★</small></span>` +
-      goals.map((g) => slot(g, !!(b & g.bit))).join('') +
-      `</button>`
-    );
+    best = bestScore(i, c),
+    plane = PLANES[G.fly | 0] || PLANES[0];
+  // The switch: Steady or Brave. What is won is shown for the chosen one only.
+  const modes = DIFFICULTIES.map((o) => {
+    const on = o.id === d.id;
+    return `<button type="button" class="bmodeb ${o.medalName}${on ? ' on' : ''}" data-mode="${o.id}" aria-pressed="${on}" onclick="briefMode('${o.id}',${i})"><i aria-hidden="true">${o.icon}</i>${o.label}</button>`;
   }).join('');
-  // The one thing to go for now in the chosen chapter, or what is left when it is all won.
-  const next = goals.find((g) => !(bits & g.bit)),
-    other = DIFFICULTIES.find((o) => o.id !== d.id),
-    otherLeft = other && goals.some((g) => !(starBits(i, other.id, c) & g.bit));
-  const nextHtml = next
-    ? `<b>${esc(next.name)}.</b> ${esc(next.tip)}`
-    : otherLeft
-      ? `<b>All won on ${d.label}!</b> Now try ${other.label}: ${esc(other.about.replace(/^[^:]*:\s*/, ''))}`
-      : `<b>Everything is won here!</b> Fly it again to beat your best score.`;
-  const parts = L.scenes.map((s) => esc(s.title)).join(' → ');
-  const plane = PLANES[G.fly | 0] || PLANES[0];
+  const slots = goals
+    .map((g) => {
+      const won = !!(bits & g.bit);
+      return `<span class="bgoal"><i class="bslot ${won ? 'won' : 'ghost'}" data-goal="${g.bit}" role="img" aria-label="${esc(g.name)}: ${won ? 'won' : 'not yet'}">${g.icon}${won ? SEAL : ''}</i><small>${g.word}</small></span>`;
+    })
+    .join('');
   return (
-    `<div class="mbar" data-brief="${i}" data-chapter="${c}"><button class="mb" type="button" id="briefback" data-go="home" aria-label="Back to the map"><i>🗺️</i><span>Map</span></button>` +
-    `<h2><small>${count > 1 ? `${esc(L.n)} · Chapter ${c + 1}` : `Story ${i + 1}`}</small> ${esc(C ? C.n : L.n)}</h2>` +
+    `<div class="mbar" data-brief="${i}" data-chapter="${c}" style="--ink:${L.ink}"><button class="mb" type="button" id="briefback" data-go="home" aria-label="Back to the map"><i>🗺️</i><span>Map</span></button>` +
+    // Which story this is (its own picture and colour), and the chapter's name as the title.
+    `<div class="btitle"><span class="bstory"><img alt="" src="art/map/${L.key}.webp"><b>${count > 1 ? esc(L.n) : `Story ${i + 1}`}</b>${count > 1 ? `<i>Chapter ${c + 1} of ${count}</i>` : ''}</span>` +
+    `<h2>${esc(C.n || L.n)}</h2></div>` +
     // The way to the Workshop: the player's own plane, and what there is to spend.
     `<button class="mb shopgo" type="button" id="briefshop" onclick="openShop()" aria-label="Workshop: upgrade my plane. ${G.b | 0} blessings to spend.">` +
-    `<img alt="" src="${planePic(plane)}"><span><b>Upgrade my plane</b><small>${G.b | 0} ✨ to spend</small></span></button></div>` +
-    `<div class="bcols"><div class="bside"><img class="bart" alt="" src="art/map/${(C && C.pic) || L.key}.webp">` +
-    `<p class="bbest">${best ? `Best score <b>${best}</b> ✨` : 'Not flown yet'}</p>` +
-    `<button class="g xl ${d.medalName}" type="button" id="briefgo" data-chapter="${c}" onclick="startLevel(${i},${c})"><span>▶ Fly!</span><small>${d.icon} ${d.label}</small></button></div>` +
+    `<img alt="" src="${planePic(plane)}"><span><b>Upgrade my plane</b><small>${G.b | 0} ✨<em> to spend</em></small></span></button></div>` +
+    `<div class="bcols" style="--ink:${L.ink}"><img class="bart" alt="" src="art/map/${C.pic || L.key}.webp">` +
     `<div class="bmain">` +
-    `<section class="bsec bprog"><h3>Your stars</h3><div class="bgrid"><div class="bhead"><span></span>` +
-    goals.map((g) => `<span>${g.word}</span>`).join('') +
-    `</div>${rows}</div></section>` +
-    `<div class="bpair"><div class="bstack">` +
-    `<section class="bsec bnext"><h3>Next</h3><p id="briefnext">${nextHtml}</p></section>` +
-    `<section class="bsec bmission"><h3>The mission</h3><p class="bflight">${esc((C && C.flight) || L.flight || parts + '.')}</p></section></div>` +
-    `<section class="bsec bstory"><h3>The story</h3><p class="babout">${esc(L.about || L.tale.join(' '))}</p>` +
-    `<p class="bverse">"${esc(L.verseLine || L.verse)}" <b>${esc(L.verseRef || L.ref)}</b></p></section>` +
-    `</div></div></div>`
+    // The story: what this chapter tells, and its verse.
+    `<section class="btale"><p class="babout">${esc(C.about || L.about || L.tale.join(' '))}</p>` +
+    `<p class="bverse">"${esc(C.verse || L.verseLine || L.verse)}" <b>${esc(C.ref || L.verseRef || L.ref)}</b></p></section>` +
+    `<div class="bplay"><div class="bwon ${d.medalName}"><div class="bmodes" role="group" aria-label="Steady or Brave">${modes}` +
+    `${best ? `<span class="bbest">Best <b>${best}</b> ✨</span>` : ''}</div>` +
+    `<div class="bslots">${slots}</div></div>` +
+    `<button class="g ${d.medalName}" type="button" id="briefgo" data-chapter="${c}" onclick="startLevel(${i},${c})" aria-label="Fly, on ${d.label}">▶ Fly!</button></div>` +
+    `</div></div>`
   );
 }
 

@@ -378,14 +378,21 @@ one to fly next glows and says Play, one not yet opened is grey with a lock. Aft
 land stands one cloud with a question mark: nothing says what it is or how many more there
 are. On a tablet the trail swings up and down as far as there is room.
 
-**The page before a flight** is for one chapter. Bar: back to the map, the chapter's name, and
-the way to the Workshop, which is a blue button showing the player's own plane, "Upgrade my
-plane" and the blessings there are to spend (never a pale button that only says Workshop).
-The table has a row for Normal and a row for Hard; tapping a row chooses it.
+**The page before a flight** is for one chapter, and the story is what it is about (set by
+Daniel, 29 Dec 2026). Bar: back to the map; a mark of which story this is (its picture and
+name in its own colour, and "Chapter 1 of 3") with the chapter's name as the title; and the
+way to the Workshop, a blue button showing the player's own plane, "Upgrade my plane" and the
+blessings there are to spend. Then the chapter's picture, large, beside the story that
+chapter tells and its Bible verse (each chapter has its own `about`, `verse` and `ref`). Under
+the story: a switch, Steady or Brave, and what is won on the chosen one only (gate,
+blessings, chests, sticker; tap the other to see its own), and Fly!, which stands out by its
+colour and glow, not its size.
 
-**One name for each thing.** The two levels of difficulty are Normal and Hard on every page
-(in the code their ids are still `steady` and `brave`). Before a word goes on a second page,
-check what the first page calls it.
+**No words a child does not need.** Menus carry no mission blurbs, hints or tips. Before a
+word goes on a menu, ask whether a child needs it to act; if not, it is left out.
+
+**One name for each thing.** The two levels of difficulty are **Steady** and **Brave** on
+every page (never Normal and Hard).
 
 **Phones.** On a phone on its side (about 330 px high) the bars at the top and bottom of every
 menu are slim: buttons there are 34 to 38 px tall, not 44, so that the thing the menu is for

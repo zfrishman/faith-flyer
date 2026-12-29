@@ -70,6 +70,10 @@ export const LEVELS = [
       {
         n: 'Morning in the Garden',
         pic: 'eden-1', // (art/map/)
+        about:
+          'God made a garden and filled it with good things: rivers, trees heavy with fruit, and animals of every kind.',
+        verse: 'God saw all that he had made, and it was very good.',
+        ref: 'Genesis 1:31',
         len: 2800,
         scenes: [
           { m0: 0, m1: 1400, key: 'e1', title: 'Morning in the Garden', haz: [] },
@@ -86,6 +90,10 @@ export const LEVELS = [
       {
         n: 'The Serpent in the Trees',
         pic: 'eden-2', // (art/map/)
+        about:
+          'A serpent hid among the trees and whispered that God could not be trusted. The first people listened to it.',
+        verse: 'The serpent was more crafty than any of the wild animals.',
+        ref: 'Genesis 3:1',
         len: 3200,
         scenes: [
           { m0: 0, m1: 1600, key: 'e2', title: 'The Serpent in the Trees', haz: [] },
@@ -102,6 +110,10 @@ export const LEVELS = [
       {
         n: 'Leaving the Garden',
         pic: 'eden-3', // (art/map/)
+        about:
+          'The first people had to leave the garden. But God made clothes for them, and he never stopped loving them.',
+        verse: 'God sent them out of the garden.',
+        ref: 'Genesis 3:23',
         len: 4200,
         scenes: [
           { m0: 0, m1: 2100, key: 'e3', title: 'The Serpents Take Wing', haz: [] },

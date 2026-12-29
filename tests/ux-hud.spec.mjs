@@ -562,22 +562,27 @@ test('reaching the gate is one star; the blessings and the carried star are the 
   expect(last.rate['eden.3'].steady).toBe(1);
   expect(last.rate.eden.steady).toBe(15);
   expect(last.hi['eden.3']).toBeGreaterThan(0);
-  // Each chapter's page shows its own: the first has all four won on Normal (and nothing on
-  // Hard), the middle one nothing, the last one only the gate.
-  const won = (mode) => page.locator(`#brief .brow[data-mode="${mode}"] .bslot.won`);
+  // Each chapter's page shows its own: the first has all four won on Steady (and nothing on
+  // Brave), the middle one nothing, the last one only the gate.
+  const won = page.locator('#brief .bslot.won');
+  const mode = (id) => page.locator(`#brief .bmodeb[data-mode="${id}"]`);
   await page.evaluate(() => window.openBriefing(0, 0));
   await expect(page.locator('#brief .mbar')).toHaveAttribute('data-chapter', '0');
-  await expect(page.locator('#brief .brow')).toHaveCount(2);
-  await expect(won('steady')).toHaveCount(4);
-  await expect(page.locator('#brief .brow[data-mode="steady"] .bslot.won[data-goal="8"]')).toHaveCount(1);
-  await expect(won('brave')).toHaveCount(0);
+  await expect(page.locator('#brief .bmodeb.on')).toHaveAttribute('data-mode', 'steady');
+  await expect(page.locator('#brief .bslot')).toHaveCount(4);
+  await expect(won).toHaveCount(4);
+  await expect(page.locator('#brief .bslot.won[data-goal="8"]')).toHaveCount(1);
+  await mode('brave').click();
+  await expect(page.locator('#brief .bmodeb.on')).toHaveAttribute('data-mode', 'brave');
+  await expect(won).toHaveCount(0);
+  await mode('steady').click();
   await page.evaluate(() => window.openBriefing(0, 1));
   await expect(page.locator('#brief .mbar')).toHaveAttribute('data-chapter', '1');
-  await expect(page.locator('#brief .bslot.won')).toHaveCount(0);
+  await expect(won).toHaveCount(0);
   await page.evaluate(() => window.openBriefing(0, 2));
   await expect(page.locator('#brief .mbar')).toHaveAttribute('data-chapter', '2');
-  await expect(won('steady')).toHaveCount(1);
-  await expect(page.locator('#brief .brow[data-mode="steady"] .bslot.won[data-goal="1"]')).toHaveCount(1);
+  await expect(won).toHaveCount(1);
+  await expect(page.locator('#brief .bslot.won[data-goal="1"]')).toHaveCount(1);
   // On the map each chapter's stop shows its own stars (3, 0 and 1) and the first its sticker;
   // the flag counts the story's stars over all its chapters: 3 + 0 + 1.
   await page.evaluate(() => window.openMap());

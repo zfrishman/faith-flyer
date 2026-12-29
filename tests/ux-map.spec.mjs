@@ -212,7 +212,7 @@ test('the stop to play next says Play and starts its story', async ({ page }) =>
   await expect(next.locator('.stopinfo')).toHaveText('Play');
   await expect(next.locator('.mapnode')).toHaveAttribute('aria-label', 'Play Red Sea');
   await next.locator('.mapnode').click();
-  await expect(page.locator('#brief h2')).toHaveText('Story 5 Red Sea');
+  await expect(page.locator('#brief h2')).toHaveText('Red Sea');
   await page.locator('#briefgo').click(); // the story's page comes first
   expect(await page.evaluate(() => window.FF.st())).toBe('aim');
   expect(await page.evaluate(() => window.FF.view().level)).toBe(4);
@@ -248,7 +248,7 @@ test('finished stops show their stars for the chosen difficulty, and can be play
   await expect(noah.locator('.stopstars .stopsticker[data-sticker="on"]')).toHaveCount(1);
   await expect(noah.locator('.mapnode')).toHaveAttribute(
     'aria-label',
-    "Noah's Ark. Finished. 3 of 3 stars on Normal, every blessing found. Play again.",
+    "Noah's Ark. Finished. 3 of 3 stars on Steady, every blessing found. Play again.",
   );
   await expect(on(land(page, 2))).toHaveCount(0);
   await expect(land(page, 2).locator('.stopstars i')).toHaveCount(3);
@@ -260,7 +260,7 @@ test('finished stops show their stars for the chosen difficulty, and can be play
     await expect(on(eden(c))).toHaveCount(stars);
     await expect(eden(c).locator('.mapnode')).toHaveAttribute(
       'aria-label',
-      `${EDEN_CHAPTERS[c]}. Finished. ${stars} of 3 stars on Normal. Play again.`,
+      `${EDEN_CHAPTERS[c]}. Finished. ${stars} of 3 stars on Steady. Play again.`,
     );
   }
   await expect(page.locator('#map .stopsticker')).toHaveCount(1);
@@ -274,26 +274,26 @@ test('finished stops show their stars for the chosen difficulty, and can be play
   await expect(page.locator('#map .mapprog')).toHaveText('9 stars');
   // The stars shown are the chosen difficulty's: on Hard, Noah has only the gate and no sticker.
   await page.locator('.diffsw [data-diff="brave"]').click();
-  await expect(page.locator('#toast')).toContainText(/^Hard:/);
+  await expect(page.locator('#toast')).toContainText(/^Brave:/);
   await expect(noah.locator('.stopstars.medal3 i.on')).toHaveCount(1);
   await expect(page.locator('#map .stopsticker')).toHaveCount(0);
   for (const [c, stars] of [1, 0, 2].entries()) await expect(on(eden(c))).toHaveCount(stars);
-  await expect(eden(2).locator('.mapnode')).toHaveAttribute('aria-label', /2 of 3 stars on Hard/);
+  await expect(eden(2).locator('.mapnode')).toHaveAttribute('aria-label', /2 of 3 stars on Brave/);
   await expect(land(page, 0).locator('.landname em')).toHaveText('6'); // (the best of either level)
   await page.locator('.diffsw [data-diff="steady"]').click();
-  await expect(page.locator('#toast')).toContainText(/^Normal:/);
+  await expect(page.locator('#toast')).toContainText(/^Steady:/);
   await noah.locator('.mapnode').click();
   await page.locator('#briefgo').click(); // the story's page comes first
   expect(await page.evaluate(() => window.FF.view().level)).toBe(1);
   // A finished chapter opens its own page, and flies again.
   await page.evaluate(() => window.openMap());
   await eden(0).locator('.mapnode').click();
-  await expect(page.locator('#brief h2')).toHaveText('Garden of Eden · Chapter 1 Morning in the Garden');
+  await expect(page.locator('#brief h2')).toHaveText('Morning in the Garden');
   await page.locator('#briefgo').click();
   expect(await page.evaluate(() => [window.FF.view().level, window.FF.game.ch])).toEqual([0, 0]);
 });
 
-/** Eden's first chapter is done (three stars on Normal) and the second is open. */
+/** Eden's first chapter is done (three stars on Steady) and the second is open. */
 const SECOND_CHAPTER = { ...BASE, open: 0, chap: { eden: 1 }, rate: { eden: { steady: 7 } } };
 
 test('a story in chapters has a stop for each chapter: done, next and locked, with the cloud after it', async ({
@@ -351,7 +351,7 @@ test('a story in chapters has a stop for each chapter: done, next and locked, wi
   // Tapping the next stop opens the page of that chapter, and Fly! flies it.
   await stops.nth(1).locator('.mapnode').click();
   await expect(page.locator('#brief')).toHaveClass(/on/);
-  await expect(page.locator('#brief h2')).toHaveText('Garden of Eden · Chapter 2 The Serpent in the Trees');
+  await expect(page.locator('#brief h2')).toHaveText('The Serpent in the Trees');
   await expect(page.locator('#brief .mbar')).toHaveAttribute('data-chapter', '1');
   await expect(page.locator('#briefgo')).toHaveAttribute('data-chapter', '1');
   await page.locator('#briefgo').click();
@@ -367,11 +367,11 @@ test('a chapter not yet opened cannot be reached: not from the map, the page or 
   await openMapWith(page, SECOND_CHAPTER);
   // Asking for the page of a locked chapter gives the newest open one.
   await page.evaluate(() => window.openBriefing(0, 2));
-  await expect(page.locator('#brief h2')).toHaveText('Garden of Eden · Chapter 2 The Serpent in the Trees');
+  await expect(page.locator('#brief h2')).toHaveText('The Serpent in the Trees');
   await expect(page.locator('#brief .mbar')).toHaveAttribute('data-chapter', '1');
   await expect(page.locator('#briefgo')).toHaveAttribute('data-chapter', '1');
   // The page is for one chapter: there are no rows for the others to choose from.
-  await expect(page.locator('#brief .brow[data-chapter], #brief .shut, #brief .bwhich')).toHaveCount(0);
+  await expect(page.locator('#brief .brow, #brief .shut, #brief .bwhich')).toHaveCount(0);
   expect(await page.evaluate(() => typeof window.briefChapter)).toBe('undefined');
   // Asking to fly a locked chapter does nothing.
   await page.evaluate(() => window.startLevel(0, 2));
@@ -709,7 +709,7 @@ test('finishing a story again leads back to the map with no journey, and Fly Aga
   await expect(page.locator('#map .arriving, #map .arrived')).toHaveCount(0);
 });
 
-test("a chapter's page comes before its flight: a row for each level of difficulty, what is won, what is next", async ({
+test("a chapter's page comes before its flight: the story first, then Steady or Brave and what is won on it", async ({
   page,
 }) => {
   const problems = [];
@@ -732,107 +732,79 @@ test("a chapter's page comes before its flight: a row for each level of difficul
   });
   await page.goto('/?playtest&nosw');
   await page.waitForFunction(() => window.FF && window.FF.st);
-  const row = (id) => page.locator(`#brief .brow[data-mode="${id}"]`);
-  const won = (id) => row(id).locator('.bslot.won');
+  const mode = (id) => page.locator(`#brief .bmodeb[data-mode="${id}"]`);
+  const won = page.locator('#brief .bslot.won');
   const stop = (i, c) => page.locator(`#map .mapnode[data-level="${i}"][data-chapter="${c}"]`);
-  // Eden, chapter 1: gate and blessings won on Normal, only the gate on Hard. Chapter 2: the gate, on Normal.
+  // Eden, chapter 1: gate and blessings won on Steady, only the gate on Brave. Chapter 2: the gate, on Steady.
   await stop(0, 0).click();
   await expect(page.locator('#brief')).toBeVisible();
   expect(await page.evaluate(() => window.FF.st())).toBe('menu'); // not flying yet
-  // The bar: back to the map, the story and chapter over the chapter's name, and the Workshop.
+  // The bar: back to the map; which story this is (its picture, name and chapter) and the
+  // chapter's name as the title; the Workshop.
   await expect(page.locator('#brief .mbar')).toHaveAttribute('data-brief', '0');
   await expect(page.locator('#brief .mbar')).toHaveAttribute('data-chapter', '0');
   await expect(page.locator('#briefback')).toHaveText('🗺️Map');
-  await expect(page.locator('#brief h2 small')).toHaveText('Garden of Eden · Chapter 1');
-  await expect(page.locator('#brief h2')).toHaveText('Garden of Eden · Chapter 1 Morning in the Garden');
-  const shop = page.locator('#briefshop');
-  await expect(shop).toHaveClass(/\bmb\b/);
-  await expect(shop).toHaveClass(/\bshopgo\b/);
-  await expect(shop).toContainText('Upgrade my plane');
-  await expect(shop).toContainText('37 ✨ to spend');
-  // (the picture is the player's own plane, the one in the map's banner)
-  await expect(shop.locator('img')).toHaveAttribute(
-    'src',
-    await page.locator('#homeplane').getAttribute('src'),
-  );
-  // "Your stars": a row for each level of difficulty; the chosen one is lit.
-  await expect(page.locator('#brief .bprog h3')).toHaveText('Your stars');
-  await expect(page.locator('#brief .brow')).toHaveCount(2);
-  await expect(row('steady')).toContainText('Normal');
-  await expect(row('brave')).toContainText('Hard');
-  await expect(page.locator('#brief .brow.on')).toHaveCount(1);
-  await expect(page.locator('#brief .brow.on')).toHaveAttribute('data-mode', 'steady');
-  await expect(row('steady')).toHaveAttribute('aria-pressed', 'true');
-  await expect(row('brave')).toHaveAttribute('aria-pressed', 'false');
-  await expect(row('steady')).toContainText('Flying this');
-  await expect(row('brave')).toContainText('Tap to fly this');
-  // Each row has the four things to win, showing what is won in this chapter on that level.
-  await expect(page.locator('#brief .brow .bslot')).toHaveCount(8);
-  for (const id of ['steady', 'brave']) {
-    await expect(row(id).locator('.bslot')).toHaveCount(4);
-    expect(
-      await row(id)
-        .locator('.bslot')
-        .evaluateAll((els) => els.map((e) => e.dataset.goal)),
-    ).toEqual(['1', '2', '4', '8']);
-  }
-  await expect(won('steady')).toHaveCount(2);
-  await expect(won('brave')).toHaveCount(1);
-  await expect(row('steady')).toContainText('2/3');
-  await expect(row('brave')).toContainText('1/3');
-  await expect(row('steady')).toHaveAttribute('aria-label', 'Normal: 2 of 3 stars, chosen');
-  // The old chapter rows and the separate switch are gone.
+  await expect(page.locator('#brief .bstory b')).toHaveText('Garden of Eden');
+  await expect(page.locator('#brief .bstory i')).toHaveText('Chapter 1 of 3');
+  await expect(page.locator('#brief .bstory img')).toHaveAttribute('src', /art\/map\/eden\.webp/);
+  await expect(page.locator('#brief h2')).toHaveText('Morning in the Garden');
+  await expect(page.locator('#briefshop')).toContainText('Upgrade my plane');
+  await expect(page.locator('#briefshop')).toContainText('37 ✨');
+  await expect(page.locator('#briefshop img')).toHaveAttribute('src', /^art\/.+\.webp$/);
+  // The story: the chapter's own picture, what it tells, and its verse.
+  await expect(page.locator('#brief .bart')).toHaveAttribute('src', /art\/map\/eden-1\.webp/);
+  await expect(page.locator('#brief .babout')).toContainText('God made a garden');
+  await expect(page.locator('#brief .bverse')).toContainText('it was very good');
+  await expect(page.locator('#brief .bverse b')).toHaveText('Genesis 1:31');
+  // No words that are not the story: no mission, no hints, no rows to compare.
   await expect(
-    page.locator('#brief .brow[data-chapter], #brief .bmodes, #brief .bmodeb, #brief .bwhich, #brief .shut'),
+    page.locator(
+      '#brief .bmission, #brief .bflight, #briefnext, #brief .bnext, #brief .brow, #brief .bsec, #brief .bwhich',
+    ),
   ).toHaveCount(0);
-  // A won one wears a seal and its own picture; an unwon one is a ghost with no seal.
-  await expect(page.locator('#brief .bslot.won .bseal')).toHaveCount(3);
-  await expect(page.locator('#brief .bslot.ghost')).toHaveCount(5);
-  await expect(page.locator('#brief .bslot.ghost .bseal')).toHaveCount(0);
-  await expect(page.locator('#brief .brow.on [data-goal="1"] img')).toHaveAttribute('src', /gate-eden/);
-  await expect(page.locator('#brief .bhead')).toContainText('Chests');
-  // Next is the first thing not yet won in this chapter on the chosen level, with a hint
-  // about this chapter; the best score and the mission are this chapter's too.
-  await expect(page.locator('#briefnext')).toContainText('3 chests');
-  await expect(page.locator('#briefnext')).toContainText('waterfall');
+  await expect(page.locator('#briefc')).not.toContainText(/mission|next/i);
+  // The switch: Steady and Brave, one lit. What is won is shown for that one only.
+  await expect(page.locator('#brief .bmodeb')).toHaveText(['✈️Steady', '⚡Brave']);
+  await expect(page.locator('#brief .bmodeb.on')).toHaveCount(1);
+  await expect(page.locator('#brief .bmodeb.on')).toHaveAttribute('data-mode', 'steady');
+  await expect(mode('steady')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#brief .bslot')).toHaveCount(4);
+  await expect(page.locator('#brief .bgoal small')).toHaveText(['Gate', 'Blessings', 'Chests', 'Sticker']);
+  await expect(won).toHaveCount(2);
+  await expect(page.locator('#brief .bslot.won[data-goal="1"]')).toHaveCount(1);
+  await expect(page.locator('#brief .bslot.won[data-goal="2"]')).toHaveCount(1);
+  await expect(page.locator('#brief .bslot.ghost')).toHaveCount(2);
+  await expect(page.locator('#brief .bslot.won .bseal')).toHaveCount(2);
+  // Each thing is its own picture from the flight: the gate is Eden's gate.
+  await expect(page.locator('#brief [data-goal="1"] img')).toHaveAttribute('src', /gate-eden/);
   await expect(page.locator('#brief .bbest')).toContainText('412');
-  await expect(page.locator('#brief .bmission')).toContainText('bees');
-  await expect(page.locator('#brief .bstory')).toContainText('Genesis');
-  // Fly! says the level and nothing else, and is for this chapter.
-  await expect(page.locator('#briefgo')).toHaveAttribute('data-chapter', '0');
-  await expect(page.locator('#briefgo small')).toHaveText('✈️ Normal');
-  // Tapping the other row chooses that level: it is lit, Next and Fly! follow it, the
-  // chapter stays the same, and the level is saved.
-  await row('brave').click();
-  await expect(page.locator('#brief .brow.on')).toHaveCount(1);
-  await expect(page.locator('#brief .brow.on')).toHaveAttribute('data-mode', 'brave');
-  await expect(row('brave')).toHaveAttribute('aria-pressed', 'true');
-  await expect(row('steady')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#brief h2')).toContainText('Morning in the Garden');
-  await expect(won('steady')).toHaveCount(2);
-  await expect(won('brave')).toHaveCount(1);
-  await expect(page.locator('#briefgo small')).toHaveText('⚡ Hard');
-  await expect(page.locator('#briefgo')).toHaveAttribute('data-chapter', '0');
-  await expect(page.locator('#briefnext')).toContainText('blessings');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ff')).diff)).toBe('brave');
-  // The map's stops follow the level chosen here: on Hard the first chapter has one star.
+  await expect(page.locator('#briefgo')).toHaveText('▶ Fly!');
+  await expect(page.locator('#briefgo')).toHaveAttribute('aria-label', 'Fly, on Steady');
+  // Brave: its own stars (only the gate), and the same chapter.
+  await mode('brave').click();
+  await expect(page.locator('#brief .bmodeb.on')).toHaveCount(1);
+  await expect(page.locator('#brief .bmodeb.on')).toHaveAttribute('data-mode', 'brave');
+  expect(await page.evaluate(() => window.getDifficulty())).toBe('brave');
+  await expect(page.locator('#brief h2')).toHaveText('Morning in the Garden');
+  await expect(won).toHaveCount(1);
+  await expect(page.locator('#brief .bslot.won[data-goal="1"]')).toHaveCount(1);
+  await expect(page.locator('#briefgo')).toHaveAttribute('aria-label', 'Fly, on Brave');
+  // The map's stops follow the level chosen here: on Brave the first chapter has one star.
   await page.locator('#briefback').click();
   await expect(page.locator('#map')).toBeVisible();
-  await expect(land(page, 0).locator('.mapstop >> nth=0').locator('.stopstars.medal3 i.on')).toHaveCount(1);
-  // The second chapter has its own page: its own name, stars and mission.
+  await expect(stop(0, 0)).toHaveAttribute('aria-label', /1 of 3 stars on Brave/);
+  // Chapter 2 has its own page: its own picture, story and verse.
   await stop(0, 1).click();
-  await expect(page.locator('#brief h2')).toHaveText('Garden of Eden · Chapter 2 The Serpent in the Trees');
-  await expect(won('steady')).toHaveCount(1);
-  await expect(won('brave')).toHaveCount(0);
-  await page.locator('#briefback').click();
-  // A chapter never flown starts with its gate, and has no best score.
-  await stop(0, 2).click();
-  await expect(page.locator('#brief h2')).toHaveText('Garden of Eden · Chapter 3 Leaving the Garden');
-  await expect(page.locator('#brief .bslot.won')).toHaveCount(0);
-  await expect(page.locator('#brief .bmission')).toContainText('take wing');
-  await expect(page.locator('#briefnext')).toContainText('Reach the Garden gate');
-  await expect(page.locator('#brief .bbest')).toContainText('Not flown yet');
-  // Fly! flies the chapter of the page.
+  await expect(page.locator('#brief h2')).toHaveText('The Serpent in the Trees');
+  await expect(page.locator('#brief .bstory i')).toHaveText('Chapter 2 of 3');
+  await expect(page.locator('#brief .bart')).toHaveAttribute('src', /eden-2\.webp/);
+  await expect(page.locator('#brief .babout')).toContainText('serpent');
+  await expect(page.locator('#brief .bverse b')).toHaveText('Genesis 3:1');
+  await expect(won).toHaveCount(0); // (nothing on Brave)
+  // Chapter 3, and Fly! flies that chapter.
+  await page.evaluate(() => window.openBriefing(0, 2));
+  await expect(page.locator('#brief h2')).toHaveText('Leaving the Garden');
+  await expect(page.locator('#brief .bverse b')).toHaveText('Genesis 3:23');
   await expect(page.locator('#briefgo')).toHaveAttribute('data-chapter', '2');
   await page.locator('#briefgo').click();
   expect(
@@ -844,28 +816,20 @@ test("a chapter's page comes before its flight: a row for each level of difficul
     ]),
   ).toEqual(['aim', 0, 2, 4200]);
   await page.evaluate(() => window.openBriefing(0, 0));
-  await row('steady').click();
-  await expect(page.locator('#brief .brow.on')).toHaveAttribute('data-mode', 'steady');
-  await page.locator('#briefback').click();
-  await expect(page.locator('#map')).toBeVisible();
-  // A story told in one flight: "Story 2" over its name, and the same two rows. With
-  // everything won on Normal it points to Hard.
-  await stop(1, 0).click();
-  await expect(page.locator('#brief h2 small')).toHaveText('Story 2');
-  await expect(page.locator('#brief h2')).toHaveText("Story 2 Noah's Ark");
-  await expect(page.locator('#brief .brow')).toHaveCount(2);
-  await expect(page.locator('#brief .brow .bslot')).toHaveCount(8);
-  await expect(won('steady')).toHaveCount(4);
-  await expect(won('brave')).toHaveCount(0);
-  await expect(page.locator('#briefnext')).toContainText('All won on Normal');
-  await expect(page.locator('#briefnext')).toContainText('Hard');
-  // One never flown starts with the gate.
-  await page.evaluate(() => window.openMap());
-  await stop(2, 0).click();
-  await expect(page.locator('#brief .bslot.won')).toHaveCount(0);
-  await expect(page.locator('#brief .bhead')).toContainText('Star');
-  await expect(page.locator('#briefnext')).toContainText('Reach the');
-  await expect(page.locator('#brief .bbest')).toContainText('Not flown yet');
+  await mode('steady').click();
+  await expect(page.locator('#brief .bmodeb.on')).toHaveAttribute('data-mode', 'steady');
+  // A story told in one flight: its number in the mark, its name as the title, its own story.
+  await page.evaluate(() => window.openBriefing(1));
+  await expect(page.locator('#brief .bstory b')).toHaveText('Story 2');
+  await expect(page.locator('#brief .bstory i')).toHaveCount(0);
+  await expect(page.locator('#brief h2')).toHaveText("Noah's Ark");
+  await expect(page.locator('#brief .babout')).toContainText('Noah');
+  await expect(page.locator('#brief .bverse b')).toHaveText('Genesis 9:13');
+  await expect(won).toHaveCount(4);
+  // A story with no chests has the star instead; one never flown shows no best score.
+  await page.evaluate(() => window.openBriefing(2));
+  await expect(page.locator('#brief .bgoal small')).toHaveText(['Gate', 'Blessings', 'Star', 'Sticker']);
+  await expect(page.locator('#brief .bbest')).toHaveCount(0);
   // The blue button leads to the Workshop.
   await page.locator('#briefshop').click();
   await expect(page.locator('#shop')).toHaveClass(/on/);
@@ -879,12 +843,12 @@ test("a chapter's page comes before its flight: a row for each level of difficul
 test("the level chosen on a chapter's page is the one lit on the map's switch", async ({ page }) => {
   await openMapWith(page, { ...BASE, open: 2, diff: 'steady', rate: { eden: { steady: 3, brave: 1 } } });
   await page.locator('#map .mapnode[data-level="0"][data-chapter="0"]').click();
-  await page.locator('#brief .brow[data-mode="brave"]').click();
-  await expect(page.locator('#brief .brow.on')).toHaveAttribute('data-mode', 'brave');
+  await page.locator('#brief .bmodeb[data-mode="brave"]').click();
+  await expect(page.locator('#brief .bmodeb.on')).toHaveAttribute('data-mode', 'brave');
   await page.locator('#briefback').click();
   await expect(page.locator('#map')).toHaveClass(/on/);
   expect(await page.evaluate(() => window.getDifficulty())).toBe('brave');
-  // The stops show Hard's stars, so the switch above them must say Hard too.
+  // The stops show Brave's stars, so the switch above them must say Brave too.
   await expect(land(page, 0).locator('.mapstop >> nth=0').locator('.stopstars')).toHaveClass(/medal3/);
   await expect(page.locator('#map .diffb.on')).toHaveCount(1);
   await expect(page.locator('#map .diffb.on')).toHaveAttribute('data-diff', 'brave');
@@ -892,11 +856,12 @@ test("the level chosen on a chapter's page is the one lit on the map's switch", 
   await expect(page.locator('#map .diffb[data-diff="steady"]')).toHaveAttribute('aria-checked', 'false');
 });
 
-// On a phone on its side with the browser's bars showing, every section and Fly! are on the
-// first view: nothing scrolls, nothing is off the screen, and every button is tall enough for a finger
-// (the two buttons in the bar are slim on a phone on its side, as on every menu).
+// On a phone on its side with the browser's bars showing, the picture, the story, the switch,
+// what is won and Fly! are all on the first view: nothing scrolls, nothing is off the screen or
+// cut short, and every button is tall enough for a finger without being huge.
 for (const [what, level, chapter] of [
   ['a story in chapters, on its first chapter', 0, 0],
+  ['a story in chapters, on its second chapter', 0, 1],
   ['a story in chapters, on its last chapter', 0, 2],
   ['a story told in one flight', 1, 0],
 ]) {
@@ -911,33 +876,69 @@ for (const [what, level, chapter] of [
     await expect(page.locator('#brief')).toBeVisible();
     for (const [w, h] of [
       [915, 330],
+      [667, 320],
       [844, 390],
       [1024, 700],
+      [1180, 820],
     ]) {
       await page.setViewportSize({ width: w, height: h });
       const view = await page.evaluate(() => {
-        const main = document.querySelector('#brief .bmain'),
-          name = (el) => `${el.id || el.className} ${Math.round(el.getBoundingClientRect().height)}px tall`,
+        const card = document.querySelector('#briefc'),
+          box = (el) => el.getBoundingClientRect(),
+          name = (el) =>
+            `${el.id || el.className} ${Math.round(box(el).width)}x${Math.round(box(el).height)}`,
           inside = (el) => {
-            const r = el.getBoundingClientRect();
-            return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
+            const r = box(el);
+            return (
+              r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && r.width > 0
+            );
           },
-          slim = (el) => innerHeight <= 420 && el.matches('.mbar .mb'),
-          big = (el) => el.getBoundingClientRect().height >= (slim(el) ? 34 : 40);
-        const buttons = [...document.querySelectorAll('#brief button')],
-          sections = [...document.querySelectorAll('#brief .bsec')];
+          phone = innerHeight <= 420;
+        const buttons = [...card.querySelectorAll('button')],
+          parts = [
+            ...card.querySelectorAll('.bart, .btale, .babout, .bverse, .bstory, h2, .bslot, .bgoal small'),
+          ],
+          go = box(document.querySelector('#briefgo')),
+          art = box(document.querySelector('.bart')),
+          size = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize);
         return {
           buttons: buttons.length,
-          rows: document.querySelectorAll('#brief .brow').length,
-          scrolls: main.scrollHeight > main.clientHeight + 1,
-          offScreen: [...buttons, ...sections].filter((el) => !inside(el)).map(name),
-          tooSmall: buttons.filter((b) => !big(b)).map(name),
+          slots: card.querySelectorAll('.bslot').length,
+          scrolls: card.scrollHeight > card.clientHeight + 1,
+          offScreen: [...buttons, ...parts].filter((el) => !inside(el)).map(name),
+          // Words cut short: the story and the title must be whole.
+          cut: [...card.querySelectorAll('.btale, .babout, .bverse, h2')]
+            .filter(
+              (el) =>
+                // (only a box that hides what does not fit can cut its words short)
+                getComputedStyle(el).overflowX !== 'visible' &&
+                (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1),
+            )
+            .map(name),
+          tooSmall: buttons.filter((b) => box(b).height < (phone ? 30 : 40)).map(name),
+          // Fly! stands out without being huge: on a phone no taller than 56 px, and never
+          // more than a fifth of the card's area.
+          flyHuge:
+            (phone && go.height > 56) || go.width * go.height > 0.2 * box(card).width * box(card).height,
+          // The picture is big enough to be looked at, and the story big enough to be read.
+          artSmall: art.width < (phone ? 120 : 280),
+          storyType: size('.babout') >= (phone ? 15 : 18) && size('.bverse') >= (phone ? 14 : 17),
+          labelType: size('.bgoal small') >= 13,
         };
       });
-      // Map, Upgrade my plane, Fly! and the two rows of difficulty.
-      expect
-        .soft(view, `${w}x${h}`)
-        .toEqual({ buttons: 5, rows: 2, scrolls: false, offScreen: [], tooSmall: [] });
+      // Map, Upgrade my plane, Steady, Brave and Fly!
+      expect.soft(view, `${w}x${h}`).toEqual({
+        buttons: 5,
+        slots: 4,
+        scrolls: false,
+        offScreen: [],
+        cut: [],
+        tooSmall: [],
+        flyHuge: false,
+        artSmall: false,
+        storyType: true,
+        labelType: true,
+      });
     }
   });
 }
