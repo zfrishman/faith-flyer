@@ -109,39 +109,16 @@ On Steady the casual bot should finish the first story within about three flight
 more than about six for any story. `npm run check:live` exercises the published site,
 including offline play.
 
-## Planes, parts and prices
-
-- **Every plane cruises at the same speed, starts with the same tank and is drawn the same
-  length** (`PLANE_W` in `render/plane.js`, which is also what hazards are tested against). A
-  level is the same distance and time for all of them.
-- **Planes come in four tiers** (`tierOf` in `data/planes.js`). Within a tier they differ in
-  character only: an even plane, a climber and a diver, each as able as the others.
-- **Parts are shared by all planes**, and a plane of tier N can use level N of a part
-  (`tierCap`; the flight reads a part's level through `part()` in `flight/plane-stats.js`). So a
-  stronger plane always carries what a lesser one can, and more. The parts: Armor (one health
-  bar a level, from two), Tank, Wings (sharper climb and dive, steadier in wind), Magnet, and
-  Engine (boosts; the Glider has none).
-- **One price ladder**: a part of tier N costs 100, 200, 400 or 800; the plane that opens a tier
-  costs four times that, the others in it once. What a flight pays follows the same ladder
-  (`blessingValue` in `flight/world.js`): about one part of the story's tier for a good flight.
-- **Stories 7 to 9 ask for a plane of the second tier and story 10 for the third**
-  (`tierNeeded` in `data/levels.js`); the map shows the plane needed.
-- **The boost** (`useBoost` in `flight/run.js`) is never needed to finish a story.
-
 ## Difficulty
 
-The player picks Steady (the normal game) or Brave (the hard one) on the home screen, at any
-time between flights. The two differ in how many mistakes there are to make and what a mistake
-costs, never in how the plane flies: speed, climb and fuel are the same on both, so a level is
-not a way to get a faster plane. Those come from the Workshop.
+The player picks Gentle, Steady or Brave on the home screen, at any time between flights.
 
-- **A level is one record in `data/difficulty.js`**: its name, picture, medal (2 gold stars, 3 gold stars rimmed with fire)
-  and what it changes: `hazGap` (more hazards), `barsLess` (health), `hitCost` (blessings lost to a
-  bump), `wind`, `blessings` and `extras` (a story's own hard-level hazards). Steady is the game
-  as tuned everywhere else.
+- **A level is one record in `data/difficulty.js`**: its name, picture, medal (1 bronze, 2 silver,
+  3 gold) and plain multipliers on today's game: `speed`, `hazGap`, `damage`, `fuelUse`,
+  `blessings`. Steady is all ones and must stay so: it is the game as tuned everywhere else.
 - **A flight keeps the level it started on.** `startRun` calls `latchDifficulty()`
   (`flight/plane-stats.js`), which copies the chosen record to `game.diff`. Flight code reads it
-  only through `flightDiff()` (and `hpSize()`, `hitBars()`, `pay()` beside it); no
+  only through `flightDiff()` (and `speed()`, `hitFraction()`, `fuelUse()`, `pay()` beside it); no
   code compares a level's id. To make a level change something new, add a multiplier to all
   three records and read it there.
 - **Saved as `G.diff`** (missing means Steady) and **`G.won[levelKey]`**, the best medal each
@@ -165,7 +142,7 @@ not a way to get a faster plane. Those come from the Workshop.
   the blessings one flight to the gate earned (`recordScore`, `bestScore`).
 - **During a flight** `game.blessAll` is what every blessing placed is worth, `game.blessGot`
   what has been gathered, `game.star` 0 not caught, 1 carried, 2 dropped. A bump drops the
-  star (three chests, in a story that has them, are kept). `startCut` in `flight/finish.js` works
+  star unless the difficulty has `keepStar` (Gentle). `startCut` in `flight/finish.js` works
   out the stars and puts what the flight earned in `game.result` for the finish card.
 - **Story planes are prizes.** Planes with a `story` in `data/planes.js` are not sold: three
   stars in that story on any one difficulty win it (the Chariot of Fire takes
@@ -343,8 +320,8 @@ content scrolls, and the card keeps one height so the bar does not move between 
   `back` (`'play'`, `'map'`, `'title'` or `'end'`) is where `closeCol` returns to. The module
   remembers the tab, `back` and the story picked, so a detail note's OK comes back to the same place.
 - The old `#book` and `#case` elements in `index.html` are no longer used.
-  The Animal Book and the Trophy Case are the Animals and Trophies tabs here, reached through the
-  home screen's Collection door.
+The Animal Book and the Trophy Case are the Animals and Trophies tabs here, reached through the
+home screen's Collection door.
 
 ## Hazards in three sizes (Garden of Eden first)
 

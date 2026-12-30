@@ -2,9 +2,7 @@ import { test, expect } from '@playwright/test';
 
 // The Collection screen once opened blank because a broken tag in the page swallowed it.
 test('the Collection screen opens with its contents and a way back', async ({ page }) => {
-  await page.addInitScript(() =>
-    localStorage.setItem('ff', JSON.stringify({ hint: true, muted: true, eco: 2 })),
-  );
+  await page.addInitScript(() => localStorage.setItem('ff', JSON.stringify({ hint: true, muted: true })));
   await page.goto('/?nosw&playtest');
   await page.waitForFunction(() => window.FF);
   await page.evaluate(() => window.openCol('title'));
@@ -20,7 +18,7 @@ test('the chest opened in a flight has its close button at the top and returns t
   await page.addInitScript(() =>
     localStorage.setItem(
       'ff',
-      JSON.stringify({ hint: true, grabTip: true, fuelTip: true, holdTip: true, muted: true, eco: 2 }),
+      JSON.stringify({ hint: true, grabTip: true, fuelTip: true, holdTip: true, muted: true }),
     ),
   );
   await page.goto('/?nosw&playtest');
@@ -38,7 +36,7 @@ test('the chest opened in a flight has its close button at the top and returns t
   await expect(close).toBeVisible();
   const box = await close.boundingBox();
   expect(box.y).toBeLessThan(80);
-  expect(box.height).toBeGreaterThanOrEqual(34); // (a phone on its side has a slim bar)
+  expect(box.height).toBeGreaterThanOrEqual(44);
   await page.locator('#colc .chbody').evaluate((n) => (n.scrollTop = n.scrollHeight));
   expect((await close.boundingBox()).y).toBe(box.y);
   await page.locator('#colc .chtile').nth(3).click();
@@ -54,7 +52,6 @@ const FOUND = {
   fuelTip: true,
   holdTip: true,
   muted: true,
-  eco: 2,
   found: { a: ['lion', 'zebra', 'owl'], t: ['fruit', 'dove'] },
 };
 
@@ -110,12 +107,9 @@ for (const size of [
       const small = await page.evaluate(() => {
         const out = [];
         const card = document.getElementById('colc');
-        // On a phone on its side the bar is slim: its tabs and Close are 34 px tall.
-        const slim = (n) => innerHeight <= 420 && n.matches('.chtab, .chclose');
         for (const n of card.querySelectorAll('button')) {
           const r = n.getBoundingClientRect();
-          if (r.width < 44 || r.height < (slim(n) ? 34 : 44))
-            out.push(`${n.className} ${r.width}x${r.height}`);
+          if (r.width < 44 || r.height < 44) out.push(`${n.className} ${r.width}x${r.height}`);
         }
         for (const n of card.querySelectorAll('*')) {
           const own = [...n.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim());

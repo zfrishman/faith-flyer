@@ -1,34 +1,15 @@
 // Things worth flying into: blessings, fuel, healing gifts, treasures, the rainbow.
 import { game } from '../core/state.js';
-import { X, vOff, vScale, worldH, hudScale } from '../core/view.js';
+import { X, vOff, vScale, worldH } from '../core/view.js';
 import { GY } from '../data/constants.js';
 import { itemById } from '../data/items.js';
 import { IMG, ready } from '../core/assets.js';
 
 // The lamp's green glow (the colour of the fuel bar) comes from drawGoodGlow.
 export function drawCan(x, y) {
-  // A white edge and a dark outline round the whole lamp, so it stands off any sky.
-  X.lineJoin = 'round';
-  for (const [lw, c] of [
-    [11, '#ffffff'],
-    [6, '#3d2208'],
-  ]) {
-    X.strokeStyle = c;
-    X.lineWidth = lw;
-    X.beginPath();
-    X.moveTo(x - 16, y - 6);
-    X.lineTo(x - 18, y + 16);
-    X.quadraticCurveTo(x, y + 32, x + 18, y + 16);
-    X.lineTo(x + 16, y - 6);
-    X.closePath();
-    X.stroke();
-    X.strokeRect(x - 14, y - 16, 28, 10);
-    X.strokeRect(x - 5, y - 24, 10, 10);
-    X.beginPath();
-    X.ellipse(x, y - 32, 6, 9, 0, 0, 7);
-    X.stroke();
-  }
   X.fillStyle = '#f6e2a4';
+  X.strokeStyle = '#c47a28';
+  X.lineWidth = 3;
   X.beginPath();
   X.moveTo(x - 16, y - 6);
   X.lineTo(x - 18, y + 16);
@@ -36,6 +17,7 @@ export function drawCan(x, y) {
   X.lineTo(x + 16, y - 6);
   X.closePath();
   X.fill();
+  X.stroke();
   X.fillStyle = '#f0b429';
   X.beginPath();
   X.ellipse(x, y + 8, 9, 11, 0, 0, 7);
@@ -128,27 +110,11 @@ export function drawHeal(it) {
   const x = it.x - game.cam,
     y = it.y + Math.sin(game.t * 0.08 + it.x) * 6;
   if (it.kind === 'fruit') {
-    // A rosy fruit with a white edge and a dark outline: the health bar's colour, not the lamp's.
-    for (const [grow, c] of [
-      [6, '#ffffff'],
-      [3, '#4a1420'],
-      [0, '#ee5a6f'],
-    ]) {
-      X.fillStyle = c;
-      X.beginPath();
-      X.arc(x, y + 4, 18 + grow, 0, 7);
-      X.fill();
-      if (grow) {
-        X.beginPath();
-        X.ellipse(x + 8, y - 16, 10 + grow, 5 + grow, 0.6, 0, 7);
-        X.fill();
-      }
-    }
-    X.fillStyle = 'rgba(255,255,255,.55)';
+    X.fillStyle = '#f0a050';
     X.beginPath();
-    X.ellipse(x - 7, y - 3, 4, 7, 0.5, 0, 7);
+    X.arc(x, y + 4, 18, 0, 7);
     X.fill();
-    X.fillStyle = '#58b04a';
+    X.fillStyle = '#7dae5a';
     X.beginPath();
     X.ellipse(x + 8, y - 16, 10, 5, 0.6, 0, 7);
     X.fill();
@@ -437,7 +403,6 @@ const LOOKS = {
     rays: 'rare',
   },
   fuel: {
-    bare: true,
     stops: [
       [0, 'rgba(236,255,200,.95)'],
       [0.4, 'rgba(150,230,110,.85)'],
@@ -449,7 +414,6 @@ const LOOKS = {
     sparks: 0,
   },
   heal: {
-    bare: true,
     stops: [
       [0, 'rgba(255,240,240,.96)'],
       [0.4, 'rgba(255,170,185,.88)'],
@@ -581,19 +545,16 @@ export function drawGoodGlow(x, y, r, look) {
   X.globalAlpha = 0.7 + 0.3 * pulse;
   X.drawImage(glowSprite(look in LOOKS ? look : 'gold'), x - R, y - R, 2 * R, 2 * R);
   X.globalAlpha = 1;
-  // The lamp and the healing gift are shapes of their own and wear no ring.
-  if (!L.bare) {
-    X.strokeStyle = 'rgba(32,18,6,.85)';
-    X.lineWidth = 2.4 * px;
-    X.beginPath();
-    X.arc(x, y, r * 0.92, 0, 7);
-    X.stroke();
-    X.strokeStyle = L.ring;
-    X.lineWidth = L.w * px;
-    X.beginPath();
-    X.arc(x, y, r * (1.08 + 0.1 * pulse), 0, 7);
-    X.stroke();
-  }
+  X.strokeStyle = 'rgba(32,18,6,.85)';
+  X.lineWidth = 2.4 * px;
+  X.beginPath();
+  X.arc(x, y, r * 0.92, 0, 7);
+  X.stroke();
+  X.strokeStyle = L.ring;
+  X.lineWidth = L.w * px;
+  X.beginPath();
+  X.arc(x, y, r * (1.08 + 0.1 * pulse), 0, 7);
+  X.stroke();
   for (let i = 0; i < L.sparks; i++) {
     const a = game.t * 0.22 + (i * 6.28) / L.sparks;
     X.globalAlpha = 0.55 + 0.45 * Math.abs(Math.sin(game.t * 0.25 + i));
@@ -616,9 +577,7 @@ export function drawPlus(p) {
   const key = 'plus' + p.txt;
   let c = sprites[key];
   if (!c) {
-    // (wide enough for a few words, as in "Close! +2")
-    const wide = Math.max(192, p.txt.length * 36),
-      g = blank(key, wide);
+    const g = blank(key, 192);
     c = sprites[key];
     c.height = 80;
     g.font = 'bold 56px Palatino,Georgia,serif';
@@ -626,9 +585,9 @@ export function drawPlus(p) {
     g.lineJoin = 'round';
     g.strokeStyle = '#5a2e08';
     g.lineWidth = 10;
-    g.strokeText(p.txt, wide / 2, 60);
+    g.strokeText(p.txt, 96, 60);
     g.fillStyle = '#fff1a0';
-    g.fillText(p.txt, wide / 2, 60);
+    g.fillText(p.txt, 96, 60);
   }
   // 30 screen pixels tall on any device.
   const h = 30 / vScale(),
@@ -759,7 +718,7 @@ export function drawStarGift(it, x) {
 
 /** The star riding above the plane while it is being carried home. */
 export function drawCarriedStar() {
-  if (game.star !== 1 || !game.P || game.trioAt) return;
+  if (game.star !== 1 || !game.P) return;
   const x = game.P.x - game.cam - 6,
     y = game.P.y - 82 + Math.sin(game.t * 0.12) * 4;
   starBadge(x, y, 27);
@@ -775,18 +734,15 @@ const STAR_POINTER_AHEAD = 2600;
  */
 export function drawStarPointer(sw) {
   if (game.star !== 0 || game.st !== 'fly') return;
-  const it = game.things.find((q) => (q.k === 'star' || q.k === 'gem') && !q.got && q.x > game.P.x);
+  const it = game.things.find((q) => q.k === 'star' && !q.got);
   if (!it) return;
   const ahead = it.x - game.cam - sw;
   if (ahead < 60 || ahead > STAR_POINTER_AHEAD) return;
   const x = sw - 92 + Math.sin(game.t * 0.2) * 7,
     y = it.y;
   X.save();
-  if (it.k === 'gem') paintChest(x - 4, y, 30);
-  else {
-    starBadge(x, y, 34);
-    paintStar(x - 4, y, 21);
-  }
+  starBadge(x, y, 34);
+  paintStar(x - 4, y, 21);
   X.fillStyle = '#fff';
   X.strokeStyle = '#26358f';
   X.lineWidth = 3;
@@ -971,79 +927,4 @@ export function drawMagnetRing() {
   X.arc(P.x - game.cam, P.y, 60 + k * 230, 0, 7);
   X.stroke();
   X.restore();
-}
-
-// ---- the three treasure chests of a story ----
-
-/** One chest, `r` half as wide: violet with gold bands, unlike anything else in the sky. `dim` for an empty slot. */
-export function paintChest(x, y, r, dim) {
-  const w = r,
-    h = r * 0.78;
-  X.save();
-  X.translate(x, y);
-  X.lineJoin = 'round';
-  const shape = () => {
-    X.beginPath();
-    X.moveTo(-w, h);
-    X.lineTo(-w, -h * 0.35);
-    X.quadraticCurveTo(-w, -h, 0, -h);
-    X.quadraticCurveTo(w, -h, w, -h * 0.35);
-    X.lineTo(w, h);
-    X.closePath();
-  };
-  if (dim) {
-    shape();
-    X.fillStyle = 'rgba(255,255,255,.4)';
-    X.strokeStyle = 'rgba(40,24,70,.7)';
-    X.lineWidth = Math.max(2, r * 0.12);
-    X.fill();
-    X.stroke();
-    X.restore();
-    return;
-  }
-  shape();
-  X.strokeStyle = '#fff';
-  X.lineWidth = r * 0.34;
-  X.stroke();
-  X.strokeStyle = '#2a1650';
-  X.lineWidth = r * 0.18;
-  X.stroke();
-  const g = X.createLinearGradient(0, -h, 0, h);
-  g.addColorStop(0, '#a274f0');
-  g.addColorStop(1, '#5b2fb8');
-  X.fillStyle = g;
-  X.fill();
-  // gold bands and the lock
-  X.fillStyle = '#ffd23c';
-  X.fillRect(-w, -h * 0.12, w * 2, h * 0.24);
-  X.fillRect(-w * 0.62, -h * 0.9, w * 0.2, h * 1.9);
-  X.fillRect(w * 0.42, -h * 0.9, w * 0.2, h * 1.9);
-  X.strokeStyle = '#2a1650';
-  X.lineWidth = r * 0.08;
-  X.beginPath();
-  X.arc(0, h * 0.1, r * 0.2, 0, 7);
-  X.fill();
-  X.stroke();
-  X.restore();
-}
-
-/** A treasure chest in the sky: big, beating, with rays. Three in a story; all three win a star. */
-export function drawChestGift(it, x) {
-  const y = it.y + Math.sin(game.t * 0.07 + it.x) * 6,
-    beat = 1 + Math.sin(game.t * 0.16) * 0.06;
-  drawRays('big', x, y, 150);
-  paintChest(x, y, 62 * beat);
-}
-
-/** The flight's three chests as slots under the top-right corner: filled as each is found. */
-export function drawChestSlots(sw) {
-  if (!game.trioAt || (game.st !== 'fly' && game.st !== 'aim')) return;
-  // Drawn in screen pixels, and grown with the HUD they sit under (see hudScale in core/view.js).
-  const px = hudScale() / vScale(),
-    y = -vOff() + 96 * px;
-  for (let i = 0; i < 3; i++) {
-    const x = sw - (36 + (2 - i) * 46) * px,
-      got = game.things.some((q) => q.k === 'gem' && q.n === i && q.got) || (game.trioGot || [])[i];
-    paintChest(x, y, 17 * px, !got);
-  }
 }

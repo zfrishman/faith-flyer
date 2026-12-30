@@ -9,7 +9,7 @@ const srv = spawn('node', ['tools/serve.mjs'], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 700));
 const b = await chromium.launch();
 // The same pattern on each difficulty (data/difficulty.js): only the forward speed should differ.
-for (const diff of ['steady', 'brave']) {
+for (const diff of ['gentle', 'steady', 'brave']) {
   const c = await b.newContext({ viewport: { width: 1180, height: 820 } });
   const p = await c.newPage();
   await p.addInitScript(

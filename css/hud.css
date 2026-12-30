@@ -7,16 +7,14 @@
    Nothing is smaller than 13 px, no button is smaller than 44 px, and neighbours are at
    least 8 px apart. The row is 44 px tall on a phone; core/view.js keeps the sky below it. */
 #slim {
-  /* --hs is the HUD's scale, set in core/view.js: 1 on a small tablet, more on a bigger one,
-     so the bars keep the same share of the screen whatever its size. */
-  --btn: calc(56px * var(--hs, 1)); /* every button's height, and the round buttons' width */
-  --gap: calc(12px * var(--hs, 1));
-  --fs: calc(22px * var(--hs, 1)); /* Menu and the blessings count */
-  --cap: calc(17px * var(--hs, 1)); /* the words under the progress track */
-  --bar-w: calc(200px * var(--hs, 1));
-  --bar-h: calc(25px * var(--hs, 1));
-  --ico: calc(30px * var(--hs, 1));
-  --track: calc(22px * var(--hs, 1));
+  --btn: 56px; /* every button's height, and the round buttons' width */
+  --gap: 12px;
+  --fs: 22px; /* Menu and the blessings count */
+  --cap: 17px; /* the words under the progress track */
+  --bar-w: 200px;
+  --bar-h: 25px;
+  --ico: 30px;
+  --track: 22px;
 }
 body.compact #slim {
   --btn: 44px;
@@ -124,25 +122,7 @@ body.compact #slim .cluster {
 #slim .thin.hp {
   border-color: #b04a5c;
 }
-/* Health is five (or more) separate pieces, not one line. */
-#slim #healthhud.thin {
-  display: flex;
-  gap: 3px;
-  border: 0;
-  background: none;
-  overflow: visible;
-  border-radius: 0;
-}
-#healthhud i {
-  flex: 1;
-  width: auto;
-  height: 100%;
-  box-sizing: border-box;
-  border: 2px solid #b04a5c;
-  border-radius: 4px;
-  background: rgba(255, 250, 240, 0.95);
-}
-#healthhud i.on {
+#hfill {
   background: linear-gradient(#ff9aa8, #e2334a);
 }
 /* A low tank beats slowly and a nearly empty one quickly, so the bar is noticed from the corner
@@ -196,7 +176,7 @@ body.compact #slim .cluster {
 #prog {
   flex: 1 1 0;
   min-width: 0;
-  max-width: calc(440px * var(--hs, 1));
+  max-width: 440px;
   margin: 0 auto;
   padding: 0 calc(var(--track) * 0.4);
 }
@@ -420,7 +400,7 @@ body.compact #slim .cluster {
    on the canvas). Each takes the first free row, in that order, so none covers another or the
    HUD. The row heights are repeated in messageRows() in ui/hud.js. */
 #grabtip {
-  top: calc(max(8px, env(safe-area-inset-top)) + 72px * var(--hs, 1));
+  top: calc(max(8px, env(safe-area-inset-top)) + 72px);
   padding: 6px 8px 6px 14px;
   font-size: 18px;
   white-space: nowrap;
@@ -477,13 +457,13 @@ body.compact #grabtip button {
   box-shadow: 0 3px 0 #c4842c;
 }
 #toast {
-  top: calc(max(8px, env(safe-area-inset-top)) + 72px * var(--hs, 1));
+  top: calc(max(8px, env(safe-area-inset-top)) + 72px);
   font-size: 24px;
   line-height: 1.25;
   white-space: nowrap;
 }
 body.tip-on #toast {
-  top: calc(max(8px, env(safe-area-inset-top)) + 72px * var(--hs, 1) + 76px);
+  top: calc(max(8px, env(safe-area-inset-top)) + 148px);
 }
 body.compact #toast {
   top: calc(max(4px, env(safe-area-inset-top)) + 52px);
@@ -575,17 +555,20 @@ body.compact.tip-on #toast {
   stroke-width: 1.4px;
   stroke-linejoin: round;
 }
+.fstars.medal1 .on svg,
+.fstars.medal1 .kept svg {
+  fill: #cd7f32;
+  stroke: #8a5220;
+}
 .fstars.medal2 .on svg,
 .fstars.medal2 .kept svg {
-  fill: #f5b324;
-  stroke: #b97a10;
+  fill: #a9b8c8;
+  stroke: #56657a;
 }
 .fstars.medal3 .on svg,
 .fstars.medal3 .kept svg {
-  fill: #ffc531;
-  stroke: #d6341c;
-  stroke-width: 2.2px;
-  filter: drop-shadow(0 0 3px rgba(255, 110, 30, 0.9));
+  fill: #f5b324;
+  stroke: #b97a10;
 }
 .fstar.kept svg {
   opacity: 0.55;
@@ -633,163 +616,4 @@ body.compact.tip-on #toast {
   font-weight: normal;
   line-height: 1.15;
   margin-top: 2px;
-}
-
-/* The boost button: bottom right, under the thumb that is not holding to climb. */
-#boostbtn {
-  position: fixed;
-  right: max(14px, env(safe-area-inset-right));
-  bottom: max(14px, env(safe-area-inset-bottom));
-  z-index: 6;
-  width: clamp(64px, 11vh, 92px);
-  height: clamp(64px, 11vh, 92px);
-  min-width: 0;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border-radius: 50%;
-  border: 4px solid #fff8e8;
-  background: radial-gradient(circle at 35% 30%, #ffd86b, #ff8a1f);
-  box-shadow: 0 4px 0 #b5561a;
-  pointer-events: auto;
-  touch-action: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-#boostbtn[hidden] {
-  display: none;
-}
-#boostbtn svg {
-  width: 46%;
-  height: 46%;
-  fill: #fff;
-  stroke: #8a3c0c;
-  stroke-width: 1.4px;
-  stroke-linejoin: round;
-}
-#boostbtn span {
-  display: flex;
-  gap: 3px;
-  margin-top: 2px;
-}
-#boostbtn span i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: rgba(90, 40, 8, 0.35);
-}
-#boostbtn span i.on {
-  background: #fff;
-  box-shadow: 0 0 0 1.5px #8a3c0c;
-}
-#boostbtn.empty {
-  filter: grayscale(1);
-  opacity: 0.6;
-}
-#boostbtn.going {
-  transform: scale(0.92);
-  box-shadow: 0 1px 0 #b5561a;
-}
-
-/* The sticker for every blessing, under the stars on the finish card and beside them on the map. */
-.fsticker {
-  margin: 2px 0;
-  font-size: 15px;
-  color: #7a5a2c;
-}
-.fsticker.on {
-  display: inline-block;
-  padding: 3px 16px;
-  border: 3px solid #e6b422;
-  border-radius: 999px;
-  background: #fff3c4;
-  font-size: 19px;
-  color: #5a3b16;
-  animation: hspop 0.6s 0.8s ease-out backwards;
-}
-#map .stopsticker {
-  font-size: 15px;
-  line-height: 1;
-  margin-left: 2px;
-}
-/* What a plane still to be bought costs, under its lock. */
-.hist .era .cost {
-  display: block;
-  font-size: 13px;
-  font-weight: bold;
-  color: #8a5a22;
-}
-/* Three buttons across the Flight Report: Fly Again, Workshop, Map. */
-#end .duo .xl {
-  width: min(222px, 27vw);
-  padding: 6px 8px;
-  font-size: clamp(19px, 2.5vw, 28px);
-  white-space: nowrap;
-}
-@media (prefers-reduced-motion: reduce) {
-  .fsticker.on {
-    animation: none;
-  }
-}
-#end .duo .xl.b {
-  box-shadow: 0 4px 0 #3f7a9c;
-}
-
-/* The planes on shelves, one a tier: what the tier adds, then its planes. */
-#shop .shelf {
-  margin: 0 0 8px;
-  padding: 6px 8px 2px;
-  border: 2px solid #e6c98a;
-  border-radius: 16px;
-  background: rgba(255, 250, 240, 0.6);
-}
-#shop .shelf:not(.open) {
-  background: rgba(239, 230, 212, 0.55);
-}
-#shop .shelf h3 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 10px;
-  margin: 0 0 4px;
-  font-size: 15px;
-  color: #5a3b16;
-  text-align: left;
-}
-#shop .shelf h3 b {
-  font-size: 17px;
-}
-#shop .shelf h3 span {
-  font-weight: normal;
-}
-#shop .shelf h3 small {
-  margin-left: auto;
-  font-size: 13px;
-  font-weight: normal;
-  color: #8a7b68;
-}
-#shop .shelf .planes {
-  padding: 0 0 6px;
-}
-.hist .era .kind {
-  display: block;
-  font-size: 13px;
-  font-weight: normal;
-}
-.hist .era .newp {
-  display: block;
-  width: max-content;
-  margin: 0 auto 2px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: #e6b422;
-  color: #fffaf0;
-  font-size: 13px;
-  font-style: normal;
-  font-weight: bold;
-}
-.hist .era.opener {
-  border-color: #e6c98a;
 }

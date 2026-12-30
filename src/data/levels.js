@@ -8,9 +8,6 @@
 //   game       name of the mini-game this story unlocks ('' for none)
 //   verse/ref  the Bible verse shown with the story;  verseLine/verseRef: the kid-friendly retelling
 //   tale       two short lines telling the story
-//   about      what the Bible story is about and what it teaches, for the page before a flight
-//   flight     what the flight asks of the pilot, for the same page (else its scenes are listed)
-//   tips       hints for the same page, by what is being gone for: gate, bless, chests, star, full
 //   ink        colour used to tint this level's hazards
 //   sky        three colours, top to bottom, painted behind the panorama
 //   gate       finish gate: art file (without folder or extension) and label
@@ -18,36 +15,15 @@
 //   fall       background used while a scene painting is still loading
 //   scenes     the four stretches of the flight: a title and the hazards that appear
 //   treasures  the sixteen collectibles, most common first
-//   len        how long the flight is, in metres, if not the usual LEVEL_M
-//   water      [from, to] metres along: the stretch where water lies over the ground
-//   tide       [from, to, up] the water rises `up` units higher between those metres
-//   weather    a storm: [from, to] metres over which the sky darkens, and over which it clears
-//   trio       true if the third star is for finding the story's three treasure chests in one
-//              flight (and the story scatters no other collectibles)
-//   chapters   a story told in several flights, in order: each has a name (n), a length in
-//              metres (len), its own scenes (as above, by key, with where each starts and
-//              ends), what the flight asks (flight) and its hints (tips). The third is the
-//              longest and the hardest. A story without chapters is one flight.
 //   fuelSpread, fuelGap, hazGap   optional difficulty overrides; see the bottom of this file
 //
 // Eden is the tutorial level and is written out in full (its scenes carry fruit, too).
 import { LEVEL_M } from './constants.js';
-import { game } from '../core/state.js';
 
 export const LEVELS = [
   {
     key: 'eden',
-    tips: {
-      gate: 'Fly over the tall grass and wait for a serpent to pull back before you pass its tree.',
-      chests:
-        'Look low after the hill of grass, under a tree serpent, and low behind the last rearing serpent.',
-    },
-    about:
-      'God made a garden full of good things. The first people did not listen and had to leave it, but God never stopped loving them.',
-    flight:
-      'Fly through the garden past bees, tall grass and the serpent in the trees, then ride the winds to the garden gate.',
     n: 'Garden of Eden',
-    trio: true,
     bg: 0,
     play: 1,
     col: 'Garden treasures',
@@ -58,98 +34,38 @@ export const LEVELS = [
     ink: '#14b8a6',
     sky: ['#1f78c4', '#49b0ea', '#7ec86a'],
     gate: { art: 'gate-eden', name: 'Garden gate' },
-    // All four paintings, so that every one is made ready; each chapter flies through two.
     scenes: [
-      { m0: 0, m1: 1250, key: 'e1', title: 'Morning in the Garden', haz: [] },
-      { m0: 1250, m1: 2500, key: 'e2', title: 'The Garden Is Full of Life', haz: [] },
-      { m0: 2500, m1: 3750, key: 'e3', title: 'The Tree of Life', haz: [] },
-      { m0: 3750, m1: 5000, key: 'e4', title: 'Evening in the garden', haz: [] },
-    ],
-    // What each chapter holds is laid out by hand in flight/eden-level.js.
-    chapters: [
+      { m0: 0, m1: 1250, key: 'e1', title: 'Morning in the Garden', haz: ['bee'], fruit: ['fig', 'grapes'] },
       {
-        n: 'Morning in the Garden',
-        pic: 'eden-1', // (art/map/)
-        about:
-          'God made a garden and filled it with good things: rivers, trees heavy with fruit, and animals of every kind.',
-        verse: 'God saw all that he had made, and it was very good.',
-        ref: 'Genesis 1:31',
-        len: 2800,
-        scenes: [
-          { m0: 0, m1: 1400, key: 'e1', title: 'Morning in the Garden', haz: [] },
-          { m0: 1400, m1: 2800, key: 'e2', title: 'The Garden Is Full of Life', haz: [] },
-        ],
-        flight:
-          'Climb over the tall grass, fly round the bees, go into the waterfall high, and watch what the bird and the monkeys let fall.',
-        tips: {
-          gate: 'Grass grows as you come near: be high before you reach it. Under the bird, stay low.',
-          chests:
-            'Look low after the hill of grass, low behind the first waterfall, and low behind the first monkey.',
-        },
+        m0: 1250,
+        m1: 2500,
+        key: 'e2',
+        title: 'The Garden Is Full of Life',
+        haz: ['tree', 'bee'],
+        fruit: ['grapes', 'pom'],
       },
       {
-        n: 'The Serpent in the Trees',
-        pic: 'eden-2', // (art/map/)
-        about:
-          'A serpent hid among the trees and whispered that God could not be trusted. The first people listened to it.',
-        verse: 'The serpent was more crafty than any of the wild animals.',
-        ref: 'Genesis 3:1',
-        len: 3200,
-        scenes: [
-          { m0: 0, m1: 1600, key: 'e2', title: 'The Serpent in the Trees', haz: [] },
-          { m0: 1600, m1: 3200, key: 'e3', title: 'The Tree of Life', haz: [] },
-        ],
-        flight:
-          'A serpent hides in the trees and another rises from the grass. Fly under the first and over the second, then hold a line through the winds.',
-        tips: {
-          gate: 'Under the serpent in the tree, over the one in the grass. In the wind, steer against it early.',
-          chests:
-            'Look under the chin of a tree serpent, low behind a rearing serpent, and high in the first wind.',
-        },
+        m0: 2500,
+        m1: 3750,
+        key: 'e3',
+        title: 'The Tree of Life',
+        haz: ['leaf', 'rear'],
+        fruit: ['orange', 'berry'],
       },
       {
-        n: 'Leaving the Garden',
-        pic: 'eden-3', // (art/map/)
-        about:
-          'The first people had to leave the garden. But God made clothes for them, and he never stopped loving them.',
-        verse: 'God sent them out of the garden.',
-        ref: 'Genesis 3:23',
-        len: 4200,
-        scenes: [
-          { m0: 0, m1: 2100, key: 'e3', title: 'The Serpents Take Wing', haz: [] },
-          { m0: 2100, m1: 4200, key: 'e4', title: 'Evening in the garden', haz: [] },
-        ],
-        flight:
-          'Little serpents take wing and fly in patterns. Find the one safe way through each, then brave the waterfall, the winds and the monkeys to the garden gate.',
-        tips: {
-          gate: 'Every pattern of flying serpents leaves one gap. Look for it early and line up before you get there.',
-          chests:
-            'Look low behind the curtain with the low window, inside the wheel of serpents, and low in the wind that lifts.',
-        },
+        m0: 3750,
+        m1: 5000,
+        key: 'e4',
+        title: 'Evening in the garden',
+        haz: ['tree', 'rear'],
+        fruit: ['fig', 'pom'],
       },
     ],
     endSrc: 'art/eden-4.webp',
   },
   {
     key: 'noah',
-    tips: {
-      gate: 'Under the lightning of a high cloud, over the top of a low one. Past the flood, keep off the water.',
-      chests:
-        'Look low behind the first low cloud, under the flashing cloud, and by the waves behind the whale.',
-      full: 'Four rows skim the waves. Dive for each one, then climb before the next fin.',
-    },
-    about:
-      'Noah listened to God and built an ark. God kept his family and the animals safe through the flood, and gave the rainbow as his promise.',
-    flight:
-      'Thread the storm clouds, ride out the cloudburst, then keep off the rising water. The bigger the fin, the higher the leap.',
     n: "Noah's Ark",
-    trio: true,
-    // A little longer than the other stories: a sunny start, a storm, then a long flight over the flood.
-    len: 6000,
-    water: [1800, 5650],
-    // The flood keeps rising: by the end the water stands three times as high.
-    tide: [3300, 4850, 210],
-    weather: { dark: [800, 1150], clear: [5150, 5450] },
     bg: 1,
     play: 1,
     col: 'Animal pairs',
@@ -165,10 +81,10 @@ export const LEVELS = [
     art: 'sc-noah',
     fall: 'noah',
     scenes: [
-      { title: 'The animals come', m0: 0, m1: 1000, haz: [] },
-      { title: 'Rain clouds gather', m0: 1000, m1: 1800, haz: ['storm'] },
-      { title: 'The ark on the waves', m0: 1800, m1: 5300, haz: ['storm', 'shark'] },
-      { title: 'Rainbow over the ark', m0: 5300, m1: 6000, haz: [] },
+      { title: 'The animals come', haz: ['gust', 'deb'] },
+      { title: 'Rain clouds gather', haz: ['storm', 'gust'] },
+      { title: 'The ark on the waves', haz: ['storm', 'deb'] },
+      { title: 'Rainbow over the ark', haz: ['gust'] },
     ],
     treasures: [
       'Olive leaf',
@@ -191,8 +107,6 @@ export const LEVELS = [
   },
   {
     key: 'abr',
-    about:
-      'God asked Abraham to leave his home and trust him. God promised him a family as many as the stars, and Abraham believed.',
     n: 'Abraham',
     bg: 2,
     play: 1,
@@ -235,8 +149,6 @@ export const LEVELS = [
   },
   {
     key: 'joseph',
-    about:
-      "Joseph's brothers were unkind and sent him far away. God stayed with Joseph, and in the end Joseph forgave them and fed them.",
     n: 'Joseph',
     bg: 3,
     play: 1,
@@ -282,8 +194,6 @@ export const LEVELS = [
   },
   {
     key: 'redsea',
-    about:
-      "God's people were trapped between the sea and an army. God made a dry path through the water and led them to safety.",
     n: 'Red Sea',
     bg: 4,
     play: 1,
@@ -329,8 +239,6 @@ export const LEVELS = [
   },
   {
     key: 'jericho',
-    about:
-      "The walls of Jericho were too strong for anyone. God's people trusted him, marched and blew their trumpets, and the walls fell.",
     // Banners and falling stones sit right on the usual flight line here, so keep them further
     // apart than the ramp would: a player who never dodges was failing four flights in a row.
     hazGap: 400,
@@ -379,8 +287,6 @@ export const LEVELS = [
   },
   {
     key: 'david',
-    about:
-      'Everyone was afraid of the giant Goliath. David was young and small, but he trusted God, and God gave the victory.',
     n: 'David & Goliath',
     bg: 6,
     play: 1,
@@ -426,8 +332,6 @@ export const LEVELS = [
   },
   {
     key: 'daniel',
-    about:
-      'Daniel kept praying to God even when it was against the law. God kept him safe all night among the lions.',
     n: 'Daniel',
     bg: 7,
     play: 1,
@@ -473,8 +377,6 @@ export const LEVELS = [
   },
   {
     key: 'jonah',
-    about:
-      'Jonah ran away from what God asked. God rescued him with a great fish, and forgave a whole city that said sorry.',
     n: 'Jonah',
     bg: 8,
     play: 1,
@@ -520,8 +422,6 @@ export const LEVELS = [
   },
   {
     key: 'beth',
-    about:
-      'God had promised to send a Savior. On a quiet night in Bethlehem the promise came true: Jesus was born.',
     n: 'Bethlehem',
     bg: 9,
     play: 1,
@@ -568,14 +468,14 @@ export const LEVELS = [
   },
 ];
 
+const SCENE_M = LEVEL_M / 4;
+
 // Fill in what can be worked out from the record: where each scene starts and ends, and art paths.
 for (const L of LEVELS) {
   if (!L.art) continue;
-  const each = (L.len || LEVEL_M) / 4;
   L.scenes = L.scenes.map((sc, s) => ({
-    // (a record may say where its scenes change; otherwise they are four equal stretches)
-    m0: sc.m0 ?? s * each,
-    m1: sc.m1 ?? (s + 1) * each,
+    m0: s * SCENE_M,
+    m1: (s + 1) * SCENE_M,
     key: L.art + '-' + (s + 1),
     fall: L.fall,
     title: sc.title,
@@ -600,29 +500,6 @@ LEVELS.forEach((L, i) => {
   if (!L.hazGap) L.hazGap = Math.round(370 - 150 * ramp);
 });
 
-/** How many chapters story `i` has: one, unless its record lists `chapters`. */
-export const chaptersOf = (i) => (LEVELS[i] && LEVELS[i].chapters ? LEVELS[i].chapters.length : 1);
-/** The record of chapter `c` of story `i`, or null in a story told in one flight. */
-export const chapterOf = (i, c) => (LEVELS[i] && LEVELS[i].chapters && LEVELS[i].chapters[c | 0]) || null;
-/** The name chapter `c` of story `i` is saved under: the story's key, then ".2", ".3" for later chapters. */
-export const chapterKey = (i, c) => LEVELS[i].key + (c > 0 ? '.' + ((c | 0) + 1) : '');
-/** How long chapter `c` of story `i` is, in metres. */
-export const lengthOf = (i, c = 0) => (chapterOf(i, c) || {}).len || (LEVELS[i] && LEVELS[i].len) || LEVEL_M;
-/**
- * Makes chapter `c` of story `i` the one being flown. The story's record takes on the
- * chapter's scenes, mission and hints, so that everything that reads a level's record
- * (backdrops, scene titles, the progress bar) reads the chapter's.
- */
-export function useChapter(i, c) {
-  game.cur = i;
-  game.ch = Math.max(0, Math.min(chaptersOf(i) - 1, c | 0));
-  const C = chapterOf(i, game.ch);
-  if (C) Object.assign(LEVELS[i], { scenes: C.scenes, flight: C.flight, tips: C.tips });
-}
-/** How long the chapter being flown is, and where its flight ends: the finish line, a little before the gate. */
-export const levelM = () => lengthOf(game.cur, game.ch),
-  finishM = () => levelM() - 60;
-
 /** Index of the last level. */
 export const LAST_LEVEL = LEVELS.length - 1;
 
@@ -643,10 +520,3 @@ export function sceneAt(level, meters) {
     fade,
   };
 }
-
-/**
- * The tier of plane (data/planes.js) a story asks for: any plane for the first six, a plane
- * of the second tier for stories seven to nine, and one of the third for the last. The top
- * tier is never asked for; it is for the hard level and the stars.
- */
-export const tierNeeded = (i) => (i >= 9 ? 3 : i >= 6 ? 2 : 1);

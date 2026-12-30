@@ -1,10 +1,7 @@
 // The plane: its sprite, shadow, propeller, trail and crash.
-import { pilotOf } from '../data/pilots.js';
-import { drawPilot } from './pilot.js';
 import { game } from '../core/state.js';
 import { H, W, X, vScale } from '../core/view.js';
 import { GY } from '../data/constants.js';
-import { floorY, overWater } from '../flight/floor.js';
 import { PLANES } from '../data/planes.js';
 import { IMG, ready } from '../core/assets.js';
 import { G } from '../core/save.js';
@@ -48,28 +45,14 @@ export function pouchOffset() {
   };
 }
 
-/** Every plane's picture is drawn at this share of its listed size, to leave more sky round it. */
-const PLANE_SCALE = 0.8;
-
 function planeVis() {
-  // On a tablet the plane is drawn a fifth larger than its listed size allows for, so it is
-  // not lost on the big screen; on a phone it is enlarged further, below, to stay readable.
-  if (Math.min(W, H) >= 700) return 1.35;
+  if (Math.min(W, H) >= 700) return 1;
   const screen = 136 * vScale();
   return Math.max(1, Math.min(2.4, 82 / Math.max(8, screen)));
 }
 
-/**
- * Half the length of the plane as it is drawn right now, in world units: from its middle to
- * its nose. Hazards are tested against this, so a touch on screen is a touch in the game
- * whatever the plane and whatever the size of the screen.
- */
-export function planeHalfLength() {
-  return (PLANE_W * PLANE_SCALE * planeVis()) / 2;
-}
-
 export function drawPlaneShadow() {
-  if (!game.P || game.st === 'aim' || overWater(game.P.x)) return; // no shadow lies on the waves
+  if (!game.P || game.st === 'aim') return;
   const alt = Math.max(0, GY - 12 - (game.P.y || 0)),
     fade = Math.max(0.2, 1 - alt / 480),
     w = 64 + alt * 0.05;
@@ -81,8 +64,7 @@ export function drawPlaneShadow() {
   X.restore();
 }
 
-/** Every plane's picture is drawn this wide, whatever its shape: one length for all, and the length hazards are tested against. */
-const PLANE_W = 200;
+const DEFAULT_SIZE = { w: 136 };
 
 // Every plane wears a cream edge, like a sticker, so it stands clear of whatever is painted
 // behind it: sand, sheep, a crowd. A pale plane has a thin dark edge inside that as well.
@@ -146,7 +128,7 @@ export function drawPlane() {
   X.rotate(Math.max(-0.75, Math.min(0.7, game.P.ang || 0)));
   const bank = Math.max(-0.6, Math.min(0.6, -((game.P.vy || 0) * 0.045)));
   X.transform(1, 0, bank * 0.45, 1 - Math.abs(bank) * 0.12, 0, 0);
-  X.scale(planeVis() * PLANE_SCALE, planeVis() * PLANE_SCALE);
+  X.scale(planeVis(), planeVis());
   X.shadowColor = 'rgba(24,16,8,.75)';
   X.shadowBlur = 8;
   X.shadowOffsetY = 6;
@@ -157,12 +139,16 @@ export function drawPlane() {
     X.shadowOffsetY = 0;
     spinProp(150, 70);
   } else {
-    const w = PLANE_W,
+    const size = plane.size || DEFAULT_SIZE;
+    let w = size.w,
       h = (w * im.height) / Math.max(1, im.width);
+    if (size.minH && h < size.minH) {
+      w *= size.minH / h;
+      h = size.minH;
+    }
     X.drawImage(outlined(im, plane.outline), -w * 0.5, -h * 0.5, w, h);
     X.shadowBlur = 0;
     X.shadowOffsetY = 0;
-    if (plane.seat) seatPilot(plane.seat, w, h);
     if (plane.prop !== false) spinProp(w, h);
     X.save();
     X.globalAlpha = 0.34;
@@ -181,22 +167,6 @@ export function drawPlane() {
     X.fill();
     X.restore();
   }
-  X.restore();
-}
-
-/**
- * The chosen child, in a plane with an open cockpit: head and shoulders above the cockpit's
- * rim, and nothing of them below it. `w` and `h` are the size the plane's picture is drawn.
- */
-function seatPilot(seat, w, h) {
-  const x = -w * 0.5 + seat.x * w,
-    rim = -h * 0.5 + seat.y * h,
-    r = h * seat.r;
-  X.save();
-  X.beginPath();
-  X.rect(x - r * 4, rim - r * 4, r * 8, r * 4 + 1);
-  X.clip();
-  drawPilot(X, pilotOf(G.pilot), x, rim - r * 0.72, r, true);
   X.restore();
 }
 
@@ -319,7 +289,7 @@ export function drawCrash() {
   if (game.st !== 'bump' || !game.P.wings) return;
   X.fillStyle = 'rgba(222,190,130,.72)';
   X.beginPath();
-  X.ellipse(game.P.x - game.cam, floorY(game.P.x) - 2, 50 + game.P.bump * 70, 18, 0, 0, 7);
+  X.ellipse(game.P.x - game.cam, GY - 2, 50 + game.P.bump * 70, 18, 0, 0, 7);
   X.fill();
   (game.P.stars || []).forEach((s) => {
     const a = s.a + game.P.bump * 6,

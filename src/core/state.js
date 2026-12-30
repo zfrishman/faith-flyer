@@ -15,7 +15,6 @@ export const game = {
 
   // --- the flight in progress ---
   cur: 0, // index into LEVELS of the level being flown
-  ch: 0, // which chapter of that story (0 for the first, or for a story told in one flight)
   diff: difficultyOf(), // the difficulty record this flight was started on (data/difficulty.js)
   P: undefined, // the plane: position, speed, fuel, health
   cam: 0, // how far the camera has scrolled, in world pixels

@@ -32,7 +32,7 @@ function resumeFlight() {
 function restartLevel() {
   const i = game.cur | 0;
   game.pausedFrom = null;
-  startLevel(i, game.ch);
+  startLevel(i);
 }
 
 export function syncFlyMenu() {

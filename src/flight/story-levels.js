@@ -1,7 +1,7 @@
 import { game } from '../core/state.js';
 import { X, bandY, flightTop } from '../core/view.js';
-import { GUST_W, GY, M } from '../data/constants.js';
-import { LEVELS, levelM, sceneAt } from '../data/levels.js';
+import { GY, LEVEL_M, M } from '../data/constants.js';
+import { LEVELS, sceneAt } from '../data/levels.js';
 import { makeCol } from './collectibles.js';
 import { flightDiff } from './plane-stats.js';
 import { IMG, loadArt, ready } from '../core/assets.js';
@@ -40,7 +40,7 @@ function sceneKey(sc) {
   return sc.fall || sc.key;
 }
 export function storyMeters() {
-  if (game.st === 'cut') return levelM() - 30;
+  if (game.st === 'cut') return LEVEL_M - 30;
   return game.P ? metersOf(Math.max(0, game.P.x)) : 0;
 }
 export function paintStoryScene() {
@@ -65,7 +65,7 @@ export function placeStoryHaz(id) {
     const kinds = sc.haz || ['gust'];
     // Nothing dangerous in the first 320 m: the player has only just let go of the sling.
     const a = sc.m0 + (si === 0 ? 320 : 150),
-      b = Math.min(sc.m1 - 40, levelM() - 760);
+      b = Math.min(sc.m1 - 40, LEVEL_M - 760);
     let m = a,
       step = 0;
     while (m < b) {
@@ -88,10 +88,9 @@ export function placeStoryHaz(id) {
           k: 'gust',
           x,
           y: bandY(0.38 + (m % 3) * 0.12),
-          w: GUST_W[1 + (step % 3)],
-          str: 1 + (step % 3),
+          w: 170,
           pow: m % 2 ? 1 : -1,
-          sand: id > 1 ? 1 : 0, // Noah's wind is rain-grey; the desert stories blow sand
+          sand: 1,
         });
       else if (k === 'deb')
         game.things.push({
@@ -175,8 +174,7 @@ export function placeStoryHaz(id) {
           k: 'gust',
           x,
           y: bandY(0.45),
-          w: GUST_W[1 + (step % 3)],
-          str: 1 + (step % 3),
+          w: 150,
           pow: 1,
         });
       m += Math.max(170, L.hazGap - si * 20) * LEVEL_SHAPE[si] * flightDiff().hazGap;

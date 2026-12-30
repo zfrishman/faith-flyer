@@ -1,7 +1,7 @@
 # Art brief: prompts for new Faith Flyer artwork
 
-Two things are needed: one continuous background painting per story (ten in all), and two
-pictures of every bought plane. Paste the style block first, then the prompt for the
+Two things are needed: one continuous background painting per story (ten in all), and a
+side-view picture of the wooden glider. Paste the style block first, then the prompt for the
 piece you want.
 
 ## What the game needs from each background
@@ -120,55 +120,18 @@ piece you want.
 > travellers on camels crossing the hills. Far right: a small stable in a little town glowing
 > with warm light under the star, a manger, gentle animals, visitors kneeling.
 
-## The planes
+## The glider
 
-Every bought plane needs two pictures, to the spec in DESIGN.md ("Plane art and collisions").
-Give the tool `art-src/masters/plane-dove.png` as a style reference for both. Each prompt is
-the frame below with the plane's own description put in; the Eden Glider's is given as the
-model.
+> [style block] A small handmade wooden toy glider seen exactly from the side, nose pointing
+> right, flying level. Pale balsa wood with visible grain and fine pencil-like panel lines,
+> a long slender body, one long straight wing seen edge-on and slightly from above so its top
+> surface shows, a small tail fin and tailplane, a rounded wooden nose. No propeller, no
+> pilot, no wheels. Soft warm light from the upper left. Isolated on a plain flat white
+> background with nothing else in the picture.
 
-**The flight picture** (flown in the game)
-
-> Children's storybook illustration in soft watercolour and gouache on textured paper, with a
-> clean dark-brown outline. Warm gentle light from the upper left. [THE PLANE] seen exactly
-> from the side, a flat true profile with no perspective, nose pointing right, flying level.
-> It has a friendly, rounded, chubby body like a carved toy. One open cockpit near the middle
-> with a brown leather rim and a tiny windscreen at its front; the cockpit is empty, with no
-> pilot and no seat showing above the rim. The wing is seen edge-on as one thin, short shape
-> low on the body. [ITS MARKINGS.] No propeller blades, no wheels, no strings, no wires. The
-> whole plane is long and low: about three times as long as it is tall, filling the width of
-> the picture. Isolated on a plain flat white background, no cast shadow, no ground, no sky,
-> no text, no lettering, no name plate, nothing else in the picture. Wide 3:1 picture.
-
-**The showcase picture** (shown in the Workshop, on the map and as a prize)
-
-> Children's storybook illustration in soft watercolour and gouache on textured paper, with a
-> clean dark-brown outline. Warm golden morning light. A hero portrait of the same [THE
-> PLANE], seen in three-quarter view from the front and a little below, banking into a gentle
-> climb, wings spread wide. [ITS MARKINGS.] An open cockpit with a brown leather rim and a
-> tiny windscreen, empty, no pilot. Isolated on a plain flat white background, no ground, no
-> sky, no text, nothing else in the picture. Square picture.
-
-**Eden Glider** (the first plane)
-
-- The plane: "a small handmade wooden toy glider" of warm honey-coloured wood with visible
-  grain and a few fine plank lines; a smooth rounded nose cap of darker polished wood; no
-  propeller, no engine, no exhaust.
-- Its markings: wingtips pointed like leaves; a tail fin shaped like a single large upright
-  green leaf with a painted centre vein; a carved vine with five or six bold green leaves and
-  one small white blossom along the side behind the cockpit. In the showcase picture, leaf
-  veins carved into the wings and a few green leaves and golden sparkles drifting behind.
-
-**Checking a picture before it goes in**
-
-- The flight picture is flat-on: if the top of the far wing shows, or both wings are spread,
-  it is not a side view.
-- The cockpit is empty: the game draws the chosen child.
-- Markings are bold: the plane is flown at about a fifth of the screen's width.
-- No lettering anywhere (the first glider came with a tiny name plate, painted out by hand).
-
-Then `python tools/cut-plane.py <picture> plane-<name>` (and `show-<name>`) cuts it from its
-paper into `art-src/masters/`, and `npm run art` and `npm run build` ship it.
+Deliver about 1200 pixels wide with a transparent background, as
+`art-src/masters/plane-eden-1.png`. If the tool cannot make a transparent background, a plain
+white one is fine; it can be removed afterwards.
 
 ## Getting good results
 

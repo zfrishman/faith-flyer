@@ -1,13 +1,12 @@
 import { paintMap } from './map.js';
 import { game } from '../core/state.js';
-import { $, H, hudScale } from '../core/view.js';
-import { LEVELS, finishM, sceneAt } from '../data/levels.js';
+import { $, H } from '../core/view.js';
+import { LEVELS, sceneAt } from '../data/levels.js';
 import { openCol } from './collection.js';
 import { BLESS_SHARE, G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
-import { STAR_M, metersOf } from '../flight/world.js';
-import { FUEL_CRIT, FUEL_LOW, pauseGame, useBoost } from '../flight/run.js';
-import { boostMax } from '../flight/plane-stats.js';
+import { FINISH_M, STAR_M, metersOf } from '../flight/world.js';
+import { FUEL_CRIT, FUEL_LOW, pauseGame } from '../flight/run.js';
 import { takePhoto } from './photo.js';
 import { syncFlyMenu } from './flight-menu.js';
 import { maybeGrabTip } from '../render/launch.js';
@@ -48,7 +47,7 @@ export const toastShowing = () => performance.now() < toastUntil;
  * a toast and the first-flight tip each take. The same numbers are in css/hud.css.
  */
 export function messageRows() {
-  return H < 500 ? { top: 56, toast: 36, tip: 62 } : { top: 8 + 72 * hudScale(), toast: 52, tip: 76 };
+  return H < 500 ? { top: 56, toast: 36, tip: 62 } : { top: 80, toast: 52, tip: 76 };
 }
 
 /** The last 500 m before the finish line. */
@@ -109,40 +108,26 @@ export function hud() {
   // The same star stands on the track where it waits in the story: faint until it is caught,
   // bright while it is carried, and greyed if it was dropped or flown past.
   // Once caught it rides on the plane's own badge, as it rides above the plane in the sky.
-  const along = Math.max(0, Math.min(1, m / finishM())) * 100;
-  if (game.trioAt) {
-    // A story with three chests: the mark stands at the next chest still to find, and greys
-    // once one has been flown past, since the star then needs another flight.
-    const next = game.trioAt.findIndex((_, i) => !game.trioGot[i]),
-      missed = game.trioAt.some((at, i) => !game.trioGot[i] && m > at + 60);
-    put(
-      'pstar',
-      'left',
-      (carry === 'on' ? along : (game.trioAt[Math.max(0, next)] / finishM()) * 100).toFixed(1) + '%',
-    );
-    put('pstar', 'data-s', carry === 'on' ? 'on' : missed ? 'missed' : 'off');
-    put('hscarry', 'data-s', carry === 'on' ? 'on' : missed ? 'lost' : 'off');
-  } else {
-    put('pstar', 'left', (carry === 'on' ? along : (STAR_M / finishM()) * 100).toFixed(1) + '%');
-    put('pstar', 'data-s', carry === 'off' && m > STAR_M + 60 ? 'missed' : carry);
-  }
+  const along = Math.max(0, Math.min(1, m / FINISH_M)) * 100;
+  put('pstar', 'left', (carry === 'on' ? along : (STAR_M / FINISH_M) * 100).toFixed(1) + '%');
+  put('pstar', 'data-s', carry === 'off' && m > STAR_M + 60 ? 'missed' : carry);
   // The progress track: how far along, the four scenes, the best so far, and the finish.
   if (trackFor !== game.cur) {
     trackFor = game.cur;
     $('pticks').innerHTML = (L.scenes || [])
       .slice(1)
-      .map((sc) => `<i style="left:${((sc.m0 / finishM()) * 100).toFixed(2)}%"></i>`)
+      .map((sc) => `<i style="left:${((sc.m0 / FINISH_M) * 100).toFixed(2)}%"></i>`)
       .join('');
   }
-  const into = Math.max(0, Math.min(1, m / finishM())) * 100,
-    left = Math.max(0, finishM() - m),
+  const into = Math.max(0, Math.min(1, m / FINISH_M)) * 100,
+    left = Math.max(0, FINISH_M - m),
     near = left <= NEAR_M,
     scene = sceneAt(game.cur, m);
   put('pfill', 'width', into.toFixed(1) + '%');
   put('pplane', 'left', into.toFixed(1) + '%');
-  const best = game.runBest > 40 && game.runBest < finishM() ? game.runBest : 0;
+  const best = game.runBest > 40 && game.runBest < FINISH_M ? game.runBest : 0;
   put('pbest', 'hidden', !best);
-  if (best) put('pbest', 'left', ((best / finishM()) * 100).toFixed(1) + '%');
+  if (best) put('pbest', 'left', ((best / FINISH_M) * 100).toFixed(1) + '%');
   put('pscene', 'textContent', near ? 'Almost there!' : scene ? scene.s.title : L.n);
   put('ptogo', 'textContent', (Math.ceil(left / 10) * 10).toLocaleString('en-US') + ' m to go');
   put('prog', 'near', near);
@@ -169,53 +154,10 @@ function fuelHud() {
   $('ffill').style.width = frac * 100 + '%';
   el.classList.toggle('low', frac <= FUEL_LOW && frac > FUEL_CRIT);
   el.classList.toggle('crit', frac <= FUEL_CRIT);
-  // Health is a row of bars, one piece each: a bump empties one or two of them.
-  const bars = Math.max(1, Math.round(game.P.hpMax || 0)),
-    left = Math.max(0, Math.ceil(game.P.hp || 0)),
-    key = bars + ':' + left;
-  if (hh.dataset.bars !== key) {
-    hh.dataset.bars = key;
-    hh.innerHTML = Array.from({ length: bars }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('');
-    hh.setAttribute('aria-label', `Health: ${left} of ${bars}`);
-  }
-  hh.classList.toggle('low', left === 2 && bars > 3);
-  hh.classList.toggle('crit', left <= 1);
-  boostHud();
-}
-
-/**
- * The boost button: shown in a flight when the plane has an engine, with one flame for each
- * boost left. It is its own button, so pressing it never counts as a hold to climb.
- */
-function boostHud() {
-  const b = $('boostbtn'),
-    max = game.st === 'fly' ? boostMax() : 0;
-  b.hidden = !max;
-  if (!max) return;
-  const left = Math.max(0, game.P.charges | 0),
-    key = max + ':' + left;
-  if (b.dataset.n !== key) {
-    b.dataset.n = key;
-    b.querySelector('span').innerHTML = Array.from(
-      { length: max },
-      (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`,
-    ).join('');
-    b.setAttribute('aria-label', `Boost: ${left} left`);
-  }
-  b.classList.toggle('empty', !left);
-  b.classList.toggle('going', game.P.boost > 0);
-}
-
-/** Attaches the boost button and its key (B or Shift) once. */
-export function wireBoost() {
-  $('boostbtn').addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    useBoost();
-  });
-  addEventListener('keydown', (e) => {
-    if (e.key === 'b' || e.key === 'B' || e.key === 'Shift') useBoost();
-  });
+  const hf = game.P.hpMax ? Math.max(0, Math.min(1, game.P.hp / game.P.hpMax)) : 1;
+  $('hfill').style.width = hf * 100 + '%';
+  hh.classList.toggle('low', hf <= 0.45 && hf > 0.22);
+  hh.classList.toggle('crit', hf <= 0.22);
 }
 
 /** The Sound button says in a picture and a word whether sound is on. */

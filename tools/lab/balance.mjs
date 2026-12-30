@@ -7,7 +7,7 @@
 //   chaser   steers for every fuel lamp
 //   dodger   a drifter that looks ahead and steers round Eden's large hazards
 // The first two ignore hazards; all spend coins on the first upgrade they can afford between flights.
-// Usage: node tools/lab/balance.mjs [levels] [drifter|chaser|dodger] [steady|brave|all].
+// Usage: node tools/lab/balance.mjs [levels] [drifter|chaser|dodger] [gentle|steady|brave|all].
 // With no difficulty (or `all`) it plays all three, each from a new save, and ends with a table
 // of flights needed per story. A rough guide, not the truth: the bots are weak players who
 // never dodge, so read the three columns against each other, not as what a child will need.
@@ -18,7 +18,7 @@ import { spawn } from 'node:child_process';
 const LEVELS = Number(process.argv[2] || 4),
   SKILL = process.argv[3] || 'drifter',
   WHICH = process.argv[4] || 'all',
-  DIFFS = WHICH === 'all' ? ['steady', 'brave'] : [WHICH],
+  DIFFS = WHICH === 'all' ? ['gentle', 'steady', 'brave'] : [WHICH],
   MAX_TRIES = 40;
 const srv = spawn('node', ['tools/serve.mjs'], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 700));
@@ -72,24 +72,17 @@ const flyOnce = (level, aimBand) =>
             // round a swarm, starting a couple of seconds before reaching it
             const near = FF.items().find(
               (it) =>
-                ((it.k === 'tree' && it.go) ||
-                  it.k === 'rear' ||
-                  it.k === 'rock' ||
-                  it.k === 'wfall' ||
-                  it.k === 'bee' ||
-                  (it.k === 'grass' && it.go)) &&
-                it.x + (it.w || 0) > p.x - 150 &&
+                ((it.k === 'tree' && it.go) || it.k === 'rear' || it.k === 'bee') &&
+                it.x > p.x - 150 &&
                 it.x < p.x + 1100,
             );
             if (near) {
               const span =
                 near.k === 'tree'
                   ? [v.top, near.y0 + near.len]
-                  : near.k === 'wfall'
-                    ? [v.top + (v.ground - v.top) * 0.3, v.ground] // go in high
-                    : near.k === 'rear' || near.k === 'grass' || near.k === 'rock'
-                      ? [v.ground - near.h, v.ground]
-                      : [near.y0 - near.amp - 120, near.y0 + near.amp + 120];
+                  : near.k === 'rear'
+                    ? [v.ground - near.h, v.ground]
+                    : [near.y0 - near.amp - 120, near.y0 + near.amp + 120];
               const over = span[0] - 110,
                 under = span[1] + 110;
               if (want > over && want < under)

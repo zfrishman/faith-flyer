@@ -1,11 +1,11 @@
 import { activeScene } from '../core/scenes.js';
 import { game } from '../core/state.js';
-import { C, X, vOff, vScale, worldH, worldW, hudScale } from '../core/view.js';
-import { AREA_M, M } from '../data/constants.js';
-import { LEVELS, finishM, levelM, sceneAt } from '../data/levels.js';
+import { C, X, vOff, vScale, worldH, worldW } from '../core/view.js';
+import { AREA_M, LEVEL_M, M } from '../data/constants.js';
+import { LEVELS, sceneAt } from '../data/levels.js';
 import { G, save } from '../core/save.js';
 import { SFX } from '../core/audio.js';
-import { areaIndex, ensureWorld, metersOf } from './world.js';
+import { FINISH_M, areaIndex, ensureWorld, metersOf } from './world.js';
 import { NEAR_M, hud, messageRows, toast, toastShowing } from '../ui/hud.js';
 import { fuelAlarm, moveHazards, pickup, skid, step, stepBump } from './run.js';
 import { drawDangerMark, drawEdgeWarns } from '../render/hazards.js';
@@ -18,7 +18,6 @@ import {
   drawMagnetRing,
   drawPlus,
   drawShieldBubble,
-  drawChestSlots,
   drawStarPointer,
 } from '../render/pickups.js';
 import { THINGS, spotOf } from './things.js';
@@ -34,10 +33,6 @@ import {
 import { drawCrash, drawPlane, drawPlaneShadow, drawTrail } from '../render/plane.js';
 import { drawDepth, drawForeground } from '../render/backdrop.js';
 import { drawCourseGate, startCut, stepCut } from './finish.js';
-import { drawRain, drawSea, drawStormSky } from '../render/noah-hazards.js';
-/** How far along the story the weather is drawn for: where the plane is. */
-const weatherM = () => (game.st === 'cut' ? levelM() : metersOf((game.P && game.P.x) || 0));
-
 export function draw() {
   const sw = worldW();
   if (!game.P) return;
@@ -46,76 +41,68 @@ export function draw() {
   if (game.P.screenShake > 0)
     X.translate((Math.random() - 0.5) * game.P.screenShake, (Math.random() - 0.5) * game.P.screenShake * 0.7);
   drawSpeed();
-  drawStormSky(sw, weatherM());
   drawDepth();
-  // Two passes: hazards and scenery first, then everything worth having, so a gift is never
-  // hidden behind a tree or a serpent.
-  for (const front of [false, true])
-    for (const it of game.things) {
-      const x = it.x - game.cam;
-      if (x < -500 || x > sw + 600) continue;
-      const T = THINGS[it.k];
-      if (!!(T && T.good) !== front) continue;
-      const good = !!(T && T.good && !it.got),
-        bad = !!(T && T.bad);
-      let mark = null;
-      if (good || bad) X.save();
-      if (good) {
-        const plain = T.look === 'none';
-        // A formation of blessings bobs together, so its shape stays readable.
-        const by = plain
-          ? Math.sin(game.t * 0.11 + (it.x || 0) * 0.002) * 5
-          : Math.sin(game.t * 0.11 + (it.x || 0) * 0.02) * 8;
-        X.translate(0, by);
-        const shiny = !!(it.rare || it.tier === 'rare' || it.tier === 'super');
-        // The lamp and the healing gift are the middle size: clearly bigger than a blessing.
-        const own = T.look === 'fuel' || T.look === 'heal';
-        const pop = (plain ? 1 : own ? 2.3 : it.tier === 'super' ? 1.95 : shiny ? 1.85 : 1.7) * goodScale;
-        if (!plain)
-          drawGoodGlow(
-            x,
-            it.y || 0,
-            (it.tier === 'super' ? 28 : shiny ? 24 : 20) * pop,
-            shiny ? 'rare' : T.look || 'gold',
-          );
-        X.translate(x, it.y || 0);
-        X.scale(pop, pop);
-        X.translate(-x, -(it.y || 0));
-        // Treasures are washed gold. Anything with a look of its own (lamp, healing gift,
-        // rainbow) keeps its true colours, so its heart is red and its lamp matches the HUD's.
-        game.goldOn = T.look ? 0 : 1;
-      }
-      if (bad) {
-        if (!T.still)
-          X.translate(Math.sin(game.t * 0.9 + (it.x || 0)) * 5, Math.sin(game.t * 1.5 + (it.x || 0)) * 2.5);
-        const sp0 = T.markAt ? T.markAt(it) : spotOf(it);
-        // (the ringed "!" mark is worn only by a hazard that asks for it; none does now)
-        if (T.mark === true) {
-          mark = [sp0.x - game.cam, sp0.y, sp0.r * (T.big ? 1.3 : 1)];
-          drawDangerMark(...mark);
-        }
-        if (T.big) {
-          X.translate(sp0.x - game.cam, sp0.y);
-          X.scale(1.85, 1.85);
-          X.translate(-(sp0.x - game.cam), -sp0.y);
-        }
-      }
-      if (T && T.draw) T.draw(it, x);
-      if (good && (it.rare || it.tier === 'rare' || it.tier === 'super')) {
-        X.font = 'bold 20px Palatino,Georgia,serif';
-        X.lineWidth = 4;
-        X.strokeStyle = '#4a2a80';
-        X.strokeText('★', x + 12, (it.y || 0) - 16);
-        X.fillStyle = '#fff6c0';
-        X.fillText('★', x + 12, (it.y || 0) - 16);
-      }
-      if (good || bad) {
-        game.hazOn = 0;
-        game.goldOn = 0;
-        X.restore();
-      }
-      if (mark) drawDangerMark(...mark, true);
+  for (const it of game.things) {
+    const x = it.x - game.cam;
+    if (x < -500 || x > sw + 600) continue;
+    const T = THINGS[it.k];
+    const good = !!(T && T.good && !it.got),
+      bad = !!(T && T.bad);
+    let mark = null;
+    if (good || bad) X.save();
+    if (good) {
+      const plain = T.look === 'none';
+      // A formation of blessings bobs together, so its shape stays readable.
+      const by = plain
+        ? Math.sin(game.t * 0.11 + (it.x || 0) * 0.002) * 5
+        : Math.sin(game.t * 0.11 + (it.x || 0) * 0.02) * 8;
+      X.translate(0, by);
+      const shiny = !!(it.rare || it.tier === 'rare' || it.tier === 'super');
+      const pop = (plain ? 1 : it.tier === 'super' ? 1.95 : shiny ? 1.85 : 1.7) * goodScale;
+      if (!plain)
+        drawGoodGlow(
+          x,
+          it.y || 0,
+          (it.tier === 'super' ? 28 : shiny ? 24 : 20) * pop,
+          shiny ? 'rare' : T.look || 'gold',
+        );
+      X.translate(x, it.y || 0);
+      X.scale(pop, pop);
+      X.translate(-x, -(it.y || 0));
+      // Treasures are washed gold. Anything with a look of its own (lamp, healing gift,
+      // rainbow) keeps its true colours, so its heart is red and its lamp matches the HUD's.
+      game.goldOn = T.look ? 0 : 1;
     }
+    if (bad) {
+      if (!T.still)
+        X.translate(Math.sin(game.t * 0.9 + (it.x || 0)) * 5, Math.sin(game.t * 1.5 + (it.x || 0)) * 2.5);
+      const sp0 = T.markAt ? T.markAt(it) : spotOf(it);
+      if (T.mark !== false) {
+        mark = [sp0.x - game.cam, sp0.y, sp0.r * (T.big ? 1.3 : 1)];
+        drawDangerMark(...mark);
+      }
+      if (T.big) {
+        X.translate(sp0.x - game.cam, sp0.y);
+        X.scale(1.85, 1.85);
+        X.translate(-(sp0.x - game.cam), -sp0.y);
+      }
+    }
+    if (T && T.draw) T.draw(it, x);
+    if (good && (it.rare || it.tier === 'rare' || it.tier === 'super')) {
+      X.font = 'bold 20px Palatino,Georgia,serif';
+      X.lineWidth = 4;
+      X.strokeStyle = '#4a2a80';
+      X.strokeText('★', x + 12, (it.y || 0) - 16);
+      X.fillStyle = '#fff6c0';
+      X.fillText('★', x + 12, (it.y || 0) - 16);
+    }
+    if (good || bad) {
+      game.hazOn = 0;
+      game.goldOn = 0;
+      X.restore();
+    }
+    if (mark) drawDangerMark(...mark, true);
+  }
   if (game.runBest > 40) drawFlag(game.runBest * M);
   if (game.P.puffs)
     for (const p of game.P.puffs) {
@@ -136,7 +123,7 @@ export function draw() {
     drawSling();
     if (game.aim) drawArc();
   }
-  if (game.st === 'cut' || (game.P && game.P.x > (levelM() - 500) * M)) drawCourseGate();
+  if (game.st === 'cut' || (game.P && game.P.x > (LEVEL_M - 500) * M)) drawCourseGate();
   drawTrail();
   drawPlaneShadow();
   drawBoostBehind(sw);
@@ -146,7 +133,6 @@ export function draw() {
   drawShieldBubble();
   drawCarriedStar();
   drawFuelCue(fuelAlarm());
-  drawSea(sw);
   drawForeground();
   drawCrash();
   if (game.P.flash > 0) {
@@ -157,7 +143,28 @@ export function draw() {
     X.fillStyle = 'rgba(226,48,36,' + Math.min(0.18, game.P.hitFlash * 0.28) + ')';
     X.fillRect(-20, -vOff(), sw + 40, worldH() + 40);
   }
-  drawRain(sw, weatherM());
+  if (
+    game.cur === 1 &&
+    (game.st === 'fly' || game.st === 'aim' || game.st === 'cut') &&
+    (
+      sceneAt(1, metersOf((game.P && game.P.x) || 0)) || {
+        i: 0,
+      }
+    ).i >= 1
+  ) {
+    X.strokeStyle = 'rgba(210,225,235,.55)';
+    X.lineWidth = 2;
+    for (let i = 0; i < 36; i++) {
+      const x = (((i * 90 - game.t * 8) % sw) + sw) % sw,
+        y = (i * 53) % worldH();
+      X.beginPath();
+      X.moveTo(x, y - vOff());
+      X.lineTo(x - 16, y - vOff() + 22);
+      X.stroke();
+    }
+    X.fillStyle = 'rgba(20,36,58,.16)';
+    X.fillRect(-20, -vOff(), sw + 40, worldH());
+  }
   if (game.P.wobT > 0.7) {
     X.fillStyle = 'rgba(255,255,255,' + (0.18 + 0.2 * Math.abs(Math.sin(game.t * 1.4))) + ')';
     X.fillRect(-20, -vOff(), sw + 40, worldH());
@@ -166,16 +173,15 @@ export function draw() {
   drawHoldTip();
   drawEdgeWarns(sw);
   drawStarPointer(sw);
-  drawChestSlots(sw);
   drawFlightNotes(sw);
 }
 function drawFlightNotes(sw) {
   // Sizes are in screen pixels divided by the zoom, so the text is readable on a phone.
   // The scene title takes the first free row under the HUD: below the first-flight card and
   // below a toast, when either is showing.
-  const rows = messageRows(),
-    y0 = -vOff() + (rows.top + (tipShowing() ? rows.tip : 0) + (toastShowing() ? rows.toast : 0)) / vScale(),
-    px = hudScale() / vScale(); // the title grows with the HUD it sits under
+  const px = 1 / vScale(),
+    rows = messageRows(),
+    y0 = -vOff() + (rows.top + (tipShowing() ? rows.tip : 0) + (toastShowing() ? rows.toast : 0)) * px;
   let row = 0;
   const pill = (text) => {
     if (!text) return;
@@ -238,7 +244,7 @@ export function update(dt) {
       SFX.win();
     }
     // The last stretch is announced once, with a sound; the HUD's track says it from then on.
-    if (game.st === 'fly' && metersOf(game.P.x) >= finishM() - NEAR_M) {
+    if (game.st === 'fly' && metersOf(game.P.x) >= FINISH_M - NEAR_M) {
       if (!game.banner) {
         toast('Almost there! 🏁', 2600);
         SFX.win();
@@ -248,7 +254,7 @@ export function update(dt) {
         line: LEVELS[game.cur].verse,
       };
     } else if (game.st !== 'fly') game.banner = null;
-    if (game.st === 'fly' && game.P.x >= finishM() * M) startCut();
+    if (game.st === 'fly' && game.P.x >= FINISH_M * M) startCut();
     const want = Math.max(0, game.P.x - worldW() * 0.26);
     game.cam += (want - game.cam) * Math.min(0.14 * k, 0.5);
     if (game.st === 'fly') {
@@ -284,7 +290,6 @@ function hudKey() {
     game.runB,
     game.blessGot,
     game.star,
-    game.trio,
     game.runBest,
     p.fuelMax ? Math.round((p.fuel / p.fuelMax) * 500) : 0,
     p.hpMax ? Math.round((p.hp / p.hpMax) * 500) : 0,
@@ -409,12 +414,6 @@ function areaTips() {
       toast('A rainbow! Fly through it to zoom!', TIP_MS);
       return;
     }
-    if (it.k === 'gem' && !it.got && !G.tips.gem) {
-      G.tips.gem = true;
-      save();
-      toast('A treasure chest! Find all three for a star!', TIP_MS);
-      return;
-    }
     if (it.k === 'star' && !it.got && !G.tips.star) {
       G.tips.star = true;
       save();
@@ -436,7 +435,7 @@ function areaTips() {
     if (it.k === 'heal' && !it.got && !G.tips.heal) {
       G.tips.heal = true;
       save();
-      toast('A gift ahead — it mends one health bar!', TIP_MS);
+      toast('A gift ahead — it fills your health!', TIP_MS);
       return;
     }
   }

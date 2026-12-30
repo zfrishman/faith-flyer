@@ -1,17 +1,17 @@
 import { game } from '../core/state.js';
 import { bandY, flightTop } from '../core/view.js';
-import { GY, M } from '../data/constants.js';
-import { LEVELS, finishM, levelM } from '../data/levels.js';
+import { GY, LEVEL_M, M } from '../data/constants.js';
+import { LEVELS } from '../data/levels.js';
 import { EDEN_ITEMS } from '../data/items.js';
 import { makeCol, pickEden } from './collectibles.js';
 import { ABR_T, BOOK, EDEN_BONUS, EDEN_MAIN, NOAH_T } from '../data/collections.js';
 import { G } from '../core/save.js';
 import { placeStoryCols, placeStoryHaz } from './story-levels.js';
 import { THINGS, spotOf } from './things.js';
-import { cloudSize } from '../render/noah-hazards.js';
-import { floorY } from './floor.js';
-import { edenChest, edenHeal, edenRainbows, guideEden, placeEden } from './eden-level.js';
-import { guideNoah, noahChest, noahHeal, placeNoah } from './noah-level.js';
+import { flightDiff } from './plane-stats.js';
+
+/** Where the flight ends: the finish line, a little before the story gate. */
+export const FINISH_M = LEVEL_M - 60;
 
 export const areaIndex = () => game.cur,
   areaId = () => LEVELS[game.cur].bg,
@@ -29,46 +29,13 @@ function buildSegment() {
   const id = game.cur,
     rnd = mulberry((id + 1) * 9973 + 17),
     hard = 1 + id * 0.18;
-  for (let m = 420; m < levelM() - 600; m += 700)
+  for (let m = 420; m < LEVEL_M - 600; m += 700)
     game.things.push({
       x: m * M,
       y: bandY(0.5),
       k: 'up',
       r: 120,
     });
-  // A story with three treasure chests scatters no other collectibles.
-  const trio = !!LEVELS[id].trio;
-  if (!trio) placeBookTreasures(id, rnd);
-  placeFuel(id);
-  if (!trio) {
-    placeCols(id);
-    thinTreasures();
-  }
-  placeHazards(id, hard);
-  placeHeal(id);
-  placePowerUps(id);
-  if (!trio) placeStar(id);
-  game.things.push({
-    x: finishM() * M,
-    y: 360,
-    k: 'fin',
-    id,
-    got: 0,
-  });
-  stampGold();
-  placeBlessings(id);
-  if (id === 0) guideEden(blessingValue(id));
-  if (id === 1) guideNoah(blessingValue(id));
-  game.trioAt = null;
-  if (trio) placeTrio();
-  // What every blessing in the story is worth together: the second star is a share of this.
-  game.blessAll = game.things.reduce((n, it) => n + (it.k === 'b' ? it.v : 0), 0);
-  game.blessGot = 0;
-  game.blessFull = 0;
-}
-
-/** The older book treasures and artefacts, in the stories that still scatter them. */
-function placeBookTreasures(id, rnd) {
   const left = BOOK.filter((a) => !G.found.a.includes(a.id));
   const bag = (left.length ? left : BOOK).slice();
   const count = id === 1 ? 4 : 2;
@@ -95,6 +62,25 @@ function placeBookTreasures(id, rnd) {
       got: 0,
     });
   });
+  placeFuel(id);
+  placeCols(id);
+  thinTreasures();
+  placeHazards(id, hard);
+  placeHeal(id);
+  placePowerUps(id);
+  placeStar(id);
+  game.things.push({
+    x: FINISH_M * M,
+    y: 360,
+    k: 'fin',
+    id,
+    got: 0,
+  });
+  stampGold();
+  placeBlessings(id);
+  // What every blessing in the story is worth together: the second star is a share of this.
+  game.blessAll = game.things.reduce((n, it) => n + (it.k === 'b' ? it.v : 0), 0);
+  game.blessGot = 0;
 }
 
 // --- The shape of a story ------------------------------------------------------------------
@@ -161,20 +147,19 @@ const SHAPES = {
 };
 
 /**
- * What one ordinary blessing is worth on level `id`: 1 in the first three stories, then 2,
- * then 4, then 7 in the last. Everything a flight pays is a multiple of this, and the
- * Workshop's prices double each tier beside it (data/planes.js), so one good flight in the
- * stories of a tier pays for about one part of that tier.
+ * What one ordinary blessing is worth on level `id`: 3, 5, 8, then 10 on the last story. The
+ * old ones paid 1, 2, 3 and 4 and there were about three times as many, so a flight that
+ * drifts through the middle of the sky, or one that chases every blessing, earns a little
+ * more than it used to and never less.
  */
-const WORTH = [1, 1, 1, 2, 2, 2, 4, 4, 4, 7];
 export function blessingValue(id) {
-  return WORTH[Math.max(0, Math.min(WORTH.length - 1, id | 0))];
+  return Math.round(2.6 * (1 + Math.floor(id / 3)));
 }
 
-/** The heights a hazard can reach, as [top, bottom]: what a pilot must stay out of. */
-export function dangerSpan(it) {
+/** The stretch of sky, top to bottom, that a hazard can reach. */
+function dangerSpan(it) {
   const s = spotOf(it);
-  if (it.boltLen) return [it.y - cloudSize(it).h * 0.45, it.y + it.boltLen];
+  if (it.boltLen) return [it.y, it.y + it.boltLen];
   if (it.h) return [GY - it.h, GY];
   if (it.len) return it.y0 != null ? [it.y0, it.y0 + it.len] : [s.y - it.len * 0.5, s.y + it.len * 0.5];
   const reach = Math.max(60, (it.amp || 0) + s.r);
@@ -190,12 +175,8 @@ function placeBlessings(id) {
     goods = [];
   for (const it of game.things) {
     const T = THINGS[it.k];
-    if (T && T.bad) {
-      // A wide hazard (the grass) counts all along its length, not only where it starts.
-      const m0 = (it.x0 ?? it.x) / M;
-      for (let dm = 0; dm <= (it.w && it.k === 'grass' ? it.w / M : 0); dm += 40)
-        bad.push({ m: m0 + dm, span: dangerSpan(it) });
-    } else if (T && T.good) goods.push(it);
+    if (T && T.bad) bad.push({ m: (it.x0 ?? it.x) / M, span: dangerSpan(it) });
+    else if (T && T.good) goods.push(it);
   }
   /** How far height `y` is from everything the hazards in `near` can reach. */
   const clearance = (near, y) =>
@@ -203,14 +184,13 @@ function placeBlessings(id) {
   const out = [];
   const put = (m, p, big) => {
     const x = m * M,
-      // (over water the lowest blessings ride well clear of the waves)
-      y = Math.min(bandY(Math.max(0.1, Math.min(0.88, p))), floorY(x) - 190);
+      y = bandY(Math.max(0.1, Math.min(0.88, p)));
     // A treasure or a lamp already on the line takes the blessing's place.
     if (goods.some((g) => Math.abs(g.x - x) < 110 && Math.abs(g.y - y) < 110)) return;
     out.push({ x, y, k: 'b', got: 0, v: big ? value * BIG_TIMES : value, big: big ? 1 : 0 });
   };
   let p = 0.5; // where the last formation ended, so the next one starts within reach
-  for (let m = 190; m < finishM() - 360; m += FORMATION_GAP) {
+  for (let m = 190; m < FINISH_M - 360; m += FORMATION_GAP) {
     const near = bad.filter((h) => h.m > m - 40 && h.m < m + 150);
     if (near.length) {
       // A level row through a safe gap beside the hazard, then the reward. Of the heights
@@ -235,8 +215,6 @@ function placeBlessings(id) {
       put(hm + 56, p, true);
       continue;
     }
-    // (no free formation right at the launch: the plane is still on the arc it was thrown on)
-    if (m < 250) continue;
     const pick = rnd();
     const name =
       p > 0.6
@@ -255,7 +233,7 @@ function placeBlessings(id) {
     p += shape[shape.length - 1][1];
   }
   // The last few lead straight to the finish line.
-  for (let m = finishM() - 170; m < finishM() - 20; m += 40) put(m, 0.46, false);
+  for (let m = FINISH_M - 170; m < FINISH_M - 20; m += 40) put(m, 0.46, false);
   // Drawn first, so that hazards and treasures are never hidden behind a blessing.
   game.things = out.concat(game.things);
 }
@@ -264,7 +242,7 @@ function placeFuel(id) {
   const L = LEVELS[id];
   let m = id === 0 ? 140 : 220,
     n = 0;
-  while (m < levelM() - 420) {
+  while (m < LEVEL_M - 420) {
     const gap = m < 1600 ? L.fuelGap[0] : L.fuelGap[1];
     game.things.push({
       x: m * M + 20,
@@ -275,6 +253,99 @@ function placeFuel(id) {
     m += gap;
     n++;
   }
+}
+
+function placeEden(span, hard) {
+  const scenes = LEVELS[0].scenes || [];
+  scenes.forEach((sc, si) => {
+    const a = sc.m0 + 120,
+      b = Math.min(sc.m1 - 40, LEVEL_M - 700),
+      wide = flightDiff().hazGap * LEVEL_SHAPE[si], // every gap is stretched or squeezed by the difficulty and the scene
+      step = (m) => Math.max(220, (560 - si * 50 - m * 0.02) / hard);
+    if (sc.haz.includes('bee')) {
+      // The first swarm waits until the plane is well clear of the launch.
+      let m = a + (si ? 0 : 200);
+      while (m < b) {
+        const y = bandY(0.32 + (m % 3) * 0.14);
+        game.things.push({
+          k: 'bee',
+          x0: m * M,
+          x: m * M,
+          y0: y,
+          y,
+          phase: m * 0.03,
+          amp: span * 0.1,
+        });
+        m += step(m) * wide;
+      }
+    }
+    // The serpent slides down its tree from the top, the rearing serpent rises from the grass.
+    // Where a scene has both they take turns, half a spacing apart, so the plane goes under
+    // one and then over the other and never meets the two at once.
+    const both = sc.haz.includes('tree') && sc.haz.includes('rear'),
+      turn = (step(a) + (both ? 60 : 160)) * wide,
+      first = a + (both ? 100 : 180);
+    if (sc.haz.includes('tree')) {
+      for (let m = first; m < b; m += turn)
+        game.things.push({
+          k: 'tree',
+          x: m * M,
+          y0: flightTop(),
+          phase: m * 0.02,
+          len: span * (0.4 + si * 0.04),
+        });
+    }
+    if (sc.haz.includes('rear')) {
+      for (let m = first + (both ? turn / 2 : 0); m < b; m += turn)
+        game.things.push({
+          k: 'rear',
+          x: m * M,
+          phase: m * 0.03,
+          h: span * (0.3 + si * 0.035),
+        });
+    }
+    if (sc.haz.includes('leaf')) {
+      let m = a + 80;
+      while (m < b) {
+        game.things.push({
+          k: 'gust',
+          x: m * M,
+          y: bandY(0.42),
+          w: 150,
+          pow: m % 2 ? 1 : -1,
+          leaf: 1,
+        });
+        m += (step(m) + 40) * wide;
+      }
+    }
+    if (sc.haz.includes('sn')) {
+      let m = a + 160;
+      while (m < b) {
+        const y = bandY(0.46 + (m % 2) * 0.16);
+        game.things.push({
+          k: 'sn',
+          x0: m * M,
+          x: m * M,
+          y0: y,
+          y,
+          phase: m * 0.02,
+          amp: span * 0.045,
+        });
+        m += Math.max(240, step(m) - 40) * wide;
+      }
+    }
+    if (sc.haz.includes('thistle')) {
+      let m = a + 100;
+      while (m < b) {
+        game.things.push({
+          k: 'thistle',
+          x: m * M,
+          h: span * 0.16,
+        });
+        m += Math.max(210, step(m) - 20) * wide;
+      }
+    }
+  });
 }
 
 function stampGold() {
@@ -301,7 +372,7 @@ function placeCols(id) {
     const slot = (si) => {
       const sc = LEVELS[0].scenes[si],
         step = si === 3 ? 260 : 140;
-      for (let m = sc.m0 + 150; m < sc.m1 - 90; m += step) if (!taken(m) && m < levelM() - 520) return m;
+      for (let m = sc.m0 + 150; m < sc.m1 - 90; m += step) if (!taken(m) && m < LEVEL_M - 520) return m;
       return null;
     };
     let n = 0;
@@ -317,7 +388,7 @@ function placeCols(id) {
     });
     LEVELS[0].scenes.forEach((sc, si) => {
       const step = si === 3 ? 320 : 165;
-      for (let m = sc.m0 + 120; m < Math.min(sc.m1 - 80, levelM() - 520); m += step) {
+      for (let m = sc.m0 + 120; m < Math.min(sc.m1 - 80, LEVEL_M - 520); m += step) {
         if (si === 3 && rnd() < 0.28) continue;
         if (taken(m)) continue;
         const it = pickEden(si, rnd);
@@ -343,7 +414,7 @@ function placeCols(id) {
   const pair = pairs[id] || pairs[0];
   let m = 180,
     n = 0;
-  while (m < levelM() - 500) {
+  while (m < LEVEL_M - 500) {
     game.things.push({
       x: m * M,
       y: bandY(0.18 + (m % 3) * 0.28),
@@ -360,7 +431,6 @@ function placeCols(id) {
 // (the `haz` entries on the level records in data/levels.js).
 function placeHazards(id, hard) {
   if (id === 0) placeEden(GY - flightTop(), hard);
-  else if (id === 1) placeNoah(GY - flightTop());
   else placeStoryHaz(id);
 }
 
@@ -393,17 +463,15 @@ function clearHeight(m) {
 }
 
 /** Where the healing gifts are: one half-way, where a hurt plane needs it, and one near the end. */
-export const healSpots = () => [levelM() * 0.5, levelM() - 280];
-/** Eden and Noah say where their own fruit stands. */
-const healAt = (id) => (id === 0 ? edenHeal() : id === 1 ? noahHeal() : healSpots());
+export const HEAL_AT = [LEVEL_M * 0.5, LEVEL_M - 280];
 
 function placeHeal(id) {
-  healAt(id).forEach((m, n) =>
+  HEAL_AT.forEach((m, n) =>
     game.things.push({
       k: 'heal',
-      kind: id <= 1 ? 'fruit' : 'jar', // health is a fruit in every story rebuilt to Eden's pattern
+      kind: id === 0 ? 'fruit' : id === 1 ? 'ring' : 'jar',
       x: m * M,
-      y: bandY(n && id ? 0.42 : clearHeight(m)),
+      y: bandY(n ? 0.42 : clearHeight(m)),
       got: 0,
     }),
   );
@@ -415,9 +483,7 @@ function placeHeal(id) {
  * shield sits just before the star, where a bump would cost the most.
  */
 export function powerUpsOf(id) {
-  if (id === 0) return edenRainbows().map((m) => ({ k: 'rain', m }));
-  // (Noah's first rainbow comes in the sunshine, before the storm clouds)
-  const out = [{ k: 'rain', m: id === 1 ? 560 : 1350 }];
+  const out = [{ k: 'rain', m: 1350 }];
   if (id >= 5) out.push({ k: 'mag', m: 2050 });
   out.push(id >= 2 ? { k: 'shield', m: 2900 } : { k: 'rain', m: 3450 });
   return out;
@@ -450,55 +516,6 @@ function placeStar(id) {
   const want = id % 2 ? [0.8, 0.14] : [0.14, 0.8];
   const p = want.find((q) => room(q) >= 90) ?? clearHeight(STAR_M);
   game.things.push({ k: 'star', x: STAR_M * M, y: bandY(p), got: 0 });
-}
-
-/** About where the three chests are, in metres, when the hazard each belongs to is missing. */
-const TRIO_M = [950, 2200, 4000];
-
-/**
- * A story's three treasure chests. Each sits off the line the blessings draw and belongs to
- * a hazard, so fetching it is a choice and a small feat, harder each time. A story laid out
- * by hand says where its own lie (edenChest, noahChest).
- * Finding all three in one flight earns the third star. `npm run chests` flies many routes
- * at each one and says what share of them work; run it after moving a chest or a hazard.
- */
-function placeTrio() {
-  const bless = game.things.filter((it) => it.k === 'b'),
-    bad = game.things.filter((it) => THINGS[it.k]?.bad && THINGS[it.k].touch);
-  const roomAt = (m, y) => {
-    const haz = bad
-      .filter((it) => Math.abs((it.x0 ?? it.x) / M - m) < 130)
-      .map((it) => {
-        const [a, b] = dangerSpan(it);
-        return y < a ? a - y : y > b ? y - b : 0;
-      });
-    const path = bless.filter((it) => Math.abs(it.x / M - m) < 70).map((it) => Math.abs(it.y - y));
-    return { haz: Math.min(999, ...haz), path: Math.min(999, ...path) };
-  };
-  game.trioAt = TRIO_M.map((m0, n) => {
-    let m = m0,
-      y = bandY(0.5);
-    const own = game.cur === 0 ? edenChest(n) : game.cur === 1 ? noahChest(n) : null;
-    if (own) {
-      [m, y] = own;
-    } else {
-      // The clearest spot near here that is off the path but not far: try a few metres along.
-      // The first hangs high and the second low where both are free.
-      let best = -1;
-      for (const dm of [0, 60, -60, 120, -120])
-        for (const p of n ? [0.78, 0.2, 0.7, 0.28] : [0.2, 0.78, 0.28, 0.7]) {
-          const r = roomAt(m0 + dm, bandY(p)),
-            score = Math.min(r.haz, 260) + Math.min(r.path, 220);
-          if (r.haz >= 140 && score > best) {
-            best = score;
-            m = m0 + dm;
-            y = bandY(p);
-          }
-        }
-    }
-    game.things.push({ k: 'gem', n, x: m * M, y, got: 0 });
-    return m;
-  });
 }
 
 let pruneIn = 0; // steps until things far behind the plane are next cleared away

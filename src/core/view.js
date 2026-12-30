@@ -18,17 +18,6 @@ function rs() {
   X.setTransform(d, 0, 0, d, 0, 0);
   S = H / 820;
   document.body.classList.toggle('compact', H < 500);
-  document.documentElement.style.setProperty('--hs', hudScale().toFixed(3));
-}
-
-/**
- * How much bigger than its smallest tablet size the in-flight HUD is drawn. The bars are laid
- * out for a screen 680 px tall and grow with a taller one, so they fill the same share of an
- * iPad Pro as of an iPad mini. A narrow screen holds the growth back, so the row always fits;
- * a phone held sideways has sizes of its own (body.compact) and is not scaled.
- */
-export function hudScale() {
-  return H < 500 ? 1 : Math.max(1, Math.min(H / 680, W / 900, 1.6));
 }
 
 export function watchResize() {
@@ -56,7 +45,7 @@ export function vOff() {
 
 export function flightTop() {
   const phone = H < 500,
-    hudPx = phone ? 4 + 48 + 14 + 10 * vScale() : 8 + (78 + 36) * hudScale() + 20 * vScale();
+    hudPx = phone ? 4 + 48 + 14 + 10 * vScale() : 8 + 78 + 36 + 20 * vScale();
   return hudPx / vScale() - vOff();
 }
 

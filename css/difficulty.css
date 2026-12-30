@@ -45,11 +45,14 @@
     0 2px 0 rgba(90, 59, 22, 0.35),
     inset 0 0 0 2px rgba(255, 255, 255, 0.7);
 }
+.diffsw button.diffb.bronze.on {
+  background: #e2a36a;
+}
+.diffsw button.diffb.silver.on {
+  background: #cfd8e2;
+}
 .diffsw button.diffb.gold.on {
   background: #ffd34d;
-}
-.diffsw button.diffb.blaze.on {
-  background: #ff9d5c;
 }
 .diffsw button.diffb:focus-visible {
   outline: 3px solid #6aa4c4;
